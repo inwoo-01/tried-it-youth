@@ -1,0 +1,166 @@
+/*
+  해봤음청년 전용 스타일.
+  팀 공통 base.css나 Bootstrap을 덮어쓰지 않도록 모든 규칙을 .office-rpg 아래에 둡니다.
+  Canvas는 배경 그림, .office-hotspot은 실제 클릭 가능한 HTML 버튼입니다.
+*/
+.office-rpg {
+  --office-bg: #121d28; --office-panel: #1d3040; --office-border: #47616e;
+  --office-yellow: #f5bc65; --office-mint: #80dbd5; --office-ink: #20303a;
+  --office-paper: #faf3e6;
+  background: #101b25; color: #f4f8f8; border-radius: 17px; padding: 16px;
+  box-shadow: 0 16px 40px #0d1d2a33; font-family: system-ui, "Noto Sans KR", sans-serif;
+}
+.office-rpg * { box-sizing: border-box; }
+.office-rpg button { cursor: pointer; }
+.office-rpg button:focus-visible,.office-rpg textarea:focus-visible,.office-rpg input:focus-visible {
+  outline: 3px solid #74d9d7; outline-offset: 3px;
+}
+.office-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 3px 19px; flex-wrap: wrap; }
+.office-brand { display: flex; align-items: center; gap: 12px; }
+.office-brand h1 { font-size: clamp(22px,2.4vw,30px); font-weight: 900; margin: 0; letter-spacing: -.8px; }
+.office-brand h1 span { font-size: 12px; color: var(--office-yellow); letter-spacing: 1.2px; margin-left: 3px; }
+.office-brand p { color: #abc3cd; font-size: 12px; margin: 5px 0 0; }
+.brand-symbol { width: 47px; height: 47px; display: grid; place-items: center; background: var(--office-yellow); border: 3px solid #263c4a; box-shadow: 4px 4px #080d12; color: var(--office-ink); font-size: 28px; }
+.office-top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.office-pill { font-size: 12px; border: 1px solid #506b78; color: #d9edf0; background: #284254; padding: 8px 10px; border-radius: 99px; }
+.office-btn { background: var(--office-yellow); border: 2px solid #deb06d; border-radius: 9px; color: #23313b; padding: 9px 14px; font-weight: 800; box-shadow: 0 3px #af7c3d; }
+.office-btn:hover { filter: brightness(1.07); }
+.office-btn:disabled { opacity: .5; cursor: not-allowed; }
+.office-btn.muted { color: white; background: #304b5e; border-color: #527285; box-shadow: 0 3px #132630; }
+.office-btn.danger { color: #ffe5e2; background: #5a3940; border-color: #8d545b; box-shadow: 0 3px #321b24; }
+.office-btn.small { font-size: 12px; padding: 7px 9px; }
+.office-layout { display: grid; grid-template-columns: minmax(0,1fr) 285px; gap: 13px; }
+.office-game-panel { min-width: 0; border: 3px solid #4b6572; border-radius: 14px; overflow: hidden; background: #243b4a; box-shadow: 0 8px #0a141c; }
+.office-panel-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; background: #294457; padding: 12px 13px; font-size: 13px; }
+.office-panel-head span { color: #bed8df; font-size: 11px; }
+.office-stage { position: relative; background: #1a2c3c; aspect-ratio: 1000/600; overflow: hidden; }
+.office-stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.office-hotspot { position: absolute; transform: translate(-50%,-50%); background: #18384eec; color: white; border: 2px solid #f6d28c; box-shadow: 0 4px 0 #132636, 0 0 0 3px #273d4c99; border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 91px; line-height: 1.1; transition: transform .13s, background .13s; }
+.office-hotspot:hover,.office-hotspot:focus-visible { transform: translate(-50%,-50%) scale(1.09); background: #346374; z-index: 2; }
+.office-hotspot span { font-size: clamp(16px,2.6vw,24px); }
+.office-hotspot b { font-size: clamp(9px,1.05vw,13px); white-space: nowrap; }
+.office-hotspot small { font-size: 10px; color: #cfe7e9; white-space: nowrap; }
+.office-hotspot.manager { left: 24%; top: 34%; }
+.office-hotspot.coworker { left: 74%; top: 37%; }
+.office-hotspot.board { left: 83%; top: 19%; }
+.office-hotspot.desk { left: 48%; top: 73%; }
+.office-hintbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 7px; font-size: 11px; color: #d5e7e8; padding: 10px 12px; background: #2a4557; }
+.office-hintbar b { color: #ffce80; }
+.office-sidebar { display: grid; grid-auto-rows: max-content; gap: 12px; min-width: 0; }
+.office-sidecard { padding: 14px; background: #1d303e; border: 2px solid #415967; border-radius: 12px; }
+.office-sidecard h2 { font-size: 17px; font-weight: 800; margin: 6px 0 9px; }
+.office-sidecard p { font-size: 12px; line-height: 1.6; color: #c3d6db; margin: 0; }
+.office-eyebrow { font-weight: 800; color: #8ce0d9; font-size: 10px; letter-spacing: 1px; }
+.office-progress { display: flex; gap: 6px; padding: 13px 0; }
+.office-progress i { background: #567080; height: 8px; border-radius: 2px; flex: 1; }
+.office-progress i.done { background: #71c89e; }.office-progress i.now { background: var(--office-yellow); }
+.office-goal { font-size: 12px; line-height: 1.55; color: #f8e3bf; border: 1px solid #536c77; background: #2a4555; border-radius: 8px; padding: 10px; }
+.office-mini-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.office-npc-row { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+.office-npc-row span { display: grid; place-items: center; width: 34px; height: 34px; background: #334e60; border-radius: 7px; }
+.office-npc-row b { display: block; font-size: 12px; }.office-npc-row small { font-size: 10px; color: #a6bcc6; }
+.office-log { max-height: 176px; overflow: auto; min-height: 80px; }
+.office-log div { font-size: 11px; line-height: 1.5; color: #bdcfd5; border-left: 2px solid #7e9da9; margin: 7px 0; padding-left: 9px; }
+.office-disclaimer { font-size: 11px; line-height: 1.6; margin: 21px 6px 2px; color: #b4c8d0; }
+.office-toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #153544; padding: 10px 16px; border: 1px solid #8ad8d5; border-radius: 9px; font-size: 12px; color: white; box-shadow: 0 6px 25px #0005; visibility: hidden; z-index: 1001; }
+.office-toast.visible { visibility: visible; }
+/* Modal은 Bootstrap의 .modal과 이름이 달라 충돌하지 않습니다. */
+.office-overlay { position: fixed; z-index: 1000; inset: 0; background: #07131fe6; display: grid; place-items: center; padding: 16px; }
+.office-overlay.is-hidden { display: none; }
+.office-modal { background: var(--office-paper); color: #25333b; width: min(680px,100%); max-height: 92vh; overflow: auto; border: 4px solid #2e414b; border-radius: 12px; box-shadow: 9px 10px #060d14,0 18px 48px #0009; }
+.office-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #eee0c4; border-bottom: 2px solid #d1b88d; padding: 13px 17px; }
+.office-modal-head h2 { font-size: 19px; font-weight: 900; margin: 0; }
+.office-close { background: #fff8e7; border: 2px solid #ad9b7e; border-radius: 6px; width: 34px; height: 34px; font-size: 20px; font-weight: bold; }
+.office-modal-body { padding: 18px; line-height: 1.65; }
+.office-paper { background: #fffdf6; border: 2px solid #decfb4; border-radius: 9px; padding: 14px; margin: 10px 0; }
+.office-speech { background: #e3f3f0; border-left: 5px solid #56a9a7; border-radius: 7px; padding: 12px; margin: 12px 0; }
+.office-note { background: #fff2d8; border-left: 5px solid #d9a355; border-radius: 6px; padding: 12px; margin: 12px 0; }
+.office-modal-body label { font-weight: 700; display: block; margin: 12px 0 5px; }
+.office-modal-body textarea,.office-modal-body input[type=text] { display: block; width: 100%; border: 2px solid #b8c6bd; background: #fffefa; border-radius: 8px; padding: 10px; font-size: 14px; }
+.office-modal-body textarea { min-height: 95px; resize: vertical; }
+.office-action-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+.office-check { display: block; background: #fffdf6; padding: 10px 11px; border: 2px solid #e1d6c1; border-radius: 8px; margin: 9px 0; font-size: 14px; cursor: pointer; }
+.office-check:has(input:checked) { border-color: #51a7a1; background: #e0f6f0; }
+.office-check input { accent-color: #24897f; margin-right: 8px; }
+.office-term-buttons { display: flex; flex-wrap: wrap; gap: 7px; padding: 9px 0; }
+.office-term-buttons button { font-size: 13px; border-radius: 18px; border: 2px solid #b6c7c4; background: #faf9f1; padding: 6px 11px; }
+.office-term-buttons button.active { background: #ccece6; border-color: #469b95; }
+.office-glossary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.office-glossary > div { border: 1px solid #d7c9a8; background: #fffdf6; border-radius: 8px; padding: 10px; font-size: 13px; }
+.office-modal-body small { color: #667783; }
+@media(max-width:1060px) { .office-layout { grid-template-columns: 1fr; } .office-sidebar { grid-template-columns: repeat(2,minmax(0,1fr)); } .office-sidebar .office-sidecard:last-child { grid-column: 1/-1; } }
+@media(max-width:650px) { .office-rpg { padding: 9px; border-radius: 8px; } .office-sidebar { display: block; } .office-sidecard { margin-top: 10px; } .office-hotspot { min-width: 53px; padding: 4px 5px; } .office-hotspot small { display: none; } .office-hotspot.manager { left: 24%; top: 35%; } .office-hotspot.coworker { left: 72%; top: 40%; } .office-hotspot.board { left: 83%; top: 17%; } .office-hotspot.desk { left: 48%; top: 77%; } .office-glossary { grid-template-columns: 1fr; } .office-modal-body { padding: 12px; } }
+
+/* ==== DAY 1~7 확장 UI: 기존 팀 공통 스타일은 수정하지 않습니다. ==== */
+/* 고정 간판은 게임 안에 DAY 표시를 넣지 않으므로 도감 버튼과 겹치지 않습니다. */
+.office-rpg .office-hotspot.manager { left:24%; top:38%; }
+.office-rpg .office-hotspot.coworker { left:72%; top:48%; }
+.office-rpg .office-hotspot.board { left:85%; top:29%; }
+.office-rpg .office-hotspot.desk { left:47%; top:74%; }
+.office-rpg .office-hotspot.shop { left:86%; top:77%; }
+/* 버튼끼리 겹칠 때 어느 것이 최상단인지 명확하게 합니다. */
+.office-rpg .office-hotspot { z-index:1; min-width:96px; }
+.office-rpg .office-hotspot.shop { background:#5a3b63ef; border-color:#e8bde5; }
+.office-rpg .office-hotspot:hover, .office-rpg .office-hotspot:focus-visible { z-index:3; }
+.office-rpg .office-wallet { display:inline-flex; align-items:center; border:1px solid #d2a460; color:#ffe7b2; background:#513d35; border-radius:30px; padding:7px 12px; font-weight:900; font-size:13px; }
+.office-rpg .office-week-progress { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin:13px 0 3px; }
+.office-rpg .office-week-progress .day-cell { color:#b1c3cb; background:#314857; border:1px solid #4c6472; border-radius:6px; padding:7px 1px; text-align:center; font-size:9px; font-weight:800; white-space:nowrap; }
+.office-rpg .office-week-progress .day-cell.now { color:#292919; background:#f3bf66; border-color:#efcd8b; }
+.office-rpg .office-week-progress .day-cell.done { color:#144937; background:#8adbb1; border-color:#8adbb1; }
+.office-rpg .office-progress { padding:8px 0 12px; }
+.office-rpg .office-next-day { display:block; width:100%; margin-top:11px; box-shadow:0 4px #947043; font-size:13px; }
+.office-rpg .is-hidden { display:none !important; }
+.office-rpg .office-shop-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.office-rpg .office-shop-item { background:#fffdf7; border:2px solid #e6d8b9; border-radius:10px; padding:12px; display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+.office-rpg .office-shop-item b { font-size:14px; }
+.office-rpg .office-shop-item small { font-size:11px; color:#61727e; }
+.office-rpg .office-shop-item .office-btn { margin-top:auto; font-size:12px; padding:6px 10px; }
+.office-rpg .office-shop-balance { background:#fff3d6; border:1px solid #d9b872; border-radius:8px; padding:10px 12px; margin:10px 0 16px; }
+.office-rpg .office-day-result { text-align:center; padding:10px 0; }
+.office-rpg .office-day-result strong { font-size:28px; color:#216e67; }
+.office-rpg .office-week-report { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin:8px 0 16px; }
+.office-rpg .office-week-report div { text-align:center; border:1px solid #d1decf; border-radius:7px; padding:8px 3px; background:#f6fbf5; font-size:11px; }
+.office-rpg .office-week-report b { display:block; font-size:16px; }
+.office-rpg .office-step-banner { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:6px 0 12px; }
+.office-rpg .office-step-banner span { background:#d6ebe8; color:#2f6661; border-radius:16px; padding:4px 10px; font-size:12px; font-weight:800; }
+@media(max-width:650px){
+  .office-rpg .office-hotspot { min-width:42px; padding:4px 5px; border-radius:7px; gap:0; }
+  .office-rpg .office-hotspot b { font-size:9px; }
+  .office-rpg .office-hotspot small { display:none; }
+  .office-rpg .office-hotspot.manager { left:23%; top:41%; }
+  .office-rpg .office-hotspot.coworker { left:70%; top:49%; }
+  .office-rpg .office-hotspot.board { left:85%; top:28%; }
+  .office-rpg .office-hotspot.desk { left:46%; top:76%; }
+  .office-rpg .office-hotspot.shop { left:86%; top:77%; }
+  .office-rpg .office-wallet { font-size:12px; padding:5px 8px; }
+  .office-rpg .office-shop-grid { grid-template-columns:1fr; }
+  .office-rpg .office-week-progress { gap:3px; }
+}
+
+/* ==== 2026-11-19 버그 수정: 브라우저 캐시/캔버스와 버튼 위치 혼선 방지 ==== */
+/* 아래 버튼들은 Canvas 위에 놓는 상호작용 대상입니다. 독립적인 좌표를 지정하지 않으면
+   구버전 CSS가 캐시된 브라우저에서 '상점' 버튼이 좌측 하단에 잘려 보일 수 있습니다. */
+.office-rpg .office-stage { isolation: isolate; }
+.office-rpg .office-hotspot {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 2;
+  max-width: 22%;
+  touch-action: manipulation;
+}
+.office-rpg .office-hotspot.manager  { left: 24%; top: 38%; }
+.office-rpg .office-hotspot.coworker { left: 72%; top: 48%; }
+.office-rpg .office-hotspot.board    { left: 86%; top: 32%; }
+.office-rpg .office-hotspot.desk     { left: 47%; top: 74%; }
+.office-rpg .office-hotspot.shop     { left: 86%; top: 78%; }
+/* DAY 표시는 화면 상단과 우측 학습 진행표에만 두고 캔버스에서는 제거했습니다. */
+@media (max-width: 650px) {
+  .office-rpg .office-hotspot.manager  { left: 23%; top: 41%; }
+  .office-rpg .office-hotspot.coworker { left: 70%; top: 49%; }
+  .office-rpg .office-hotspot.board    { left: 86%; top: 33%; }
+  .office-rpg .office-hotspot.desk     { left: 46%; top: 76%; }
+  .office-rpg .office-hotspot.shop     { left: 86%; top: 78%; }
+}
+/* 오른쪽 기록 패널이 길어도 왼쪽 게임판이 같은 높이로 늘어나지 않도록 합니다.
+   이전 화면 아래의 넓은 빈 남색 영역은 CSS Grid의 기본 stretch 때문에 생겼습니다. */
+.office-rpg .office-game-panel { align-self: start; }

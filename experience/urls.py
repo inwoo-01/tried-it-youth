@@ -1,4 +1,18 @@
+"""해봤음청년 experience 앱의 URL 모음.
+
+기존 README의 'Django 앱 하나, experience/urls.py 한 곳에서 URL 관리' 규칙 유지.
+다른 팀원이 기능을 추가할 때도 이 파일에 URL을 이어서 등록합니다.
+"""
+
+from django.urls import path
+from experience.views import office_rpg
+
 app_name = "experience"
 
-# 화면·API 경로를 추가할 때 `from django.urls import path`와 뷰 모듈을 import 한다.
-urlpatterns = []
+urlpatterns = [
+    # 게임 페이지: http://127.0.0.1:8000/
+    path("", office_rpg.office_page, name="office_page"),
+    # 게임 API: 화면 JS가 서버로 현재 상태 조회·행동 기록을 요청할 때 이용
+    path("office/api/state/", office_rpg.office_state, name="office_state"),
+    path("office/api/action/", office_rpg.office_action, name="office_action"),
+]
