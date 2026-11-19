@@ -1,0 +1,24 @@
+{% comment %}사무실과 공통 레이아웃은 유지하고, 내 자리에서만 여는 가상 메일 화면입니다.{% endcomment %}
+<section id="mail-workspace" class="mail-workspace is-hidden" role="dialog" aria-modal="true" aria-labelledby="mail-heading">
+  <header class="mail-header">
+    <div><h2 id="mail-heading">✉️ 문해메일 <span>MUNHAE MAIL</span></h2><small id="mail-account">문해전자 신입사원</small></div>
+    <button type="button" class="office-btn muted small" data-mail="exit">사무실로 돌아가기</button>
+  </header>
+  <div class="mail-toolbar"><span id="mail-status" role="status"></span><span id="mail-day">DAY 1 / 7 · 외부 전송 없는 사내 메일 시뮬레이션</span></div>
+  <div class="mail-layout">
+    <nav class="mail-nav" aria-label="메일 폴더">
+      <h3>메일함</h3>
+      <button type="button" data-mail="inbox">📥 받은편지함 <span id="mail-unread" class="mail-counter">0</span></button>
+      <button type="button" data-mail="sent">📤 보낸편지함</button>
+      <button type="button" data-mail="compose">✏️ 새 메일 작성</button>
+      <h3>회사 동료</h3>
+      <button type="button" data-mail="ai">🤖 AI 선배 상담</button>
+      <button type="button" data-mail="contacts">👥 사내 주소록</button>
+      <h3>학습</h3>
+      <button type="button" data-mail="logs">📚 학습 기록</button>
+      <button type="button" data-mail="office">🏢 사무실로</button>
+    </nav>
+    <div class="mail-list"><div class="mail-list-head"><h3 id="mail-list-title">받은편지함</h3><p id="mail-list-help">업무 지시와 받은 답장을 확인하세요.</p></div><div id="mail-list-items"></div></div>
+    <article id="mail-reader" class="mail-reader" aria-live="polite" aria-atomic="false"></article>
+  </div>
+</section>
