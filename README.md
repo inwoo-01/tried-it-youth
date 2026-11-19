@@ -1,8 +1,8 @@
 # 해봤음청년
  
-> 직무, 고르기 전에 해봤음.
+> 첫 출근의 낯선 회사 말, 직접 해석하고 질문해보는 학습 서비스.
  
-해봤음청년은 청년이 실제와 유사한 업무를 경험하고, 어떤 활동에 흥미를 느끼는지 알아보는 AI 직무 체험 서비스입니다.
+해봤음청년은 사회초년생과 첫 직장 생활을 준비하는 청년이 회사 용어와 업무 지시의 의미·시간·조건·순서를 이해하고, 모호한 내용을 질문하도록 돕는 AI 회사어 학습 서비스입니다.
  
 **2026 대한민국 청년 CAREER FAIR AI 해커톤** · 팀 썬글라스 · 성현제, 제다현, 박재원, 최인우
  
@@ -31,128 +31,150 @@
 ---
  
 ## 1. MVP 사용자 흐름
- 
-```
-직무·활동 선택 → AI 팀장 브리핑 → 세 미션 → 피드백 → UNDO 재실험 → 두 시도 비교 → 활동별 회고
-```
- 
-| 미션 | 사용자 결과물 |
-| --- | --- |
-| 무엇이 문제인가? | 분석 질문과 비교 기준 |
-| 데이터는 무엇을 말하는가? | 조회 근거와 데이터 해석 |
-| 그래서 무엇을 해야 하는가? | 근거를 바탕으로 한 행동 제안 |
- 
-첫 체험은 **데이터 분석가** 직무로 구성합니다. 프로젝트 소재와 데이터는 팀에서 선정합니다.
- 
----
- 
-## 2. 공통 개발 기준
- 
-백엔드는 Python과 Django를 사용합니다. 화면은 Django 템플릿으로 HTML을 렌더링하고, 스타일과 상호작용은 CSS와 JavaScript로 구현합니다.
- 
-| 영역 | 사용 | 사용하지 않음 |
+
+회사 메시지 받기 → 낯선 표현 표시 → 최초 해석 작성 → NPC에게 질문 → 행동과 이유 제출 → 후속 상황·피드백 → UNDO 재해석 → 학습 리포트
+
+| 단계 | 사용자가 하는 일 | 시스템이 제공할 기능 |
 |---|---|---|
-| 서버 | Django (서버 1개) | 프론트·백엔드 서버 분리 |
-| 화면 | Django 템플릿 + HTML + **Bootstrap 5** (CDN, 버전 고정) | React, Vue, jQuery |
-| 화면 동작 | 바닐라 JS (`fetch`, `addEventListener`) | npm 패키지, 빌드 도구 |
-| DB | Django ORM · 개발 SQLite / 배포 Neon PostgreSQL | 직접 쓴 SQL |
-| AI | Anthropic API, pydantic | |
-| 배포 | **미정** (후보: Render). main 브랜치를 자동 배포하는 방식으로 정한다 | |
- 
-> 바닐라 JS = 라이브러리 없이 쓰는 순수 자바스크립트. 수업에서 배운 그 JS다.
- 
+| 이해 | 메시지를 내 말로 풀이하고 모호한 표현 표시 | 원문·상황 안내, 최초 해석 저장 |
+| 질문 | 용어 뜻과 마감·승인자·대상 등을 확인 | 검수한 용어와 가상 회사 설정 조회, 단계별 힌트 |
+| 적용 | 행동을 선택하고 이유 작성 | 검수된 분기에 따른 후속 상황, 근거 기반 피드백 |
+| 재해석 | UNDO로 추가 질문 후 다시 해석 | 원 시도 보존, 새 시도 생성, 전후 비교 |
+| 회고 | 배운 표현과 혼동한 이유 확인 | 용어·시간·조건·순서별 학습 기록 |
+
+예시 메시지는 “금일 EOD까지 기획안을 디벨롭해서 제 컨펌을 받은 뒤 유관부서에 노티해주세요.”입니다. 학습 기준은 용어 의미, 시간과 조건, 승인 후 공유 순서, 모호한 부분에 대한 확인 질문입니다. EOD의 정확한 시각과 관련 부서는 시나리오별 설정을 조회합니다.
+
+MVP 콘텐츠는 가상 회사 메시지와 직접 검수한 회사어 약 30개를 목표로 준비합니다. 먼저 메시지 1개의 전체 학습 흐름을 연결하고, 콘텐츠를 늘립니다. 미션 내용과 평가 기준은 팀에서 검수합니다.
+
+## 2. 공통 개발 기준
+
+백엔드는 Python과 Django를 사용합니다. 화면은 Django 템플릿으로 HTML을 렌더링하고 CSS와 JavaScript로 상호작용을 구현합니다.
+
+| 영역 | 구성 |
+|---|---|
+| 서버 | Django 서버 1개, experience 앱 |
+| 화면 | Django 템플릿, HTML, Bootstrap 5.3.3, 바닐라 JavaScript |
+| DB | 개발 SQLite. 배포 PostgreSQL 연결은 배포 시 설정 |
+| AI | 현재 GMS, 이후 OpenAI 직접 호출. 모델·키·주소는 서버 환경변수에서 읽도록 구현 |
+| AI 응답 검증 | 구조화된 응답 필드와 근거 ID 검증. 구체 라이브러리는 구현 시 의존성에 추가 |
+| 배포 | 플랫폼 미정. 기존 후보는 Render |
+
+2D 사무실 RPG 시연안이 있습니다. 게임형 또는 일반 웹 학습형으로 제출할지는 팀에서 결정합니다. 화면은 동일한 Django 학습 API와 시나리오 자료를 사용하도록 구성합니다.
+
 ### 폴더 구조
- 
+
 ```text
 tried-it-youth/
-├── README.md                   프로젝트 안내·협업 규칙 (AI 코딩 도구도 먼저 읽게 함)
-├── .gitignore                  venv/, .env, db.sqlite3 등 커밋 제외
-├── .env.example                필요한 환경변수 이름 (값은 비움, 복사해서 .env로 씀)
-├── requirements.txt            패키지 버전 고정 (pip freeze)
-├── pytest.ini                  pytest가 Django 설정(config.settings)을 찾게 함
-├── manage.py                   Django 명령 실행 (runserver, migrate 등)
+├── README.md
+├── .gitignore
+├── requirements.txt            실행·개발 패키지
+├── pytest.ini
+├── manage.py
 ├── .github/
-│   └── pull_request_template.md PR 작성 양식
-├── config/                     Django 설정과 URL (공용 파일, 수정 시 PR에 이유)
-│   ├── settings.py             설정. 비밀 값·환경별 값은 .env에서 읽음
-│   ├── urls.py                 최상위 주소. admin + experience.urls 연결
-│   ├── wsgi.py                 배포 서버 진입점
-│   └── asgi.py                 비동기 서버 진입점 (지금은 안 씀)
-├── experience/                 Django 앱 (하나, 안에서 기능별로 나눔)
-│   ├── apps.py                 앱 등록 정보
-│   ├── admin.py                관리자 화면에 모델 등록
-│   ├── urls.py                 앱 주소는 여기 한 곳에 (app_name = "experience")
-│   ├── migrations/             모델 변경 기록 (모델 바꾸면 같이 커밋)
-│   ├── models/                 데이터 모델. 기능별 파일을 만들고 __init__.py에서 import
-│   ├── views/                  요청 받는 입구 (얇게, 규칙은 services로)
-│   ├── services/               규칙: 단계 이동, UNDO, 두 시도 비교
-│   ├── analytics/              계산: 조회·집계·검증 (AI가 숫자를 만들지 않게)
-│   ├── ai/                     AI 호출·응답 형식 검사 (제공사 정해지면)
-│   └── tests/                  pytest 테스트
+│   └── pull_request_template.md
+├── config/                     Django 설정과 전체 URL
+├── experience/
+│   ├── apps.py
+│   ├── admin.py
+│   ├── urls.py                 화면·학습 API 경로
+│   ├── migrations/             모델 변경 이력
+│   ├── models/                 세션·시도·해석·질문·선택·회고 저장
+│   ├── views/                  요청 검증과 HTML·JSON 응답
+│   │   └── office_rpg.py       게임 화면 + 상태 조회·행동 API
+│   ├── services/               미션 진행·분기·UNDO·학습 기록 집계
+│   │   └── office_game.py      게임 규칙 (진행·제출·UNDO·상점, 세션 저장)
+│   ├── ai/                     NPC 대화·자료 검색·해석 피드백·응답 검증
+│   │   └── prompts/            NPC 역할과 코칭·피드백 지시문
+│   └── tests/                  조회·분기·재시도·AI 오류 처리 테스트
+├── scenarios/                  검수된 학습 콘텐츠, SCENARIOS_DIR 기준
+│   ├── office_language_v1.json 현재 게임이 읽는 시나리오 (DAY 1~7 × 미션 3개)
+│   └── first-day/              첫 출근 시나리오 자료를 작성할 폴더
 ├── templates/
-│   └── base.html               공통 레이아웃, Bootstrap 5.3.3 CDN (공용 파일)
+│   ├── base.html               공통 화면 레이아웃
+│   └── experience/
+│       └── office_rpg.html     게임 화면
 ├── static/
 │   ├── css/
-│   │   └── base.css            공통 스타일 (Bootstrap 위에 덮어쓸 것만)
+│   │   ├── base.css
+│   │   └── office_rpg.css      게임 화면 스타일
 │   └── js/
-│       └── api.js              공용 fetch 함수 apiPost() (공용 파일)
-└── docs/                       사람이 읽는 문서 (팀 결정, 데이터 형식 약속)
+│       ├── api.js              공용 fetch 함수
+│       └── office_rpg.js       게임 화면 동작
+└── docs/                       팀 결정·요구사항·API와 데이터 형식
 ```
- 
-### 폴더를 나눈 이유
- 
-| 원칙 | 폴더 |
+
+### 시나리오 자료와 구현 위치
+
+현재 게임은 `scenarios/office_language_v1.json` 파일 하나(DAY 1~7, 미션 21개)를 읽습니다.
+
+`scenarios/first-day/`에는 다음 JSON 파일을 작성할 예정입니다. 현재는 폴더를 Git에 보관하는 `.gitkeep`만 있습니다.
+
+| 예정 파일 | 포함할 내용 |
 |---|---|
-| 4명이 같은 파일을 동시에 고치지 않도록 앱 안에서 기능별 파일로 나눈다 | `models/`, `views/`, `services/` |
-| 수치 계산·집계는 코드가 하고, AI는 판단과 대화만 한다 | `analytics/` ↔ `ai/` |
- 
----
- 
+| project.json | 시나리오 ID·이름·버전·미션 순서 |
+| glossary.json | 용어 ID·뜻·예문·오해 사례·주의사항 |
+| missions.json | 업무 메시지·가상 회사 조건·공개 단계·선택 결과·피드백 기준 |
+
+일반 용어의 뜻과 회사별 조건은 각각 기록합니다. ‘EOD는 업무일 종료 시점’이라는 설명과 ‘이번 미션에서 마감은 오후 6시’라는 설정을 구별합니다. 용어 ID와 미션 ID로 근거를 연결합니다.
+
+AI 담당자는 `experience/ai/`에서 NPC 질문 의도, 용어·조건 조회, 단계별 힌트, 해석 피드백을 구현합니다. 역할·코칭 규칙은 `ai/prompts/`, 검수된 학습 자료는 `scenarios/`에 둡니다. 서버가 허용한 정보만 모델에 전달하고, 자료가 없는 회사 규정은 추가 확인 대상으로 응답합니다.
+
+백엔드 담당자는 `services/`에서 미션 전환·가상 후속 상황·UNDO와 리포트를 처리합니다. `models/`에 1차와 재시도 기록을 저장하고, `views/`를 통해 화면과 연결합니다. 새 모델을 파일로 나누면 `models/__init__.py`에 등록합니다.
+
+AI가 생성한 피드백은 사용자 해석과 원문 표현을 근거로 설명해야 합니다. 단계별 힌트는 먼저 생각할 질문, 핵심 표현, 구체적인 설명 순으로 제공합니다. 제출 후에는 필요한 설명을 제공하고 재해석을 유도합니다.
+
 ## 3. 현재 단계
- 
-**협업 준비 단계**입니다. `config/`와 `experience/`는 Django 초기화 때 사용할 경로이며, 폴더의 `.gitkeep`은 Git에 구조를 함께 올리기 위한 빈 파일입니다.
- 
-Django 초기화 전에 **`.gitignore`부터** 올립니다. 그래야 `.env`(API 키)와 로컬 DB가 실수로 커밋되지 않습니다.
- 
-역할 분담 회의에서 아래를 정합니다.
- 
-- [ ] **프로젝트 소재와 데이터** ← 가장 먼저. 미션 내용, CSV, 프롬프트가 모두 여기에 달려 있다
-- [ ] 각자 담당할 기능 (기능 명세 v1.2 기준)
-- [ ] Django 초기화 담당자
-- [ ] 첫 통합 점검 일정
-- [ ] 배포 플랫폼 (후보: Render). 첫 배포는 11/19 안에 한 번 해본다
-- [ ] 화면과 서버 사이의 데이터 형식, 시나리오 파일 형식 (`docs/`에 기록)
----
- 
+
+Django 프로젝트 설정과 공통 HTML·CSS·JavaScript가 준비되어 있고, 2D 사무실 게임이 Django에 연결되어 있습니다. `/`에서 게임 화면이 열리고, 상태 조회·행동 API(`/office/api/state/`, `/office/api/action/`)와 시나리오 JSON(`scenarios/office_language_v1.json`)으로 동작합니다.
+
+- 진행 기록은 DB 모델 없이 Django 세션에 저장합니다. 쿠키 삭제·세션 만료 시 진행 상태가 사라질 수 있습니다.
+- NPC는 규칙 기반 응답입니다. GMS(AI) 연결은 아직 구현 전입니다.
+
+다음 항목을 팀에서 맞춥니다.
+
+- [ ] 첫 메시지와 학습 기준, 검수할 용어
+- [ ] 질문·해석·피드백·UNDO 요청 및 응답 형식
+- [ ] 시나리오 JSON 필드와 버전, 공개 단계
+- [ ] NPC 대화·피드백·서버·화면 담당 경계
+- [ ] 게임형 제출 여부와 화면 연동 담당
+- [ ] 첫 통합 점검 일정과 배포 플랫폼
+
 ## 4. 처음 시작하기
- 
-> Django 초기화가 develop에 머지된 뒤부터 아래 순서가 동작합니다. 그 전에는 1번(저장소 받기)만 하면 됩니다.
- 
-```bash
-# 1. 저장소 받기 (기본 브랜치가 develop이라 develop이 받아진다)
+
+저장소를 받은 뒤 가상환경을 만들고 의존성을 설치합니다.
+
+```powershell
 git clone <저장소 주소>
 cd tried-it-youth
- 
-# 2. 가상환경
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
- 
-# 3. 패키지 설치
-pip install -r requirements.txt
- 
-# 4. 환경변수 파일 만들기 (API 키는 팀 채널에서 받는다. 절대 커밋하지 않는다)
-cp .env.example .env
- 
-# 5. DB 만들고 실행
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+# 여기서 프로젝트 루트(manage.py 옆)에 .env 파일을 만든다 (아래 참고)
+python manage.py check
 python manage.py migrate
-python manage.py runserver      # http://127.0.0.1:8000 접속 확인
- 
-# 6. 테스트
-pytest
+python manage.py runserver
 ```
- 
+
+macOS/Linux에서는 `source venv/bin/activate`로 활성화합니다.
+
+**`.env` 파일은 각자 직접 만듭니다.** 프로젝트 루트에 `.env` 파일을 만들고 아래 내용을 넣습니다. `.env`는 커밋되지 않습니다.
+
+```
+DEBUG=True
+SECRET_KEY=
+ALLOWED_HOSTS=localhost,127.0.0.1
+```
+
+- `DEBUG=True`가 없으면 `runserver`에서 CSS·JS가 나오지 않아 게임 화면이 깨져 보입니다.
+- `SECRET_KEY`는 로컬에서는 비워 둬도 됩니다. 배포에서는 반드시 값을 넣습니다.
+- API 키는 `.env`에만 보관하고, 키 값은 팀 채널에서 받습니다.
+
+현재 GMS 설정 이름은 `GMS_KEY`, `GMS_BASE_URL`이며, 호출 확인 모델은 `gpt-4.1-mini`입니다. AI를 쓰는 사람은 이 두 값을 `.env`에 추가합니다. 공통 AI 클라이언트를 구현할 때 `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`로 통합하는 방안을 검토하며, 바꾸면 이 README의 `.env` 안내도 함께 고칩니다.
+
+`runserver` 실행 후 http://127.0.0.1:8000/ 에서 게임 화면을 확인합니다. 새 화면 URL은 기능 담당자가 `experience/urls.py`에 연결합니다. 기능 구현 후에는 `pytest`와 해당 화면의 전체 학습 흐름을 확인합니다.
+
 ---
- 
+
 ## 5. 브랜치 전략
  
 ```
@@ -192,7 +214,7 @@ git switch -c feat/mission-flow       # 작업 브랜치 만들기
  
 ```bash
 git add .
-git commit -m "feat(experience): 미션 1 제출 처리 (F-006)"
+git commit -m "feat(experience): 최초 해석 저장 처리"
 ```
  
 작게, 자주 커밋한다.
@@ -225,7 +247,7 @@ GitHub에서 **Compare & pull request** → 대상이 `develop`인지 확인 →
 |---|---|---|
 | 기능 | `feat/<기능>` | `feat/mission-flow`, `feat/undo` |
 | 화면 | `feat/<화면>-ui` | `feat/experience-ui`, `feat/mission2-ui` |
-| 버그 수정 | `fix/<내용>` | `fix/query-rounding` |
+| 버그 수정 | `fix/<내용>` | `fix/interpretation-save` |
 | 시나리오·데이터 | `content/<내용>` | `content/scenario-v1` |
 | 설정·공용 파일 | `chore/<내용>` | `chore/django-init`, `chore/add-bootstrap` |
 | 문서 | `docs/<내용>` | `docs/data-contract` |
@@ -242,9 +264,9 @@ GitHub에서 **Compare & pull request** → 대상이 `develop`인지 확인 →
  
 | 예시 |
 |---|
-| `feat(experience): UNDO 새 시도 생성 (F-014)` |
-| `feat(ui): 미션 2 데이터 조회 화면 (S-005)` |
-| `fix(experience): 평균 평점 반올림 오류 수정 (F-012)` |
+| `feat(experience): UNDO 새 시도 생성` |
+| `feat(ui): NPC 질문 대화 화면` |
+| `fix(experience): UNDO 이전 해석 보존 수정` |
 | `docs(docs): 미션 제출 데이터 형식 추가` |
  
 종류: `feat` 기능 · `fix` 수정 · `content` 콘텐츠 · `chore` 설정 · `docs` 문서 · `test` 테스트
@@ -255,7 +277,7 @@ GitHub에서 **Compare & pull request** → 대상이 `develop`인지 확인 →
  
 ### PR 제목
  
-커밋 메시지 형식과 같다. `feat(experience): UNDO 새 시도 생성 (F-014)`
+커밋 메시지 형식과 같다. `feat(experience): UNDO 새 시도 생성`
  
 ### PR 설명에 쓸 것
  
@@ -363,6 +385,18 @@ git add .
 git commit
 pytest
 ```
+</details>
+<details>
+<summary><b>모델을 만들었는데 makemigrations가 "No changes detected"라고 한다</b></summary>
+
+아직 `experience/migrations/` 폴더가 없어서 생기는 일이다. **첫 모델을 만드는 사람만** 앱 이름을 붙여 실행한다.
+```bash
+python manage.py makemigrations experience
+python manage.py migrate
+```
+`migrations/` 폴더와 `__init__.py`가 자동으로 생긴다. 이 폴더를 같이 커밋하면, 그 뒤로는 모두 `makemigrations`만 실행해도 된다.
+
+모델은 `experience/models/` 안에 파일로 만들고, `experience/models/__init__.py`에서 import 해야 Django가 찾는다.
 </details>
 <details>
 <summary><b>마이그레이션 파일이 충돌한다</b></summary>
