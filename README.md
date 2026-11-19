@@ -67,7 +67,6 @@ MVP 콘텐츠는 가상 회사 메시지와 직접 검수한 회사어 약 30개
 tried-it-youth/
 ├── README.md
 ├── .gitignore
-├── .env.example                환경변수 이름과 예시
 ├── requirements.txt            실행·개발 패키지
 ├── pytest.ini
 ├── manage.py
@@ -81,23 +80,32 @@ tried-it-youth/
 │   ├── migrations/             모델 변경 이력
 │   ├── models/                 세션·시도·해석·질문·선택·회고 저장
 │   ├── views/                  요청 검증과 HTML·JSON 응답
+│   │   └── office_rpg.py       게임 화면 + 상태 조회·행동 API
 │   ├── services/               미션 진행·분기·UNDO·학습 기록 집계
+│   │   └── office_game.py      게임 규칙 (진행·제출·UNDO·상점, 세션 저장)
 │   ├── ai/                     NPC 대화·자료 검색·해석 피드백·응답 검증
 │   │   └── prompts/            NPC 역할과 코칭·피드백 지시문
 │   └── tests/                  조회·분기·재시도·AI 오류 처리 테스트
 ├── scenarios/                  검수된 학습 콘텐츠, SCENARIOS_DIR 기준
+│   ├── office_language_v1.json 현재 게임이 읽는 시나리오 (DAY 1~7 × 미션 3개)
 │   └── first-day/              첫 출근 시나리오 자료를 작성할 폴더
 ├── templates/
-│   └── base.html               공통 화면 레이아웃
+│   ├── base.html               공통 화면 레이아웃
+│   └── experience/
+│       └── office_rpg.html     게임 화면
 ├── static/
 │   ├── css/
-│   │   └── base.css
+│   │   ├── base.css
+│   │   └── office_rpg.css      게임 화면 스타일
 │   └── js/
-│       └── api.js              공용 fetch 함수
+│       ├── api.js              공용 fetch 함수
+│       └── office_rpg.js       게임 화면 동작
 └── docs/                       팀 결정·요구사항·API와 데이터 형식
 ```
 
 ### 시나리오 자료와 구현 위치
+
+현재 게임은 `scenarios/office_language_v1.json` 파일 하나(DAY 1~7, 미션 21개)를 읽습니다.
 
 `scenarios/first-day/`에는 다음 JSON 파일을 작성할 예정입니다. 현재는 폴더를 Git에 보관하는 `.gitkeep`만 있습니다.
 
@@ -117,7 +125,10 @@ AI가 생성한 피드백은 사용자 해석과 원문 표현을 근거로 설�
 
 ## 3. 현재 단계
 
-Django 프로젝트 설정, 공통 HTML·CSS·JavaScript, 기능별 Python 패키지가 준비된 상태입니다. NPC 대화·학습 API·DB 모델·시나리오 JSON은 앞으로 구현할 항목입니다. 첨부된 HTML 게임은 규칙 기반 데모이며 실제 GMS·Django 연결은 별도로 구현합니다.
+Django 프로젝트 설정과 공통 HTML·CSS·JavaScript가 준비되어 있고, 2D 사무실 게임이 Django에 연결되어 있습니다. `/`에서 게임 화면이 열리고, 상태 조회·행동 API(`/office/api/state/`, `/office/api/action/`)와 시나리오 JSON(`scenarios/office_language_v1.json`)으로 동작합니다.
+
+- 진행 기록은 DB 모델 없이 Django 세션에 저장합니다. 쿠키 삭제·세션 만료 시 진행 상태가 사라질 수 있습니다.
+- NPC는 규칙 기반 응답입니다. GMS(AI) 연결은 아직 구현 전입니다.
 
 다음 항목을 팀에서 맞춥니다.
 
@@ -138,18 +149,29 @@ cd tried-it-youth
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-# 최초 설정 때 실행하고 .env에 개인 설정을 입력합니다.
-Copy-Item .env.example .env
+# 여기서 프로젝트 루트(manage.py 옆)에 .env 파일을 만든다 (아래 참고)
 python manage.py check
 python manage.py migrate
 python manage.py runserver
 ```
 
-macOS/Linux에서는 `source venv/bin/activate`로 활성화하고 `cp .env.example .env`로 설정 파일을 복사합니다. API 키는 `.env`에 보관합니다.
+macOS/Linux에서는 `source venv/bin/activate`로 활성화합니다.
 
-현재 GMS 설정 이름은 `GMS_KEY`, `GMS_BASE_URL`이며, 호출 확인 모델은 `gpt-4.1-mini`입니다. 공통 AI 클라이언트를 구현할 때 `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`로 통합하는 방안을 검토합니다. 실제 호출 코드와 `.env.example`을 함께 맞춘 뒤 전환합니다.
+**`.env` 파일은 각자 직접 만듭니다.** 프로젝트 루트에 `.env` 파일을 만들고 아래 내용을 넣습니다. `.env`는 커밋되지 않습니다.
 
-`runserver` 실행 후 화면 URL은 기능 담당자가 `experience/urls.py`에 연결합니다. 기능 구현 후에는 `pytest`와 해당 화면의 전체 학습 흐름을 확인합니다.
+```
+DEBUG=True
+SECRET_KEY=
+ALLOWED_HOSTS=localhost,127.0.0.1
+```
+
+- `DEBUG=True`가 없으면 `runserver`에서 CSS·JS가 나오지 않아 게임 화면이 깨져 보입니다.
+- `SECRET_KEY`는 로컬에서는 비워 둬도 됩니다. 배포에서는 반드시 값을 넣습니다.
+- API 키는 `.env`에만 보관하고, 키 값은 팀 채널에서 받습니다.
+
+현재 GMS 설정 이름은 `GMS_KEY`, `GMS_BASE_URL`이며, 호출 확인 모델은 `gpt-4.1-mini`입니다. AI를 쓰는 사람은 이 두 값을 `.env`에 추가합니다. 공통 AI 클라이언트를 구현할 때 `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`로 통합하는 방안을 검토하며, 바꾸면 이 README의 `.env` 안내도 함께 고칩니다.
+
+`runserver` 실행 후 http://127.0.0.1:8000/ 에서 게임 화면을 확인합니다. 새 화면 URL은 기능 담당자가 `experience/urls.py`에 연결합니다. 기능 구현 후에는 `pytest`와 해당 화면의 전체 학습 흐름을 확인합니다.
 
 ---
 
@@ -363,6 +385,18 @@ git add .
 git commit
 pytest
 ```
+</details>
+<details>
+<summary><b>모델을 만들었는데 makemigrations가 "No changes detected"라고 한다</b></summary>
+
+아직 `experience/migrations/` 폴더가 없어서 생기는 일이다. **첫 모델을 만드는 사람만** 앱 이름을 붙여 실행한다.
+```bash
+python manage.py makemigrations experience
+python manage.py migrate
+```
+`migrations/` 폴더와 `__init__.py`가 자동으로 생긴다. 이 폴더를 같이 커밋하면, 그 뒤로는 모두 `makemigrations`만 실행해도 된다.
+
+모델은 `experience/models/` 안에 파일로 만들고, `experience/models/__init__.py`에서 import 해야 Django가 찾는다.
 </details>
 <details>
 <summary><b>마이그레이션 파일이 충돌한다</b></summary>
