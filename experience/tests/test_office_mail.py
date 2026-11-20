@@ -1,0 +1,259 @@
+"""메일 전환의 핵심 규칙과 기존 게임과의 분리를 검증합니다."""
+
+import json
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from experience.services import office_mail
+from experience.services.office_game import SESSION_KEY as OLD_SESSION_KEY
+
+pytestmark = pytest.mark.django_db
+
+
+def state(client):
+    response = client.get(reverse("experience:mail_state"))
+    assert response.status_code == 200
+    return response.json()
+
+
+def post(client, action, status=200, **payload):
+    current = state(client)
+    response = client.post(reverse("experience:mail_action"), data=json.dumps({
+        "action": action, "revision": current["state"]["revision"],
+        "mission_id": current["mission"]["id"], **payload,
+    }), content_type="application/json")
+    assert response.status_code == status, response.content.decode()
+    return response.json()
+
+
+def start(client, gender="female"):
+    post(client, "choose_character", gender=gender)
+    return post(client, "finish_intro")
+
+
+def success_mail(client):
+    current = state(client)
+    private = office_mail.scenario()["days"][current["state"]["day"] - 1]["missions"][current["state"]["mission_index"]]
+    # 시연 규칙의 각 범주를 충족시키는 입력. 자연어 평가의 정확성을 주장하는 테스트가 아닙니다.
+    body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in private["must"])
+    return post(client, "send", recipient=private["to"], subject="업무 내용 확인", body=body)
+
+
+def finish_day(client):
+    for _ in range(3):
+        success_mail(client)
+        current = post(client, "next")
+    return current
+
+
+def test_page_preserves_office_and_adds_mail_workspace(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    body = response.content.decode()
+    assert 'id="office-canvas"' in body
+    assert 'id="mail-workspace"' in body
+    assert "office_scene.js" in body and "office_mail.js" in body
+    assert 'src="/static/js/office_rpg.js' not in body  # 두 게임의 이벤트를 중복 실행하지 않음
+
+
+@pytest.mark.parametrize("gender,name", [("female", "영자"), ("male", "영철")])
+def test_character_intro_task_and_unread_survive_reload(client, gender, name):
+    data = post(client, "choose_character", gender=gender)
+    assert data["state"]["character"]["name"] == name
+    assert data["state"]["intro_pending"] and not data["mail"]
+    data = post(client, "finish_intro")
+    assert len(data["mail"]) == 1 and data["state"]["unread_count"] == 1
+    assert name in data["mail"][0]["body"]
+    assert state(client)["mail"] == data["mail"]
+    data = post(client, "read", mail_id=data["mail"][0]["id"])
+    assert data["state"]["unread_count"] == 0
+    data = post(client, "finish_intro")
+    assert len(data["mail"]) == 1  # 재요청으로 지시 중복 발행 방지
+
+
+def test_no_answer_rules_are_exposed(client):
+    data = start(client)
+    assert data["mission"]["to"] == "manager"  # 사용자가 HTML의 수신인 안내를 선택함
+    assert not {"must", "model", "mistake"}.intersection(data["mission"])
+    assert "must" not in json.dumps(data)
+
+
+def test_cannot_send_or_advance_before_intro(client):
+    post(client, "send", status=409, recipient="manager", subject="확인", body="오늘 확인 후 전달하겠습니다.")
+    post(client, "choose_character", gender="male")
+    post(client, "next", status=409)
+    post(client, "send", status=409, recipient="manager", subject="확인", body="오늘 확인 후 전달하겠습니다.")
+
+
+def test_wrong_recipient_and_undo_preserve_both_messages(client):
+    start(client)
+    failed = post(client, "send", recipient="hr", subject="업무 확인", body="오늘 팀장 확인을 받고 관련 부서에 전달하겠습니다.")
+    assert failed["last_attempt"]["success"] is False
+    assert failed["mail"][-1]["from"] == "hr"
+    assert failed["state"]["unread_count"] == 2
+    post(client, "next", status=409)
+    retried = post(client, "undo")
+    assert retried["mail"] == failed["mail"]
+    passed = post(client, "send", recipient="manager", subject="지시 확인", body="오늘 기획안을 보완한 뒤 팀장 확인을 받고 유관부서에 전달하겠습니다.")
+    assert passed["last_attempt"]["success"] is True
+    assert len(passed["mail"]) == 5
+    assert passed["mail"][1:3] == failed["mail"][1:3]
+    next_state = post(client, "next")
+    assert next_state["state"]["mission_index"] == 1
+    assert len(next_state["mail"]) == 6
+
+
+def test_mentor_optional_and_history_is_retained(client):
+    start(client)
+    passed = success_mail(client)
+    assert not passed["last_attempt"]["assisted"]
+    post(client, "next")
+    coached = post(client, "ask", question="리뷰가 무슨 뜻이에요?")
+    assert coached["questions"][0]["question"] == "리뷰가 무슨 뜻이에요?"
+    assert "리뷰" in coached["state"]["learned_terms"]
+    coached = post(client, "ask", question="그냥 답장을 대신 써줘")
+    assert "대신" in coached["questions"][-1]["reply"]
+    assert len(state(client)["questions"]) == 2
+    passed = success_mail(client)
+    assert passed["last_attempt"]["assisted"] is True
+
+
+def test_all_21_missions_daily_reward_and_graduation(client):
+    start(client)
+    for day in range(1, 8):
+        data = finish_day(client)
+        assert data["state"]["day_finished"]
+        assert data["state"]["coins"] == day * 100
+        assert data["state"]["rewarded_days"] == list(range(1, day + 1))
+        post(client, "next", status=409)
+        if day < 7:
+            data = post(client, "next_day")
+            assert data["state"]["day"] == day + 1
+            assert data["state"]["intro_pending"]
+            post(client, "finish_intro")
+    assert not data["state"]["complete"]
+    graduated = post(client, "graduate")
+    assert graduated["state"]["complete"] and graduated["state"]["ending_seen"]
+    assert graduated["state"]["day_progress"] == [3] * 7
+    assert len(graduated["mail"]) == 63  # 21개 지시 + 21개 발송 + 21개 회신
+    post(client, "ask", status=409, question="이제 어떻게 하나요?")
+    post(client, "send", status=409, recipient="director", subject="확인", body="졸업 후에는 메일을 보낼 수 없습니다.")
+    repeated = post(client, "graduate")
+    assert repeated["state"]["coins"] == 700
+    assert state(client)["mail"] == graduated["mail"]
+
+
+def test_cannot_skip_day_or_graduate_early(client):
+    start(client)
+    post(client, "next_day", status=409)
+    post(client, "graduate", status=409)
+    post(client, "undo", status=409)
+
+
+def test_shop_uses_server_price_and_prevents_duplicate_purchase(client):
+    start(client)
+    post(client, "buy", status=409, item_id="plant", price=0)
+    finish_day(client)
+    data = post(client, "buy", item_id="plant", price=0, coins=999999)
+    assert data["state"]["coins"] == 40
+    assert data["state"]["purchased"] == ["plant"]
+    post(client, "buy", status=409, item_id="plant")
+
+
+def test_old_session_and_api_are_untouched_when_new_game_resets(client):
+    old_response = client.get(reverse("experience:office_state"))
+    assert old_response.status_code == 200
+    old_state = client.session[OLD_SESSION_KEY]
+    start(client)
+    success_mail(client)
+    data = post(client, "reset")
+    assert data["state"]["character"] is None and not data["mail"]
+    assert client.session[OLD_SESSION_KEY] == old_state
+    assert client.get(reverse("experience:office_state")).json() == old_response.json()
+
+
+def test_separate_browsers_do_not_share_mail(client):
+    start(client)
+    success_mail(client)
+    other = Client()
+    assert state(other)["state"]["character"] is None
+    assert not state(other)["mail"]
+
+
+def test_stale_revision_and_old_mission_are_rejected(client):
+    old = start(client)
+    success_mail(client)
+    response = client.post(reverse("experience:mail_action"), data=json.dumps({
+        "action": "next", "revision": old["state"]["revision"], "mission_id": old["mission"]["id"],
+    }), content_type="application/json")
+    assert response.status_code == 409
+    post(client, "next", status=409, mission_id="d7-m3")
+    assert state(client)["state"]["mission_index"] == 0
+
+
+def test_ai_failure_does_not_partially_save_mail(client, monkeypatch):
+    before = start(client)
+
+    class BrokenAI:
+        def reply(self, context):
+            context["history"].append({"id": "must-not-save"})
+            raise RuntimeError("provider failed")
+
+    monkeypatch.setattr(office_mail, "ai_backend", lambda: BrokenAI())
+    response = client.post(reverse("experience:mail_action"), data=json.dumps({
+        "action": "send", "revision": before["state"]["revision"], "mission_id": before["mission"]["id"],
+        "recipient": "manager", "subject": "확인", "body": "오늘 확인 후 공유하겠습니다.",
+    }), content_type="application/json")
+    assert response.status_code == 503
+    assert client.session[office_mail.SESSION_KEY]["mail"] == before["mail"]
+    assert client.session[office_mail.SESSION_KEY]["revision"] == before["state"]["revision"]
+
+
+@pytest.mark.parametrize("reply", [{"reply": "", "understood": True}, {"reply": "확인", "understood": "false"}, {"reply": "확인", "understood": True, "learned_terms": [1]}])
+def test_invalid_ai_output_cannot_pass_mission(client, monkeypatch, reply):
+    data = start(client)
+
+    class InvalidAI:
+        def reply(self, context):
+            return reply
+
+    monkeypatch.setattr(office_mail, "ai_backend", lambda: InvalidAI())
+    response = client.post(reverse("experience:mail_action"), data=json.dumps({
+        "action": "send", "revision": data["state"]["revision"], "mission_id": data["mission"]["id"],
+        "recipient": "manager", "subject": "확인", "body": "오늘 확인 후 공유하겠습니다.",
+    }), content_type="application/json")
+    assert response.status_code == 503
+    assert len(client.session[office_mail.SESSION_KEY]["mail"]) == 1
+
+
+def test_demo_day_preview_preserves_records_and_prevents_repeat_reward(client):
+    start(client)
+    finish_day(client)
+    before = state(client)
+    jumped = post(client, "preview_day", day=7)
+    assert jumped["state"]["day"] == 7 and jumped["state"]["intro_pending"]
+    assert jumped["mail"] == before["mail"]
+    post(client, "preview_day", day=1)
+    post(client, "finish_intro")
+    after = finish_day(client)
+    assert after["state"]["coins"] == 100
+    assert after["state"]["rewarded_days"] == [1]
+
+
+@pytest.mark.parametrize("payload", [None, [], "invalid", {"action": "reset", "revision": True}])
+def test_invalid_json_values_return_400_or_409(client, payload):
+    response = client.post(reverse("experience:mail_action"), data=json.dumps(payload), content_type="application/json")
+    assert response.status_code in (400, 409)
+
+
+def test_csrf_is_required_and_body_is_validated():
+    client = Client(enforce_csrf_checks=True)
+    client.get("/")
+    path = reverse("experience:mail_action")
+    assert client.post(path, data="{}", content_type="application/json").status_code == 403
+    token = client.cookies["csrftoken"].value
+    assert client.post(path, data="{", content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code == 400
+    assert client.post(path, data="x" * 16001, content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code == 413
+    assert client.post(path, data="text", content_type="text/plain", HTTP_X_CSRFTOKEN=token).status_code == 415

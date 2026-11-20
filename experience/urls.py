@@ -5,7 +5,7 @@
 """
 
 from django.urls import path
-from experience.views import office_rpg
+from experience.views import office_mail, office_rpg
 
 app_name = "experience"
 
@@ -15,4 +15,7 @@ urlpatterns = [
     # 게임 API: 화면 JS가 서버로 현재 상태 조회·행동 기록을 요청할 때 이용
     path("office/api/state/", office_rpg.office_state, name="office_state"),
     path("office/api/action/", office_rpg.office_action, name="office_action"),
+    # 새 메일 UI 전용. 기존 state/action API의 입력·출력은 바꾸지 않습니다.
+    path("office/api/mail/state/", office_mail.mail_state, name="mail_state"),
+    path("office/api/mail/action/", office_mail.mail_action, name="mail_action"),
 ]
