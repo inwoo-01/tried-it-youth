@@ -6,7 +6,8 @@
 .office-page-main { box-sizing: border-box; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 16px; display: grid; place-items: center; }
 .office-frame {
   box-sizing: border-box; position: relative; isolation: isolate; overflow: hidden;
-  width: min(1560px, 100%); height: min(960px, calc(100vh - 32px)); height: min(960px, calc(100dvh - 32px));
+  /* 큰 화면에서도 최대 크기 제한 없이 화면을 채운다(바깥 여백은 .office-page-main padding 16px만) */
+  width: 100%; height: calc(100vh - 32px); height: calc(100dvh - 32px);
   min-height: min(540px, calc(100vh - 32px)); min-height: min(540px, calc(100dvh - 32px));
   padding: 0; border: 3px solid #839e99; border-radius: 12px;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
@@ -109,14 +110,14 @@
 @media (max-width: 760px) {
   .office-page-main { padding: 6px; }
   .office-frame { height: calc(100vh - 12px); height: calc(100dvh - 12px); min-height: 0; border-width: 2px; border-radius: 8px; }
-  .office-frame .office-top { flex-wrap: wrap; gap: 10px; padding: 10px; }
+  .office-frame .office-top { flex-wrap: nowrap; gap: 10px; padding: 10px; }
   .office-frame .office-brand { min-width: 0; }
   .office-frame .office-brand h1 { font-size: 20px; }
   .office-frame .office-brand h1 > span { display: none; }
   .office-frame .brand-symbol { width: 30px; height: 30px; font-size: 20px; border-width: 2px; }
-  .office-frame .office-top-actions { flex: 1 1 100%; justify-content: flex-start; gap: 6px; }
-  .office-frame .office-top-actions .office-btn.small { min-height: 34px; font-size: 12px; padding: 5px 7px; }
-  .office-frame .office-wallet { position: absolute; top: 10px; right: 10px; margin-left: 0; font-size: 12px; padding: 6px; }
+  .office-frame .office-top-actions { flex: 0 0 auto; margin-left: auto; gap: 8px; }
+  .office-frame .office-icon-btn { height: 36px; padding: 0 8px; }
+  .office-frame .office-menu { right: 8px; width: min(300px, calc(100vw - 32px)); }
   .office-frame .office-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 160px; }
   .office-frame .office-panel-head { padding: 8px 10px; font-size: 12px; }
   .office-frame .office-panel-head > span { font-size: 11px; }
@@ -148,3 +149,45 @@
   .office-frame .office-layout { grid-template-rows: minmax(0, 1fr) 110px; }
   .office-frame .office-brand { display: none; }
 }
+
+/* ── 상단 바: 메일·골드·메뉴(☰) 작은 도트 버튼만 ── */
+.office-frame .office-top-actions { flex-wrap: nowrap; }
+.office-frame .office-icon-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 0;
+  font-family: "Galmuri11", system-ui, sans-serif; font-size: 13px; color: #ffe7a3; background: #1d3040; cursor: pointer;
+  box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-icon-btn:hover { background: #24405a; }
+.office-frame .office-icon-btn:focus-visible { outline: 3px solid #80dbd5; outline-offset: 4px; }
+.office-frame .office-icon-btn[aria-expanded="true"] { background: #24405a; box-shadow: 0 -2px #80dbd5, 0 2px #80dbd5, -2px 0 #80dbd5, 2px 0 #80dbd5; }
+.office-frame .office-icon-btn canvas { width: 24px; height: 24px; image-rendering: pixelated; }
+.office-frame .office-badge {
+  position: absolute; top: -8px; right: -8px; min-width: 18px; padding: 1px 4px; text-align: center;
+  font-size: 11px; line-height: 16px; color: #fff; background: #d9534f; box-shadow: 0 0 0 2px #121d28;
+}
+.office-frame .office-badge[hidden] { display: none; }
+
+/* 메뉴: 헤더 오른쪽 아래로 펼침. '처음부터'는 맨 아래, 붉은 글자만(눈에 덜 띄게) */
+.office-frame .office-top { position: relative; }
+.office-frame .office-menu {
+  position: absolute; z-index: 60; top: calc(100% + 6px); right: 16px; width: 320px; max-height: calc(100vh - 140px); overflow: auto;
+  display: grid; gap: 6px; padding: 12px; font-family: "Galmuri11", system-ui, sans-serif; color: #e6f2f4; background: #1d3040;
+  box-shadow: 0 -3px #47616e, 0 3px #47616e, -3px 0 #47616e, 3px 0 #47616e, 6px 8px #0a121988;
+}
+.office-frame .office-menu.is-hidden { display: none; }
+.office-frame .office-menu-player { margin: 0 0 4px; padding: 6px 8px; font-size: 13px; color: #20303a; background: #f5bc65; }
+.office-frame .office-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; text-align: left;
+  font: inherit; font-size: 14px; color: #e6f2f4; background: #24405a; cursor: pointer;
+}
+.office-frame .office-menu-item:hover, .office-frame .office-menu-item:focus-visible { background: #2f5170; outline: none; box-shadow: inset 3px 0 #80dbd5; }
+.office-frame .office-menu-item canvas { width: 24px; height: 24px; image-rendering: pixelated; }
+.office-frame .office-menu-item.danger { margin-top: 6px; justify-content: center; font-size: 13px; color: #ffb4ab; background: transparent; box-shadow: inset 0 2px #2f4555; }
+.office-frame .office-menu-item.danger:hover, .office-frame .office-menu-item.danger:focus-visible { background: #3a2a2e; box-shadow: inset 0 2px #2f4555; }
+.office-frame .office-menu-people { display: grid; gap: 6px; margin-top: 6px; padding-top: 10px; box-shadow: inset 0 2px #2f4555; }
+.office-frame .office-menu-people .office-eyebrow { font-size: 11px; color: #80dbd5; }
+.office-frame .office-menu .office-npc-row { display: flex; align-items: center; gap: 10px; margin: 0; }
+.office-frame .office-menu .office-npc-row canvas { width: 20px; height: 30px; image-rendering: pixelated; flex: none; }
+.office-frame .office-menu .office-npc-row canvas[data-sprite="desk"] { height: 20px; }
+.office-frame .office-menu .office-npc-row b { display: block; font-size: 13px; font-weight: 400; }
+.office-frame .office-menu .office-npc-row small { font-size: 11px; color: #a9c4cc; }

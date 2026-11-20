@@ -9,8 +9,19 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   const box = (x,y,w,h,color,edge="#637477",p=5) => {
     fill(x,y,w,h,edge); fill(x+p,y+p,w-p*2,h-p*2,color);
   };
-  const symbol = (text,x,y,size=24) => {
-    c.font=size+"px system-ui"; c.fillStyle="#29434c"; c.fillText(text,x,y);
+  // 이모지 대신 도트 그림(한 글자 = 한 칸). 다른 스프라이트와 같은 외곽선 픽셀 톤을 맞춥니다.
+  const PIXEL = {
+    cup: { colors: { o: "#20303a", w: "#faf3e6", c: "#7a5530", m: "#80dbd5" },
+      rows: ["oooooo..", "ommmmo..", "owccwooo", "owwwwo.o", "owwwwooo", ".owwo...", "..oo...."] },
+    cookie: { colors: { o: "#7a5530", b: "#d9a35f", d: "#5a3b20" },
+      rows: ["..ooo..", ".obbbo.", "obdbbbo", "obbbdbo", "obdbbbo", ".obbbo.", "..ooo.."] },
+    star: { colors: { o: "#af7c3d", y: "#f5bc65" },
+      rows: ["...o...", "..oyo..", "ooyyyoo", ".oyyyo.", ".oyoyo.", "oo...oo"] },
+  };
+  const symbol = (name,x,y,size=24) => {
+    const art = PIXEL[name], unit = Math.max(2, Math.round(size / art.rows.length));
+    const top = y - art.rows.length * unit; // 예전 글자 기준선(y) 위로 그립니다.
+    art.rows.forEach((row,r) => { for(let k=0;k<row.length;k++) if(art.colors[row[k]]) fill(x+k*unit,top+r*unit,unit,unit,art.colors[row[k]]); });
   };
   function plant(x,y,w=32,h=40) {
     box(x+w*.2,y+h*.6,w*.6,h*.4,"#c78c65","#805d49",3);
@@ -132,7 +143,7 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       // 커피 머신, 정수기, 냉장고, 간식 선반을 나란히 놓습니다.
       box(x+18,y-3,80,68,"#475e68","#324852",4);
       box(x+30,y+6,56,22,"#c2d5cd","#77958f",3);
-      symbol("☕",x+41,y+54,25);
+      symbol("cup",x+41,y+54,25);
       box(x+135,y-8,56,77,"#edf4ee","#91aaaf",4);
       box(x+144,y-4,38,35,"#94c6d6","#6c9ba7",3);
       fill(x+156,y+34,15,5,"#6c9ba7");
@@ -146,7 +157,7 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     } else if(object.type==="table") {
       table(x,y,w,h);
       chair(x+10,y+h+9,"#99b4a2");chair(x+w-46,y+h+9,"#99b4a2");
-      symbol("☕",x+30,y+42,27); symbol("🍪",x+w-62,y+43,26);
+      symbol("cup",x+30,y+42,27); symbol("cookie",x+w-62,y+43,26);
     }
   }
 
@@ -156,7 +167,7 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   }
   if(owned.has("plant")) plant(650,270);
   if(owned.has("art")) {
-    box(1390,48,55,56,"#f5e4be","#9c927b",5);symbol("★",1403,88,29);
+    box(1390,48,55,56,"#f5e4be","#9c927b",5);symbol("star",1403,88,29);
   }
   if(tier>=2) { plant(750,345);plant(810,690); }
   if(tier>=3) {

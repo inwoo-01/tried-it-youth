@@ -31,3 +31,54 @@
 @keyframes office-space-rest { 50% { transform: translateY(-6px); } }
 @media (max-width: 650px) { .office-rpg .office-stage { aspect-ratio: 640/480; } }
 @media (prefers-reduced-motion: reduce) { .office-rpg .office-rest-icon,.office-rpg .office-world .player.is-walking > span { animation: none; } }
+
+/* ── 지도 위 사람·소품: 도트 스프라이트 + 머리 위 이름표(배경판) ──
+   이름표는 그림을 가리지 않게 머리 위에 두고, 소품(.is-object) 이름표는 가까이·마우스·지금 목표일 때만 보인다. */
+.office-rpg .office-world .office-hotspot {
+  --spot-h: clamp(30px, 4.2vw, 58px);
+  width: auto; height: auto; padding: 0; gap: 3px; border-radius: 0;
+  font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+}
+.office-rpg .office-world .office-hotspot.is-object { --spot-h: clamp(22px, 2.8vw, 38px); }
+.office-rpg .office-world .office-hotspot > .spot-sprite { display: block; line-height: 0; font-size: 0; filter: drop-shadow(0 2px 0 #13263866); }
+.office-rpg .office-world .spot-sprite canvas { display: block; width: auto; height: var(--spot-h); image-rendering: pixelated; }
+.office-rpg .office-world .office-hotspot > b {
+  padding: 1px 6px; font-size: clamp(10px, .85vw, 12px); font-weight: 400; line-height: 1.5; white-space: nowrap;
+  color: #fff8e5; text-shadow: none; background: #121d28e0;
+  box-shadow: 0 -2px #121d28e0, 0 2px #121d28e0, -2px 0 #121d28e0, 2px 0 #121d28e0;
+}
+.office-rpg .office-world .office-hotspot.is-object > b { display: none; }
+.office-rpg .office-world .office-hotspot.is-object:hover > b,
+.office-rpg .office-world .office-hotspot.is-object:focus-visible > b,
+.office-rpg .office-world .office-hotspot.is-object.keyboard-near > b,
+.office-rpg .office-world .office-hotspot.is-object.is-quest > b { display: block; }
+.office-rpg .office-world .office-hotspot:hover > .spot-sprite,
+.office-rpg .office-world .office-hotspot:focus-visible > .spot-sprite { filter: drop-shadow(0 2px 0 #13263866) brightness(1.12); }
+.office-rpg .office-world .office-hotspot.senior-gone > .spot-sprite { opacity: .35; }
+
+/* 주인공: 다른 사람보다 크게, 금색 이름표, 발밑에 깜빡이는 민트 고리 → 화면에서 제일 먼저 보이게 */
+.office-rpg .office-world .office-hotspot.player { --spot-h: clamp(44px, 6.2vw, 86px); z-index: 5; }
+.office-rpg .office-world .office-hotspot.player > b { color: #20303a; background: #f5bc65;
+  box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a; }
+.office-rpg .office-world .office-hotspot.player::after {
+  bottom: -6px; width: calc(var(--spot-h) * .9); height: calc(var(--spot-h) * .22);
+  background: #80dbd555; box-shadow: 0 0 0 3px #80dbd5; animation: office-player-ring 1s steps(2) infinite;
+}
+@keyframes office-player-ring { 50% { box-shadow: 0 0 0 3px #f5bc65; background: #f5bc6555; } }
+
+/* 지금 할 일: 목표 머리 위에 "!" (단계가 넘어가면 다음 목표로 이동) */
+.office-rpg .office-world .office-hotspot.is-quest { z-index: 4; }
+.office-rpg .office-world .office-hotspot.is-quest > b { color: #20303a; background: #a6f0ea;
+  box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a; }
+.office-rpg .office-world .office-hotspot.is-quest::before {
+  /* 지도 위쪽 끝에 선 사람(김 팀장)도 잘리지 않게 머리 위가 아니라 이름표 오른쪽에 띄운다 */
+  content: "!"; position: absolute; left: calc(100% + 6px); top: -6px; width: 22px; height: 24px;
+  display: grid; place-items: center; font: 700 18px/1 "Galmuri11", sans-serif; color: #20303a; background: #f5bc65;
+  box-shadow: 0 -3px #20303a, 0 3px #20303a, -3px 0 #20303a, 3px 0 #20303a, 3px 6px #13263855;
+  animation: office-quest-bob .8s steps(2) infinite;
+}
+@keyframes office-quest-bob { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .office-world .office-hotspot.player::after,
+  .office-rpg .office-world .office-hotspot.is-quest::before { animation: none; }
+}

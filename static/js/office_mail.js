@@ -11,6 +11,7 @@
   const workspace = $("mail-workspace");
   const overlay = $("office-overlay");
   const modalBody = $("office-modal-body");
+  const talk = $("office-talk");
   const reader = $("mail-reader");
   const frameNotes = root.querySelector(".office-frame-notes");
   const html = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -33,11 +34,13 @@
     viewport: stage, world: $("office-world"), player: root.querySelector(".office-hotspot.player"),
     hint: $("office-movement-hint"),
     canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !busy && !document.hidden && !frameNotes?.open
-      && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden")),
+      && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
+      && $("office-menu").classList.contains("is-hidden")),
     onInteract: (place) => run(() => openPlace(place)),
     onIdle: () => {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => { if (!busy && movement.trail.length) run(async () => {}); }, 200);
+      // 클릭 자동 이동 중에는 저장하지 않습니다(저장 중엔 이동이 멈춤). 도착하면 장소를 열면서 함께 저장됩니다.
+      saveTimer = setTimeout(() => { if (!busy && movement.trail.length && !movement.isWalking()) run(async () => {}); }, 200);
     },
   });
 
@@ -93,6 +96,7 @@
 
   function openModal(title, body, locked = false) {
     movement.pause();
+    talk.classList.add("is-hidden"); // 대화창이 열린 채 다른 장소를 눌렀으면 대화창은 닫는다
     confirmation = null;
     if (frameNotes) frameNotes.open = false;
     if (overlay.classList.contains("is-hidden")) previousFocus = document.activeElement;
@@ -128,18 +132,26 @@
     const ordinal = ["첫", "두 번째", "세 번째", "네 번째", "다섯 번째", "여섯 번째", "일곱 번째"][s.day - 1];
     $("office-heading").textContent = `🏢 문해전자 · 신입사원 ${ordinal} 출근`;
     $("office-day").textContent = `DAY ${s.day} / 7 · ${s.complete ? "과정 완료" : s.day_title}`;
-    $("office-player").textContent = s.character ? `${s.character.emoji} ${s.character.name} · 신입` : "👤 입사 전";
-    $("office-player-emoji").textContent = !s.character ? "🙋" : s.character.gender === "male" ? "🚶🏻‍♂️" : "🚶🏻‍♀️";
+    $("office-player").textContent = s.character ? `${s.character.name} · 문해전자 신입사원` : "입사 전";
+    const playerSprite = s.character?.gender === "male" ? "player-male" : "player-female";
+    const playerCanvas = $("office-player-sprite");
+    if (playerCanvas.dataset.sprite !== playerSprite || !playerCanvas.width) {
+      playerCanvas.dataset.sprite = playerSprite;
+      window.drawOfficeSprite?.(playerCanvas, playerSprite);
+    }
     $("office-player-name").textContent = s.character?.name || "신입사원";
-    $("office-wallet").textContent = `🪙 ${s.coins}G`;
-    $("office-unread").textContent = s.unread_count;
+    $("office-wallet").textContent = `${s.coins}G`;
+    const unread = $("office-unread");
+    unread.textContent = s.unread_count;
+    unread.hidden = !s.unread_count;
+    $("office-mail-btn").setAttribute("aria-label", `문해메일 열기 · 안 읽은 메일 ${s.unread_count}통`);
     $("office-mission-name").textContent = s.complete ? "🎓 7일 회사어 적응 수료" : `DAY ${s.day} · ${s.day_title}`;
     $("office-mission-goal").textContent = s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
         : `김 팀장의 업무 메시지 · ${data.mission.task}`;
     $("office-next-action").textContent = !s.character ? "주인공을 선택하고 첫 출근을 시작하세요."
-      : s.complete ? "회사어 도감과 이전 메일·상담 기록은 계속 볼 수 있어요."
+      : s.complete ? "이전 메일·AI 선배 상담 기록은 계속 볼 수 있어요."
         : s.day_finished ? (s.day === 7 ? "마지막 학습을 마쳤어요. AI 선배와 졸업식에 참여하세요." : "오늘 학습 완료! 다음 날로 출근할 수 있어요.")
           : "메신저에서 업무 확인 → 팀장에게 자료 메일 → 메신저로 발송 보고";
     $("office-week-progress").innerHTML = s.days.map((day, i) =>
@@ -163,6 +175,31 @@
       : s.stress === 10 ? "많이 긴장했네요. 잠깐 휴식을 취해보세요." : "업무 사이 화장실·탕비실에서 잠깐 쉬어가도 좋아요.";
     drawOfficeScene($("office-canvas"), s, data.office_map);
     movement.sync(data.office_map, s.position);
+    markQuest();
+  }
+
+  /**
+   * 지금 가야 할 곳 머리 위에 "!"를 띄웁니다. 단계가 넘어가면 다음 목표로 옮겨 갑니다.
+   * 메신저에서 업무 확인(김 팀장) → 내 자리에서 메일 작성 → 김 팀장에게 발송 보고 → (다음 업무는 다시 김 팀장)
+   */
+  function questPlace() {
+    const s = data.state;
+    if (!s.character || s.intro_pending || s.complete || s.day_finished) return null;
+    const task = taskMail();
+    if (task && !task.read) return "manager";
+    const last = data.last_attempt;
+    if (!last || !last.success) return "desk";
+    return "manager";
+  }
+
+  function markQuest() {
+    const target = questPlace();
+    root.querySelectorAll(".office-world .office-hotspot").forEach((spot) => {
+      const on = spot.dataset.place === target;
+      spot.classList.toggle("is-quest", on);
+      if (on) spot.setAttribute("aria-description", "지금 할 일");
+      else spot.removeAttribute("aria-description");
+    });
   }
 
   // ── 캐릭터 선택: 사옥 앞 배경 + 전신 도트 캐릭터 카드. 고른 뒤 '첫 출근하기'로 확정합니다. ──
@@ -190,10 +227,10 @@
           <h3>함께 첫 출근할 신입사원을 선택하세요</h3>
           <p>두 캐릭터의 학습 조건은 동일합니다.</p>
         </div>
-        <div class="select-cards" role="radiogroup" aria-label="주인공 선택">${cards}</div>
+        <div class="select-cards" role="radiogroup" aria-label="주인공 선택" tabindex="-1">${cards}</div>
         <div class="select-foot">
-          <span class="select-hint">← → 로 고르고 Enter로 결정</span>
           <button type="button" class="select-confirm" disabled>캐릭터를 선택하세요</button>
+          <span class="select-hint">카드를 눌러 함께할 신입사원을 고르세요<span class="keys"> · ← → 로 고르고 Enter로 결정</span></span>
         </div>
       </div>`, true);
     overlay.querySelector(".office-modal").classList.add("is-story");
@@ -202,7 +239,8 @@
     });
     const bg = modalBody.querySelector(".select-bg");
     if (window.drawStoryBuilding) drawStoryBuilding(bg);
-    modalBody.querySelector(".select-card")?.focus();
+    // 첫 카드에 포커스를 주면 고르기 전인데 이미 고른 것처럼 강조되므로, 카드 묶음에 포커스를 둔다(← → 는 그대로 동작).
+    modalBody.querySelector(".select-cards")?.focus();
   }
 
   function pickCharacter(gender) {
@@ -223,6 +261,14 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let typing = null; // { timer, finish }
 
+  // 사무실 장면 그림 종류: 말하는 사람·말풍선으로 고릅니다(story_scene.js의 drawStoryOffice variant).
+  function officeVariant(slide) {
+    if (slide.portrait === "ai") return "ai";
+    if (slide.portrait === "manager") return "manager";
+    if (slide.bubbles?.length) return "confused";
+    return "office";
+  }
+
   function storyArt(slide) {
     if (slide.art === "messenger") {
       let text = html(slide.text);
@@ -237,7 +283,7 @@
         </div>`;
     }
     const bubbles = (slide.bubbles || []).map((word) => `<span>${html(word)}</span>`).join("");
-    return `<canvas class="story-art" data-art="${slide.art === "building" ? "building" : "office"}"></canvas>
+    return `<canvas class="story-art" data-art="${slide.art === "building" ? "building" : officeVariant(slide)}"></canvas>
       ${bubbles ? `<div class="story-bubbles" aria-hidden="true">${bubbles}</div>` : ""}`;
   }
 
@@ -284,10 +330,32 @@
       if (window.drawStoryPortrait) drawStoryPortrait(canvas, canvas.dataset.portrait, gender);
     });
     modalBody.querySelectorAll("canvas[data-art]").forEach((canvas) => {
-      if (canvas.dataset.art === "building" && window.drawStoryBuilding) drawStoryBuilding(canvas);
-      else { canvas.width = 1000; canvas.height = 600; drawOfficeScene(canvas, data.state); }
+      // 사무실 지도 그림(drawOfficeScene)은 지도 데이터가 있어야 그려져서, 스토리에는 전용 사무실 장면을 씁니다.
+      if (canvas.dataset.art === "building") window.drawStoryBuilding?.(canvas);
+      else window.drawStoryOffice?.(canvas, canvas.dataset.art);
     });
     typeText(modalBody.querySelector(".story-typed"), slide.text);
+  }
+
+  // ── 인트로 직후: 사무실 지도 위 아래쪽 대화창에서 주인공이 각오를 말하고, 닫으면 바로 이동 ──
+  function showTalk() {
+    const s = data.state;
+    const text = s.day === 1
+      ? "좋아, 오늘부터 여기가 내 자리야! 모르는 말은 물어보면서 하나씩 해보자. 먼저 팀장님 메신저부터 확인해야지."
+      : `DAY ${s.day}, 오늘도 잘해보자! 먼저 팀장님 메신저부터 확인해야지.`;
+    $("office-talk-name").textContent = `${s.character?.name || "신입사원"} (속마음)`;
+    $("office-talk-full").textContent = text;
+    window.drawStoryPortrait?.($("office-talk-portrait"), "me", s.character?.gender);
+    movement.pause();
+    talk.classList.remove("is-hidden");
+    talk.querySelector(".story-next").focus({ preventScroll: true });
+    typeText($("office-talk-typed"), text);
+  }
+
+  function closeTalk() {
+    stopTyping();
+    talk.classList.add("is-hidden");
+    stage.focus({ preventScroll: true });
   }
 
   function ensureDraft(recipient) {
@@ -299,6 +367,7 @@
 
   async function openMail(targetSection = "inbox", itemId = null, recipient = null) {
     movement.pause();
+    talk.classList.add("is-hidden");
     if (frameNotes) frameNotes.open = false;
     closeModal(true);
     section = targetSection;
@@ -429,10 +498,6 @@
       <p class="mail-helper">${html(data.ai.label)}</p>`;
   }
 
-  function showGlossary() {
-    openModal("📚 문해전자 회사어 도감", `<p>지금까지 만난 회사어를 복습하세요. AI 선배에게 질문한 표현은 ⭐로 표시돼요.</p><div class="office-glossary">${Object.entries(data.state.definitions).map(([term, definition]) => `<div><b>${html(term)} ${data.state.learned_terms.includes(term) ? "⭐" : ""}</b><p>${html(definition)}</p></div>`).join("")}</div>`);
-  }
-
   function showShop() {
     openModal("🛍️ 문해전자 꾸미기 상점", `<div class="office-shop-balance">가상 포인트 <b>${data.state.coins}G</b> · 하루 학습을 마치면 100G</div><div class="office-shop-grid">${data.shop.map((item) => {
       const owned = data.state.purchased.includes(item.id);
@@ -518,21 +583,25 @@
     if (place === "desk") return openMail();
     if (place === "meeting") return openModal("회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="close">사무실로 돌아가기</button></div>');
     if (place === "ai") return openMail("ai");
-    if (place === "board") return showGlossary();
     if (place === "shop") return showShop();
     if (place === "report") return showReport();
     if (place === "help") return showHelp();
     if (place === "nextday") return nextDay();
     if (place === "reset") {
-      if (!window.confirm("문해메일의 캐릭터·진행·메일·포인트를 모두 초기화할까요? 이전 버전 게임 기록은 유지됩니다.")) return;
-      await action("reset");
-      movement.reset(data.state.position);
-      draft = { mission: null, recipient: "", subject: "", body: "" };
-      questionDraft = "";
-      closeMail();
-      // 초기화 후에는 시작 화면으로 돌아갑니다. 다시 '게임 시작'을 누르면 캐릭터 선택부터 시작합니다.
-      if (root.dataset.homeUrl) { window.location.href = root.dataset.homeUrl; return; }
-      chooseCharacter();
+      // 가장 파괴적인 동작이라 메뉴 맨 아래에 두고, 게임 안 확인창을 반드시 거칩니다.
+      confirmInFrame("처음부터 다시 하기",
+        "캐릭터·DAY 진행·메일·AI 선배 상담·골드가 모두 지워지고 시작 화면으로 돌아갑니다. 되돌릴 수 없어요. 정말 처음부터 할까요?",
+        async () => {
+          await action("reset");
+          movement.reset(data.state.position);
+          draft = { mission: null, recipient: "", subject: "", body: "" };
+          questionDraft = "";
+          closeModal(true);
+          closeMail();
+          // 초기화 후에는 시작 화면으로 돌아갑니다. 다시 '게임 시작'을 누르면 캐릭터 선택부터 시작합니다.
+          if (root.dataset.homeUrl) { window.location.href = root.dataset.homeUrl; return; }
+          chooseCharacter();
+        });
       return;
     }
     if (data.state.complete) return openModal(`${person(place).emoji} ${person(place).name}`, '<p>7일 동안 수고했어요! 앞으로도 낯선 표현을 만나면 확인해 보세요.</p>');
@@ -569,7 +638,10 @@
       // 대사가 아직 나오는 중이면 첫 클릭은 대사를 끝까지 보여주기만 합니다.
       if (typing) return typing.finish();
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
-      else { await action("finish_intro"); closeModal(true); await openMail("messenger"); }
+      else { await action("finish_intro"); closeModal(true); showTalk(); }
+    } else if (name === "close-talk") {
+      if (typing) return typing.finish();
+      closeTalk();
     } else if (name === "next-day") await nextDay();
     else if (name === "shop") showShop();
     else if (name === "report") showReport();
@@ -595,10 +667,30 @@
     }
   }
 
+  // ── 상단 메뉴(☰): 상점·성장 기록·이용 방법·사무실 사람들·처음부터 ──
+  const menu = $("office-menu");
+  const menuButton = $("office-menu-btn");
+  function toggleMenu(open = menu.classList.contains("is-hidden")) {
+    menu.classList.toggle("is-hidden", !open);
+    menuButton.setAttribute("aria-expanded", String(open));
+    if (open) { movement.pause(); menu.querySelector("button")?.focus(); }
+  }
+  document.addEventListener("click", (event) => {
+    if (!menu.classList.contains("is-hidden") && !menu.contains(event.target) && !menuButton.contains(event.target)) toggleMenu(false);
+  });
+
   root.addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button || button.disabled || button.type === "submit") return;
+    if (button === menuButton) return toggleMenu();
+    if (menu.contains(button)) toggleMenu(false);
     if (button.id === "office-modal-close") return closeModal();
+    // 지도 위 장소를 누르면 주인공이 그 앞까지 걸어간 뒤 엽니다(주인공 자신은 바로 성장 기록).
+    const place = button.dataset.place;
+    if (place && place !== "report" && button.closest(".office-world") && data?.state.character && !data.state.intro_pending) {
+      movement.walkTo(place, () => run(() => openPlace(place), button));
+      return;
+    }
     if (button.dataset.pick) {
       // 이미 고른 캐릭터를 한 번 더 누르면(또는 Enter) 바로 결정합니다.
       if (pickedCharacter === button.dataset.pick) return modalBody.querySelector(".select-confirm")?.click();
@@ -680,7 +772,9 @@
       return;
     }
     if (event.key === "Escape") {
-      if (!overlay.classList.contains("is-hidden")) closeModal();
+      if (!menu.classList.contains("is-hidden")) { toggleMenu(false); menuButton.focus(); }
+      else if (!talk.classList.contains("is-hidden")) closeTalk();
+      else if (!overlay.classList.contains("is-hidden")) closeModal();
       else if (!workspace.classList.contains("is-hidden")) closeMail();
       else if (frameNotes?.open) { frameNotes.open = false; frameNotes.querySelector("summary")?.focus(); }
     }
@@ -694,6 +788,7 @@
     else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
   });
 
+  window.drawOfficeSprites?.(root);
   refresh().then(() => {
     if (!data.state.character) chooseCharacter();
     else if (data.state.intro_pending) showScene();

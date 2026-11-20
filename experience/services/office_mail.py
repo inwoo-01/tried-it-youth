@@ -201,9 +201,6 @@ def snapshot(state):
     records = attempts(state)
     day_progress = [sum(any(item["mission_id"] == m["id"] and item["success"] for item in records)
                         for m in d["missions"]) for d in content["days"]]
-    definitions = {term: content["terms"][term] for term in dict.fromkeys(
-        [term for d in content["days"][:state["day"]] for m in d["missions"] for term in m["terms"]]
-        + state["learned_terms"]) if term in content["terms"]}
     backend = ai_backend()
     return {
         "scenario": {"name": content["company"], "version": content["version"], "days_total": len(content["days"])},
@@ -217,7 +214,6 @@ def snapshot(state):
             "tier": 3 if state["day"] >= 7 else 2 if state["day"] >= 4 else 1,
             "questions_count": len(state["questions"]),
             "unread_count": sum(not item["read"] for item in state["mail"] if item["folder"] == "inbox"),
-            "definitions": definitions,
             **office_space.public_state(state, mission["id"]),
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.

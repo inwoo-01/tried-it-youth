@@ -1,0 +1,261 @@
+/**
+ * 사무실 지도·상단 바에 쓰는 도트 스프라이트. 스토리·캐릭터 선택과 같은 외곽선 픽셀 톤입니다.
+ * drawOfficeSprite(canvas, kind): 캔버스 크기를 논리 픽셀로 맞추고 그립니다(CSS로 키우고 pixelated).
+ *  - 사람(16×24): manager 김 팀장, director 유 부장, assistant 최 대리, marketing 마케팅팀, hr 인사·총무팀,
+ *                 ai AI 선배(로봇), player-female / player-male 주인공
+ *  - 소품(16×16): desk 내 자리(컴퓨터), shop 꾸미기 상점(쇼핑백), meeting 회의실, toilet 화장실, pantry 탕비실
+ *  - 아이콘(12×12): icon-mail, icon-coin, icon-menu
+ * 이모지 대신 이 그림을 써서 시작 화면·스토리와 아트 톤을 맞춥니다.
+ */
+(function () {
+  "use strict";
+  const O = "#20303a"; // 외곽선
+  const SKIN = "#f2c7a0";
+
+  const PEOPLE = {
+    manager:   { hair: "#4a4a52", temple: "#9aa0a6", jacket: "#2b3440", shirt: "#e8eef0", tie: "#b5574f", glasses: true },
+    director:  { hair: "#20303a", temple: "#9aa0a6", jacket: "#47616e", shirt: "#e8eef0", tie: "#3c8fb0", beard: true },
+    assistant: { hair: "#6b4a34", long: true, jacket: "#7a6aa0", shirt: "#faf3e6", skirt: "#2f4a5c" },
+    marketing: { hair: "#3a2a24", bob: true, jacket: "#b5716a", shirt: "#faf3e6", skirt: "#2f4a5c", laptop: true },
+    hr:        { hair: "#3a2a24", jacket: "#557f8b", shirt: "#faf3e6", tie: null, lanyard: true },
+    "player-female": { hair: "#3a2a24", long: true, jacket: "#5a7d9a", shirt: "#faf3e6", skirt: "#2f4a5c", badge: true },
+    "player-male":   { hair: "#3a2a24", jacket: "#3c5a73", shirt: "#faf3e6", tie: "#f5bc65", badge: true },
+  };
+
+  // 글자 그림(한 글자 = 한 칸)으로 그리는 소품·아이콘
+  const ART = {
+    desk: {
+      size: [16, 16], colors: { o: O, s: "#9fd8e0", l: "#cfeef0", y: "#f5bc65", b: "#af7c3d", g: "#47616e", k: "#9aa3a8" },
+      rows: [
+        "................",
+        ".oooooooooooooo.",
+        ".osssssssssssso.",
+        ".oslllllllllllso",
+        ".osyyyyyyyyyysso",
+        ".osybyyyyyybysso",
+        ".osyybyyyybyysso",
+        ".osyyybbbbyyysso",
+        ".osyyyyyyyyyysso",
+        ".osssssssssssso.",
+        ".oooooooooooooo.",
+        "......oggo......",
+        ".....oggggo.....",
+        "..oooooooooooo..",
+        "..okkkkkkkkkko..",
+        "..oooooooooooo..",
+      ],
+    },
+    shop: {
+      size: [16, 16], colors: { o: O, p: "#e8bde5", d: "#c493c0", w: "#ffe7a3" },
+      rows: [
+        "................",
+        ".....oooooo.....",
+        "....o......o....",
+        "....o......o....",
+        "..oooooooooooo..",
+        "..oppppppppppo..",
+        "..oppppppppppo..",
+        "..opppppwpppdo..",
+        "..oppppwwwppdo..",
+        "..opppppwpppdo..",
+        "..oppppppppddo..",
+        "..oppppppppddo..",
+        "..opppppppdddo..",
+        "..oddddddddddo..",
+        "..oooooooooooo..",
+        "................",
+      ],
+    },
+    meeting: {
+      size: [16, 16], colors: { o: O, w: "#fbfbf6", t: "#c49d73", c: "#a593ba", m: "#3c8fb0" },
+      rows: [
+        ".oooooooooooooo.",
+        ".owwwwwwwwwwwwo.",
+        ".owmmmmwwwwwwwo.",
+        ".owwwwwwmmmmwwo.",
+        ".owmmmwwwwwwwwo.",
+        ".oooooooooooooo.",
+        ".......oo.......",
+        "................",
+        "..oooooooooooo..",
+        "..otttttttttto..",
+        "..oooooooooooo..",
+        "...o........o...",
+        ".ooo.oo..oo.ooo.",
+        ".oco.oc..co.oco.",
+        ".ooo.oo..oo.ooo.",
+        "................",
+      ],
+    },
+    toilet: {
+      size: [16, 16], colors: { o: O, b: "#3c8fb0", w: "#fbfbf6", p: "#e8bde5" },
+      rows: [
+        "oooooooooooooooo",
+        "obbbbbbbbbbbbbbo",
+        "obbwwbbbbbbppbbo",
+        "obbwwbbbbbbppbbo",
+        "obbbbbbwbbbbbbbo",
+        "obwwwwbwbbppppbo",
+        "obwwwwbwbbppppbo",
+        "obbwwbbwbpppppbo",
+        "obbwwbbwbbbppbbo",
+        "obbwbwbwbbbpbpbo",
+        "obbwbwbwbbbpbpbo",
+        "obbbbbbwbbbbbbbo",
+        "obbbbbbbbbbbbbbo",
+        "oooooooooooooooo",
+        "................",
+        "................",
+      ],
+    },
+    pantry: {
+      size: [16, 16], colors: { o: O, w: "#faf3e6", c: "#7a5530", m: "#80dbd5", s: "#d6eaf0" },
+      rows: [
+        "................",
+        ".....s...s......",
+        "......s...s.....",
+        ".....s...s......",
+        "................",
+        "..oooooooooo....",
+        "..ommmmmmmmo....",
+        "..owwwwwwwwoooo.",
+        "..owcccccwwo..o.",
+        "..owwwwwwwwo..o.",
+        "..owwwwwwwwoooo.",
+        "..owwwwwwwwo....",
+        "...owwwwwwo.....",
+        "....oooooo......",
+        ".oooooooooooooo.",
+        "................",
+      ],
+    },
+    "icon-mail": {
+      size: [12, 12], colors: { o: O, y: "#f5bc65", b: "#af7c3d" },
+      rows: [
+        "............",
+        "............",
+        "oooooooooooo",
+        "oyyyyyyyyyyo",
+        "obyyyyyyyybo",
+        "oybyyyyyybyo",
+        "oyybyyyybyyo",
+        "oyyybbbbyyyo",
+        "oyyyyyyyyyyo",
+        "oooooooooooo",
+        "............",
+        "............",
+      ],
+    },
+    "icon-coin": {
+      size: [12, 12], colors: { o: O, y: "#f5bc65", l: "#ffe7a3", d: "#af7c3d" },
+      rows: [
+        "............",
+        "....oooo....",
+        "..oollllyo..",
+        ".olllyyyyyo.",
+        ".ollyddyyyo.",
+        "olyyydyyyyyo",
+        "oyyyydyyyydo",
+        ".oyyydyyydo.",
+        ".oyyddddydo.",
+        "..oyyyyddo..",
+        "....oooo....",
+        "............",
+      ],
+    },
+    "icon-menu": {
+      size: [12, 12], colors: { w: "#d9edf0" },
+      rows: [
+        "............",
+        "............",
+        ".wwwwwwwwww.",
+        ".wwwwwwwwww.",
+        "............",
+        ".wwwwwwwwww.",
+        ".wwwwwwwwww.",
+        "............",
+        ".wwwwwwwwww.",
+        ".wwwwwwwwww.",
+        "............",
+        "............",
+      ],
+    },
+  };
+
+  function pen(canvas, w, h) {
+    canvas.width = w;
+    canvas.height = h;
+    const c = canvas.getContext("2d");
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, w, h);
+    return (x, y, fw, fh, color) => { c.fillStyle = color; c.fillRect(x, y, fw, fh); };
+  }
+
+  function person(fill, look) {
+    // 긴 머리는 몸·얼굴 뒤에 먼저
+    if (look.long) { fill(3, 2, 10, 11, O); fill(4, 3, 8, 10, look.hair); }
+    // 다리·하의
+    if (look.skirt) {
+      fill(4, 18, 8, 3, O); fill(5, 18, 6, 2, look.skirt);
+      fill(5, 21, 2, 2, SKIN); fill(9, 21, 2, 2, SKIN);
+      fill(4, 23, 3, 1, O); fill(9, 23, 3, 1, O);
+    } else {
+      fill(4, 18, 8, 6, O); fill(5, 18, 2, 4, "#20303a"); fill(9, 18, 2, 4, "#20303a");
+      fill(4, 22, 3, 2, "#121d28"); fill(9, 22, 3, 2, "#121d28");
+    }
+    // 몸통·팔
+    fill(2, 10, 12, 9, O);
+    fill(3, 11, 10, 7, look.jacket);
+    fill(7, 10, 2, 5, look.shirt);
+    if (look.tie) fill(7, 11, 2, 4, look.tie);
+    fill(3, 16, 1, 2, SKIN); fill(12, 16, 1, 2, SKIN);
+    if (look.lanyard || look.badge) {
+      fill(6, 11, 1, 3, "#80dbd5"); fill(9, 11, 1, 3, "#80dbd5");
+      fill(6, 14, 4, 3, O); fill(7, 15, 2, 1, "#ffffff");
+    }
+    if (look.laptop) { fill(2, 14, 12, 4, O); fill(3, 15, 10, 2, "#9aa3a8"); fill(7, 15, 2, 1, "#cfeef0"); }
+    // 얼굴
+    fill(4, 1, 8, 9, O);
+    fill(5, 2, 6, 7, SKIN);
+    fill(6, 5, 1, 2, O); fill(9, 5, 1, 2, O);
+    fill(5, 7, 1, 1, "#f0a090"); fill(10, 7, 1, 1, "#f0a090");
+    if (look.beard) fill(6, 8, 4, 1, "#47616e");
+    else fill(7, 8, 2, 1, "#b5716a");
+    // 머리카락
+    fill(4, 0, 8, 2, O);
+    fill(5, 1, 6, 2, look.hair);
+    fill(5, 3, 1, 2, look.hair); fill(10, 3, 1, 1, look.hair);
+    if (look.bob) { fill(3, 2, 2, 6, O); fill(11, 2, 2, 6, O); fill(4, 3, 1, 4, look.hair); fill(11, 3, 1, 4, look.hair); }
+    if (look.temple) { fill(5, 4, 1, 2, look.temple); fill(10, 4, 1, 2, look.temple); }
+    if (look.glasses) { fill(5, 5, 3, 1, O); fill(8, 5, 3, 1, O); fill(5, 5, 1, 2, O); fill(10, 5, 1, 2, O); }
+  }
+
+  function robot(fill) {
+    fill(7, 0, 2, 1, "#f5bc65"); fill(7, 1, 2, 2, "#47616e");
+    fill(2, 3, 12, 10, O); fill(3, 4, 10, 8, "#cfe3e8");
+    fill(4, 5, 8, 6, "#1d3040");
+    fill(5, 6, 2, 2, "#80dbd5"); fill(9, 6, 2, 2, "#80dbd5");
+    fill(6, 9, 4, 1, "#80dbd5");
+    fill(1, 6, 1, 3, "#9fb8c0"); fill(14, 6, 1, 3, "#9fb8c0");
+    fill(6, 13, 4, 1, "#9fb8c0");
+    fill(3, 14, 10, 7, O); fill(4, 15, 8, 5, "#9fb8c0"); fill(7, 16, 2, 2, "#f5bc65");
+    fill(4, 21, 3, 3, O); fill(9, 21, 3, 3, O);
+  }
+
+  window.drawOfficeSprite = function (canvas, kind) {
+    if (!canvas) return;
+    if (kind === "ai") { robot(pen(canvas, 16, 24)); return; }
+    if (PEOPLE[kind]) { person(pen(canvas, 16, 24), PEOPLE[kind]); return; }
+    const art = ART[kind];
+    if (!art) return;
+    const fill = pen(canvas, art.size[0], art.size[1]);
+    art.rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) if (art.colors[row[x]]) fill(x, y, 1, 1, art.colors[row[x]]);
+    });
+  };
+
+  // 페이지의 [data-sprite] 캔버스를 한 번에 그립니다.
+  window.drawOfficeSprites = function (scope = document) {
+    scope.querySelectorAll("canvas[data-sprite]").forEach((canvas) => window.drawOfficeSprite(canvas, canvas.dataset.sprite));
+  };
+})();

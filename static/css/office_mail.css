@@ -94,7 +94,7 @@
   .office-rpg .mail-chat { max-height: 300px; }
 }
 @media(max-width:650px) {
-  /* 320px 화면에서도 인물·도감·상점의 실제 클릭 영역이 겹치지 않는 배치. */
+  /* 320px 화면에서도 인물·상점의 실제 클릭 영역이 겹치지 않는 배치. */
   .office-rpg .office-hotspot { min-width: 42px; padding: 4px 5px; }
   .office-rpg .office-hotspot span { font-size: 17px; }
   .office-rpg .office-hotspot.manager { left: 15%; top: 40%; }
@@ -103,7 +103,6 @@
   .office-rpg .office-hotspot.marketing { left: 86%; top: 50%; }
   .office-rpg .office-hotspot.hr { left: 86%; top: 78%; }
   .office-rpg .office-hotspot.coworker { left: 63%; top: 80%; }
-  .office-rpg .office-hotspot.board { left: 86%; top: 20%; }
   .office-rpg .office-hotspot.desk { left: 40%; top: 80%; }
   .office-rpg .office-hotspot.shop { left: 40%; top: 52%; }
   .office-rpg .office-hotspot.player { left: 15%; top: 78%; }
@@ -115,7 +114,8 @@
 /* ── 시작 모달(캐릭터 선택 + 출근 스토리): 모두 같은 고정 크기. 다른 모달은 기본 크기 유지 ── */
 .office-rpg .office-modal.is-story {
   display: flex; flex-direction: column;
-  width: min(1120px, 100%); height: min(780px, 94vh); max-height: none;
+  /* 높이는 화면(vh)이 아니라 프레임 안 오버레이 기준. 94vh로 잡으면 1366×768에서 프레임 밖으로 넘쳐 아래가 잘린다. */
+  width: min(1120px, 100%); height: min(780px, 100%); max-height: 100%;
   padding: 0; overflow: hidden; border: 0; border-radius: 0;
   background: #121d28; color: #20303a;
   box-shadow: 0 -4px #47616e, 0 4px #47616e, -4px 0 #47616e, 4px 0 #47616e, 8px 12px #060d14;
@@ -188,6 +188,18 @@
 .office-rpg .story-dialog.is-narration .story-next { right: 20px; }
 .office-rpg .story-next:focus-visible { outline: 3px solid #3c8fb0; outline-offset: 4px; }
 
+/* 인트로 직후 사무실 지도 위 대화창: 지도 영역 아래쪽 1/4, 어두운 막 없이 지도가 그대로 보이게 */
+.office-rpg .office-talk {
+  position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 25%; min-height: 190px;
+  display: flex; align-items: stretch; pointer-events: none; font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+}
+.office-rpg .office-talk.is-hidden { display: none; }
+.office-rpg .office-talk-box { flex: 1; margin: 0 16px 16px; color: #20303a; pointer-events: auto; box-sizing: border-box; }
+.office-rpg .office-talk .story-portrait { width: 168px; height: 168px; }
+.office-rpg .office-talk .story-name { width: 168px; }
+.office-rpg .office-talk .story-dialog { padding-right: 214px; }
+.office-rpg .office-talk .story-next { right: 208px; }
+
 @keyframes story-bob { 50% { transform: translateY(-4px); } }
 @keyframes story-nudge { 50% { transform: translateX(3px); } }
 
@@ -206,6 +218,12 @@
   .office-rpg .story-portrait { right: 10px; width: 92px; height: 92px; }
   .office-rpg .story-name { right: 10px; width: 92px; font-size: 12px; }
   .office-rpg .story-next { right: 112px; }
+  .office-rpg .office-talk { min-height: 150px; }
+  .office-rpg .office-talk-box { margin: 0 8px 8px; }
+  .office-rpg .office-talk .story-dialog { padding-right: 108px; }
+  .office-rpg .office-talk .story-portrait { width: 92px; height: 92px; }
+  .office-rpg .office-talk .story-name { width: 92px; }
+  .office-rpg .office-talk .story-next { right: 112px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .office-rpg .story-bubbles span, .office-rpg .story-next { animation: none; }
@@ -216,10 +234,17 @@
   position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: auto 1fr auto;
   overflow: hidden; color: #f4f8f8; background: #121d28;
   font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+  word-break: keep-all; /* 모바일에서 "것으/로"처럼 어절 중간에서 끊기지 않게 */
 }
 .office-rpg .select-bg {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   image-rendering: pixelated; filter: blur(3px) brightness(.4) saturate(.8); transform: scale(1.04);
+}
+/* 배경 씬 위에 어두운 막을 한 겹 더: 가운데(카드 자리)일수록 진하게 덮어 '문해전자' 간판이 카드와 경쟁하지 않게 */
+/* ::before는 배경 캔버스보다 먼저 그려져 가려지므로 ::after(캔버스 다음, 내용(z-index 1) 아래)에 둔다 */
+.office-rpg .select::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 50% 58%, #0d1620f2, #0d1620d9 70%, #0d1620c4);
 }
 .office-rpg .select > :not(.select-bg) { position: relative; z-index: 1; }
 .office-rpg .select-head { padding: 26px 16px 4px; text-align: center; }
@@ -230,44 +255,55 @@
 }
 .office-rpg .select-head p { margin: 0; font-size: 13px; color: #c3d6db; }
 
+/* 카드: 넓은 모달에서 가운데로 작게 몰리지 않도록 폭 360px, 간격 64px.
+   카드 높이는 남은 공간을 넘지 않는다(max-height: 100%). 공간이 모자라면 그림 영역이 줄어든다. */
 .office-rpg .select-cards {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); justify-content: center; align-items: end;
-  gap: 56px; min-height: 0; padding: 48px 16px 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); grid-template-rows: minmax(0, 1fr);
+  justify-content: center; align-items: end; gap: 64px; min-height: 0; padding: 48px 16px 0;
 }
+.office-rpg .select-cards:focus { outline: none; }
+/* 기본 상태는 원래 밝기·불투명 바탕. 어둡게 누르는 건 다른 카드를 고른 뒤 '안 고른 카드'에만 한다. */
 .office-rpg .select-card {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  padding: 14px 16px 16px; border: 0; color: #f4f8f8; background: #1d3040d9; font-family: inherit;
-  box-shadow: 0 -4px #47616e, 0 4px #47616e, -4px 0 #47616e, 4px 0 #47616e;
-  filter: brightness(.82) saturate(.85); transition: transform 90ms steps(2), filter 90ms steps(2);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  max-height: 100%; min-height: 0;
+  padding: 16px 20px 18px; border: 0; color: #f4f8f8; background: #1d3040; font-family: inherit; cursor: pointer;
+  box-shadow: 0 -4px #6f8d99, 0 4px #6f8d99, -4px 0 #6f8d99, 4px 0 #6f8d99;
+  transition: transform 90ms steps(2), filter 90ms steps(2);
 }
+/* 아직 아무도 안 골랐을 때: 두 카드 테두리가 은은하게 깜빡여 '골라 주세요' 상태를 보여 준다 */
+.office-rpg .select:not(.has-pick) .select-card:not(:hover):not(:focus-visible) { animation: select-wait 1.6s steps(1) infinite; }
 .office-rpg .select-card:hover,
-.office-rpg .select-card:focus-visible { filter: none; transform: translateY(-4px); outline: none;
-  box-shadow: 0 -4px #80dbd5, 0 4px #80dbd5, -4px 0 #80dbd5, 4px 0 #80dbd5; }
-.office-rpg .select-card.is-picked { filter: none; transform: translateY(-8px); background: #24405ae6;
+.office-rpg .select-card:focus-visible { filter: none; transform: translateY(-6px); outline: none; background: #24405a;
+  box-shadow: 0 -4px #a6f0ea, 0 4px #a6f0ea, -4px 0 #a6f0ea, 4px 0 #a6f0ea; }
+.office-rpg .select-card.is-picked { filter: none; transform: translateY(-8px); background: #24405a;
   box-shadow: 0 -4px #f5bc65, 0 4px #f5bc65, -4px 0 #f5bc65, 4px 0 #f5bc65, 0 0 0 8px #f5bc6533; }
 .office-rpg .select.has-pick .select-card:not(.is-picked) { filter: brightness(.55) grayscale(.45); }
 .office-rpg .select.has-pick .select-card:not(.is-picked):hover,
 .office-rpg .select.has-pick .select-card:not(.is-picked):focus-visible { filter: brightness(.85); }
 
-.office-rpg .select-figure { position: relative; display: grid; place-items: end center; height: clamp(150px, 33vh, 288px); }
+/* 그림 영역: 기본 288px, 카드가 남은 높이에 걸리면 줄어든다. 캔버스는 영역 높이에 맞춰 가운데 아래에 붙는다. */
+.office-rpg .select-figure { position: relative; flex: 0 1 288px; min-height: 0; width: 100%; }
 .office-rpg .select-figure::after {
-  content: ""; position: absolute; bottom: -4px; left: 50%; width: 72%; height: 10px; transform: translateX(-50%);
+  content: ""; position: absolute; bottom: -4px; left: 50%; width: min(90%, 150px); height: 10px; transform: translateX(-50%);
   background: #0a121999;
 }
 .office-rpg .select-card.is-picked .select-figure::after { background: #f5bc6566; box-shadow: 0 -2px #f5bc6533; }
-.office-rpg .select-figure canvas { position: relative; z-index: 1; height: 100%; width: auto; image-rendering: pixelated; }
+.office-rpg .select-figure canvas {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; margin: 0 auto;
+  height: 100%; width: auto; image-rendering: pixelated;
+}
 .office-rpg .select-card:hover canvas,
 .office-rpg .select-card:focus-visible canvas,
 .office-rpg .select-card.is-picked canvas { animation: select-bob .7s steps(2) infinite; }
 
 .office-rpg .select-name {
-  padding: 4px 24px; font-size: 24px; color: #fff; background: #3c8fb0;
+  padding: 4px 24px; font-size: 24px; color: #fff; background: #3f9fc4;
   box-shadow: 0 -3px #1d3040, 0 3px #1d3040, -3px 0 #1d3040, 3px 0 #1d3040;
 }
 .office-rpg .select-card.is-picked .select-name { color: #20303a; background: #f5bc65;
   box-shadow: 0 -3px #af7c3d, 0 3px #af7c3d, -3px 0 #af7c3d, 3px 0 #af7c3d; }
-.office-rpg .select-stats { display: grid; gap: 4px; width: 100%; font-size: 13px; text-align: left; }
-.office-rpg .select-stats span { display: flex; gap: 8px; padding: 4px 8px; background: #121d28b3; }
+.office-rpg .select-stats { display: grid; gap: 4px; width: 100%; font-size: 14px; text-align: left; }
+.office-rpg .select-stats span { display: flex; gap: 8px; padding: 5px 10px; color: #e6f2f4; background: #2a4357; }
 .office-rpg .select-stats i { min-width: 46px; font-style: normal; font-family: "Galmuri9", sans-serif; color: #80dbd5; }
 
 .office-rpg .select-bubble {
@@ -280,8 +316,10 @@
 .office-rpg .select-card:focus-visible .select-bubble,
 .office-rpg .select-card.is-picked .select-bubble { opacity: 1; }
 
-.office-rpg .select-foot { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 22px 16px 26px; }
-.office-rpg .select-hint { font-family: "Galmuri9", sans-serif; font-size: 12px; color: #8fa9b3; }
+/* 버튼 아래 가운데에 안내 문구(밝게). 키보드 안내는 넓은 화면에서만 덧붙인다. */
+.office-rpg .select-foot { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 20px 16px 18px; }
+.office-rpg .select-hint { font-size: 13px; color: #d9edf0; }
+.office-rpg .select-hint .keys { color: #a9c4cc; }
 .office-rpg .select-confirm {
   padding: 12px 28px; border: 0; font-family: inherit; font-size: 18px; color: #20303a; background: #f5bc65;
   box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #af7c3d, 0 8px #0a1219;
@@ -289,24 +327,28 @@
 .office-rpg .select-confirm:hover:not(:disabled) { background: #ffd28a; }
 .office-rpg .select-confirm:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #0a1219; }
 .office-rpg .select-confirm:focus-visible { outline: 4px solid #80dbd5; outline-offset: 6px; }
-.office-rpg .select-confirm:disabled { color: #c3d6db; background: #47616e; cursor: not-allowed;
-  box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #2f4555, 0 8px #0a1219; }
+/* 비활성: 버튼 모양(밝은 테두리·아래 단차)은 그대로 두고 바탕을 비우고 글자만 흐리게 → '아직 못 누르는 버튼' */
+.office-rpg .select-confirm:disabled { color: #8fa9b3; background: #1d3040; cursor: not-allowed;
+  box-shadow: 0 -4px #8fa9b3, -4px 0 #8fa9b3, 4px 0 #8fa9b3, 0 4px #8fa9b3, 0 8px #0a1219; }
 
 @keyframes select-bob { 50% { transform: translateY(-4px); } }
+@keyframes select-wait { 50% { box-shadow: 0 -4px #80dbd5, 0 4px #80dbd5, -4px 0 #80dbd5, 4px 0 #80dbd5; } }
 
 @media (max-width: 650px) {
   .office-rpg .select-head { padding-top: 18px; }
   .office-rpg .select-head h3 { font-size: 18px; }
-  .office-rpg .select-cards { grid-template-columns: 1fr 1fr; gap: 14px; padding: 40px 10px 0; }
-  .office-rpg .select-card { padding: 10px 8px 12px; gap: 8px; }
-  .office-rpg .select-figure { height: clamp(110px, 24vh, 180px); }
+  /* 모바일: 정보 칸 줄 수가 달라도 두 카드 높이를 같게(긴 쪽에 맞춤) 하고 위에서부터 채워 이름표 높이를 맞춘다 */
+  .office-rpg .select-cards { grid-template-columns: 1fr 1fr; grid-template-rows: auto; align-content: end; align-items: stretch; gap: 14px; padding: 40px 16px 0; }
+  .office-rpg .select-card { padding: 10px 8px 12px; gap: 8px; justify-content: flex-start; }
+  .office-rpg .select-figure { flex-basis: 180px; }
   .office-rpg .select-name { font-size: 18px; padding: 3px 14px; }
   .office-rpg .select-stats { font-size: 11px; }
   .office-rpg .select-stats span { flex-direction: column; gap: 0; }
   .office-rpg .select-bubble { left: 0; width: 100%; transform: translateY(calc(-100% - 12px)); font-size: 11px; white-space: normal; text-align: center; }
-  .office-rpg .select-hint { display: none; }
+  .office-rpg .select-hint { font-size: 12px; }
+  .office-rpg .select-hint .keys { display: none; }
   .office-rpg .select-confirm { font-size: 15px; padding: 10px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .office-rpg .select-card canvas { animation: none !important; }
+  .office-rpg .select-card canvas, .office-rpg .select-card { animation: none !important; }
 }
