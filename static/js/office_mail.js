@@ -30,11 +30,13 @@
   let questionDraft = "";
   let draft = { mission: null, recipient: "", subject: "", body: "" };
   let saveTimer;
+  let checkoutShownDay = null;
+  const taskDrafts = new Map();
   const stage = $("office-stage");
   const movement = createOfficeMovement({
     viewport: stage, world: $("office-world"), player: root.querySelector(".office-hotspot.player"),
     hint: $("office-movement-hint"),
-    canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !busy && !document.hidden && !frameNotes?.open
+    canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !data.state.day_finished && !busy && !document.hidden && !frameNotes?.open
       && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden")),
     onInteract: (place) => run(() => openPlace(place)),
     onIdle: () => {
@@ -84,6 +86,7 @@
         action: name, revision: data.state.revision, mission_id: data.mission.id, ...payload,
       });
       renderOffice();
+      if (data.action_incomplete) throw new Error(data.operation_error);
       return data;
     } catch (error) {
       // 다른 탭에서 진행했거나 응답을 잃은 경우 서버 상태만 다시 가져옵니다.
@@ -127,6 +130,10 @@
 
   function renderOffice() {
     const s = data.state;
+    $("office-clock").textContent = data.clock.now + " / " + data.clock.end;
+    $("mail-clock").textContent = data.clock.now + " / " + data.clock.end;
+    $("daily-tasks").innerHTML = data.daily_tasks.map(t => `<button type="button" class="daily-task" data-select-task="${html(t.id)}" aria-pressed="${t.selected}">
+      <b>${t.completed ? "✅ " : ""}${html(t.task)}</b><small>${html(t.deadline.time)}까지 ${t.deadline.milestone === "request_review" ? "팀장 검토 요청" : "부서 최종 전달"} · ${t.completed ? "완료" : t.timing.late ? "지연 제출" : "진행 가능"}</small></button>`).join("");
     const ordinal = ["첫", "두 번째", "세 번째", "네 번째", "다섯 번째", "여섯 번째", "일곱 번째"][s.day - 1];
     $("office-heading").textContent = `🏢 문해전자 · 신입사원 ${ordinal} 출근`;
     $("office-day").textContent = `DAY ${s.day} / 7 · ${s.complete ? "과정 완료" : s.day_title}`;
@@ -138,11 +145,11 @@
     $("office-mission-name").textContent = s.complete ? "🎓 7일 회사어 적응 수료" : `DAY ${s.day} · ${s.day_title}`;
     $("office-mission-goal").textContent = s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
-      : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
+      : s.day_finished ? "오늘의 퇴근 정산을 마쳤어요. 기록을 확인하고 다음 출근을 준비해요."
         : `김 팀장의 업무 메시지 · ${data.mission.task}`;
     $("office-next-action").textContent = !s.character ? "주인공을 선택하고 첫 출근을 시작하세요."
       : s.complete ? "회사어 도감과 이전 메일·상담 기록은 계속 볼 수 있어요."
-        : s.day_finished ? (s.day === 7 ? "마지막 학습을 마쳤어요. AI 선배와 졸업식에 참여하세요." : "오늘 학습 완료! 다음 날로 출근할 수 있어요.")
+        : s.day_finished ? (s.day === 7 ? "마지막 학습을 마쳤어요. AI 선배와 졸업식에 참여하세요." : "오늘 퇴근 정산 완료! 다음 날로 출근할 수 있어요.")
           : "결과물 작성 → 팀장 검토 → 부서 전달 → 정상 수신 확인 → 노티 완료 보고";
     $("office-week-progress").innerHTML = s.days.map((day, i) =>
       `<span class="day-cell ${s.complete || s.rewarded_days.includes(i + 1) ? "done" : s.day === i + 1 ? "now" : ""}" title="DAY ${i + 1}: ${html(day.title)}">${i + 1}일</span>`).join("");
@@ -294,8 +301,9 @@
 
   function ensureDraft(recipient) {
     if (draft.mission !== data.mission.id) {
+      if (draft.mission) taskDrafts.set(draft.mission, { ...draft });
       const saved = data.workflow.current;
-      draft = { mission: data.mission.id, workVersion: saved?.version || 0, recipient: "",
+      draft = taskDrafts.get(data.mission.id) || { mission: data.mission.id, workVersion: saved?.version || 0, recipient: "",
         subject: saved?.subject || data.mission.task, body: saved?.body || "" };
     }
     if (recipient) draft.recipient = recipient;
@@ -339,7 +347,7 @@
     $("mail-account").textContent = `${s.character.name} · ${s.character.address} · 가상 사내 메일`;
     $("mail-day").textContent = `DAY ${s.day} / 7 · 외부 전송 없는 사내 메일 시뮬레이션`;
     $("mail-status").textContent = s.complete ? "🎓 7일 회사어 적응 수료"
-      : s.day_finished ? "✅ 오늘 미션 완료 · 성장 기록과 다음 출근을 확인하세요."
+      : s.day_finished ? "🕕 오늘 퇴근 정산 완료 · 성장 기록과 다음 출근을 확인하세요."
         : `📨 업무 메일 ${s.mission_index + 1} / ${s.missions_in_day} · 직접 내용을 작성해 보내세요.`;
     $("mail-unread").textContent = s.unread_count;
     $("mail-unread").classList.toggle("is-hidden", !s.unread_count);
@@ -364,7 +372,7 @@
       $("mail-list-help").textContent = "현재 업무";
       $("mail-list-items").textContent = data.mission.task;
       const messages = data.messenger.filter(m => !messengerPeer || (m.sender?.id || "manager") === messengerPeer);
-      const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
+      const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문",deadline:"마감 안내"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
       const peers = [`<button class="office-btn muted small" data-thread="all">전체</button>`, ...data.contacts.map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`)].join("");
       reader.innerHTML = `<h2>💬 ${html(messengerPeer ? person(messengerPeer).name : "사내 메신저")}</h2><div class="mail-actions">${peers}</div>
         ${renderWorkStatus()}<div class="mail-chat"><div class="mail-bubble"><b>김 팀장 · 업무 요청</b>${html(taskMail()?.body || data.mission.task)}</div>${chat}</div>`;
@@ -427,6 +435,7 @@
       needs_information:"부족한 정보를 확인하고 결과물을 보완해 주세요.",
       accepted:"정상 수신을 확인했습니다. 팀장에게 노티 완료를 보고해 주세요."}[w.phase];
     return `<div class="mail-card workflow-status" role="status"><b>${html(workStatus(w.phase))}</b>
+      <p>마감: ${html(data.mission.deadline.time)}까지 ${data.mission.deadline.milestone === "request_review" ? "팀장 검토 요청" : "부서 최종 전달"}</p>
       <p>결과물 ${w.current ? "v" + html(w.current.version) : "미작성"} · 승인 ${w.approved_version ? "v" + html(w.approved_version) : "없음"} · 검토 담당 ${html(w.reviewer.name)}</p>
       ${w.review ? `<p>검토: ${html(w.review.reply)}</p>` : ""}
       ${d ? `<p>${html(person(d.recipient).name)} · v${html(d.version)} · ${html(workStatus(d.status))}<br>${html(d.reply || "")}</p>` : ""}
@@ -439,6 +448,7 @@
     const options = '<option value="">수신 부서를 선택하세요</option>' + data.contacts.map(item => `<option value="${html(item.id)}" ${draft.recipient === item.id ? "selected" : ""}>${html(item.name)} · ${html(item.address)}</option>`).join("");
     const history = w.versions.map(v => `<details class="mail-card"><summary>결과물 v${html(v.version)} · ${html(v.at)}</summary><p>${html(v.subject)}</p><div class="mail-body">${html(v.body)}</div></details>`).join("");
     return `<h2>✏️ 결과물 작성·검토·전달</h2>${renderWorkStatus()}
+      <p class="mail-helper">새 버전 저장 ${data.clock.action_minutes.save_work}분 · 검토 요청 ${data.clock.action_minutes.request_review}분 · 부서 전달 ${data.clock.action_minutes.send}분 · 완료 보고 ${data.clock.action_minutes.report_sent}분</p>
       <p class="mail-helper">저장 후 팀장에게 검토를 요청하세요. 수정하면 새 버전이 되며 이전 승인은 사용할 수 없습니다.</p>
       <form id="mail-compose-form">
       <label for="mail-subject">결과물 제목</label><input id="mail-subject" maxlength="100" required value="${html(draft.subject)}">
@@ -460,7 +470,7 @@
 
   async function workAction(name) {
     if (name === "restore") {
-      draft.mission = null; ensureDraft(); deliveryRequestId = null; renderMail(); return;
+      taskDrafts.delete(data.mission.id); draft.mission = null; ensureDraft(); deliveryRequestId = null; renderMail(); return;
     }
     const saved = data.workflow.current;
     if (!saved || draft.subject !== saved.subject || draft.body !== saved.body || draft.workVersion !== saved.version)
@@ -518,7 +528,7 @@
           return `<div class="office-paper"><b>${i + 1}차 · ${html(person(item.to).name)}에게 · ${item.success ? "전달 성공" : "재확인"}</b><p class="office-history-text">${html(item.body)}</p><p class="office-history-text"><b>직원의 회신</b><br>${html(item.feedback || reply?.body || "")}</p><small>${item.assisted ? "AI 선배 상담 후 시도" : "AI 선배 상담 없이 시도"}</small></div>`;
         }).join("")}</details>`;
       }).join("");
-      return `<div class="office-paper"><b>DAY ${index + 1} · ${html(day.title)}</b><p>미션 ${data.state.day_progress[index]}/${day.mission_count} · 메일 ${records.length}회 · 선배 질문 ${questions.length}회</p>${workHistory}${comparisons}${questions.length ? `<details><summary>AI 선배 상담 기록</summary>${questions.map((q) => `<p class="office-history-text"><b>${html(q.question)}</b><br>${html(q.reply)}</p>`).join("")}</details>` : ""}</div>`;
+      return `<div class="office-paper"><b>DAY ${index + 1} · ${html(day.title)}</b><p>미션 ${data.state.day_progress[index]}/${day.mission_count} · 메일 ${records.length}회 · 선배 질문 ${questions.length}회</p>${renderTimeSummary(data.clock.day_summaries[String(index + 1)])}${workHistory}${comparisons}${questions.length ? `<details><summary>AI 선배 상담 기록</summary>${questions.map((q) => `<p class="office-history-text"><b>${html(q.question)}</b><br>${html(q.reply)}</p>`).join("")}</details>` : ""}</div>`;
     }).join("");
     openModal("📊 나의 7일 회사어 적응 기록", `<p><b>${html(data.state.character.name)}</b> · 메일 ${sent.length}회 · AI 선배 질문 ${data.questions.length}회 · 알아본 회사어 ${data.state.learned_terms.length}개</p><p>질문과 재도전은 학습 과정이에요. 이 기록은 공인된 문해력 검사나 직무 역량 인증이 아닙니다.</p>${grouped}<div class="office-action-row"><button type="button" class="office-btn" data-task="download">텍스트 기록 저장</button></div>`);
   }
@@ -526,6 +536,11 @@
   function downloadRecord() {
     const lines = ["해봤음청년 · 문해전자 7일 회사어 학습 기록", data.state.character.name, data.ai.label, ""];
     data.mail.forEach((mail) => lines.push(`[DAY ${mail.day}] ${person(mail.from).name} → ${person(mail.to).name}`, mail.subject, mail.body, ""));
+    Object.values(data.clock.day_summaries).forEach(day => {
+      lines.push(`DAY ${day.day}: ${day.checkout_time} 퇴근 · 완료 ${day.completed} · 미완료 ${day.incomplete} · 지연 ${day.late}`);
+      day.tasks.forEach(t => lines.push(`${t.task}: 마감 ${t.deadline.time} · ${t.completed ? "완료" : "미완료"} · ${t.deadline_status === "on_time" ? "정시 접수" : t.late ? "지연" : "미제출"}`));
+    });
+    data.clock.events.filter(e => e.status === "incomplete").forEach(e => lines.push(`DAY ${e.day} · ${e.start}~${e.end} · 시간 부족으로 미완료`, e.attempted_work?.body || ""));
     lines.push("[AI 선배 상담]");
     data.questions.forEach((q) => lines.push(`DAY ${q.day} · 질문: ${q.question}`, `답변: ${q.reply}`, ""));
     (data.workflow_history || []).forEach(w => {
@@ -543,10 +558,19 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function renderTimeSummary(summary) {
+    if (!summary) return "";
+    return `<div class="office-paper"><b>${html(summary.checkout_time)} ${summary.early ? "조기 퇴근" : "퇴근 정산"} · 완료 ${summary.completed}/3 · 미완료 ${summary.incomplete} · 지연 ${summary.late}</b>
+      <p>미완료 업무는 기록에 남고 다음 날로 자동 이월되지 않습니다.</p>
+      ${data.clock.events.filter(e => e.day === summary.day && e.status === "incomplete").map(e => `<p>시간 부족으로 시작한 행동을 완료하지 못했어요. ${html(e.start)}~${html(e.end)}</p>${e.attempted_work ? `<details><summary>끝내지 못한 작성 내용</summary><p class="office-history-text">${html(e.attempted_work.body)}</p></details>` : ""}`).join("")}
+      ${summary.tasks.map(t => `<p><b>${html(t.task)}</b><br>마감 ${html(t.deadline.time)} · ${t.completed ? "완료" : "미완료"} · ${t.deadline_status === "on_time" ? "정시 접수" : t.late ? "지연 제출 +1" : "미제출"}${t.system_delayed ? " · AI 응답 오류로 미완료 불이익 제외" : ""}</p>`).join("")}</div>`;
+  }
+
   function showDayEnd() {
     if (data.state.complete) return showGraduation();
+    checkoutShownDay = data.state.day;
     closeMail();
-    openModal(`🌇 DAY ${data.state.day} 퇴근!`, `<div class="office-day-result"><strong>오늘도 수고했어요!</strong><p>${html(data.state.day_description)}</p></div><div class="office-shop-balance">오늘의 가상 일급 <b>100G</b> · 현재 ${data.state.coins}G</div><div class="office-action-row"><button type="button" class="office-btn" data-task="next-day">${data.state.day === 7 ? "AI 선배와 졸업식" : "다음 날 출근하기"}</button><button type="button" class="office-btn muted" data-task="shop">꾸미기 상점</button><button type="button" class="office-btn muted" data-task="report">성장 기록</button></div>`);
+    openModal(`🌇 DAY ${data.state.day} 퇴근!`, `<div class="office-day-result"><strong>오늘도 수고했어요!</strong><p>${html(data.state.day_description)}</p></div>${renderTimeSummary(data.clock.summary)}<div class="office-shop-balance">오늘의 가상 일급 <b>100G</b> · 현재 ${data.state.coins}G</div><div class="office-action-row"><button type="button" class="office-btn" data-task="next-day">${data.state.day === 7 ? "AI 선배와 졸업식" : "다음 날 출근하기"}</button><button type="button" class="office-btn muted" data-task="shop">꾸미기 상점</button><button type="button" class="office-btn muted" data-task="report">성장 기록</button></div>`);
   }
 
   function showGraduation() {
@@ -568,7 +592,7 @@
   }
 
   function showHelp() {
-    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 업무 확인·질문 → 결과물 저장 → 팀장 검토 → 현재 버전 승인 → 부서 전달 → 정상 수신 → 노티 완료 보고 → 다음 업무</p><p>주소록에서 수신인을 고르고 제목과 내용을 직접 작성하세요. 받은 메일과 보낸 메일은 새로고침 후에도 현재 브라우저의 세션에서 복원됩니다.</p><div class="office-note">${html(data.ai.label)}. 현재 시연 판정은 키워드 검사이므로 실제 의미 이해도 평가와 차이가 있습니다.</div><p>팀원용 빠른 체험: 아래 DAY 이동은 학습을 건너뛰는 시연 기능입니다. 현재 날짜와 미션이 바뀌며 이전 기록·구매·지급한 일급은 보존됩니다.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>`);
+    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 업무 확인·질문 → 결과물 저장 → 팀장 검토 → 현재 버전 승인 → 부서 전달 → 정상 수신 → 노티 완료 보고 → 다음 업무</p><p>09:00~18:00 행동 기반 시계: 새 메일 확인 ${data.clock.action_minutes.read}분, AI 선배 질문·직원 대화 ${data.clock.action_minutes.ask}분, 결과물 저장·검토 요청·발송 각각 ${data.clock.action_minutes.save_work}분, ${data.clock.walk_tiles}칸 이동 ${data.clock.walk_minutes}분, 휴식 ${data.clock.action_minutes.rest}분. AI 대기와 화면 열람에는 시간이 흐르지 않아요.</p><p>주소록에서 수신인을 고르고 제목과 내용을 직접 작성하세요. 받은 메일과 보낸 메일은 새로고침 후에도 현재 브라우저의 세션에서 복원됩니다.</p><div class="office-note">${html(data.ai.label)}. 현재 시연 판정은 키워드 검사이므로 실제 의미 이해도 평가와 차이가 있습니다.</div><p>팀원용 빠른 체험: 아래 DAY 이동은 학습을 건너뛰는 시연 기능입니다. 현재 날짜와 미션이 바뀌며 이전 기록·구매·지급한 일급은 보존됩니다.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>`);
   }
 
   async function openPlace(place) {
@@ -600,6 +624,7 @@
       if (!window.confirm("문해메일의 캐릭터·진행·메일·포인트를 모두 초기화할까요? 이전 버전 게임 기록은 유지됩니다.")) return;
       await action("reset");
       movement.reset(data.state.position);
+      taskDrafts.clear();
       draft = { mission: null, recipient: "", subject: "", body: "" };
       questionDraft = "";
       closeMail();
@@ -618,6 +643,12 @@
   async function handleMail(name) {
     if (["exit", "office"].includes(name)) return closeMail();
     if (["messenger", "inbox", "sent", "compose", "ai", "contacts", "logs"].includes(name)) return openMail(name);
+    if (name === "end-day") {
+      if (data.state.day_finished) return showDayEnd();
+      return confirmInFrame("18:00에 퇴근할까요?", "남은 시간을 보내고 미완료 업무를 정산합니다. 업무별 스트레스가 증가할 수 있으며 다음 날로 자동 이월되지 않아요.", async () => {
+        await action("end_day"); showDayEnd();
+      });
+    }
     if (name === "report-sent") {
       await action("report_sent", { work_version: data.workflow.current.version });
       return openMail("messenger");
@@ -667,6 +698,7 @@
       if (button?.isConnected) button.disabled = false;
       movement.sync(data.office_map, data.state.position);
       if (!workspace.classList.contains("is-hidden")) $("mail-status").textContent = workStatus(data.workflow.phase);
+      if (data.state.day_finished && !data.state.complete && checkoutShownDay !== data.state.day) showDayEnd();
     }
   }
 
@@ -680,6 +712,11 @@
       return pickCharacter(button.dataset.pick);
     }
     run(async () => {
+      if (button.dataset.selectTask) {
+        if (draft.mission) taskDrafts.set(draft.mission, { ...draft });
+        await action("select_task", { target_mission_id: button.dataset.selectTask });
+        return openMail("messenger");
+      }
       if (button.dataset.work) return workAction(button.dataset.work);
       if (button.dataset.thread) return openMail("messenger", null, button.dataset.thread === "all" ? null : button.dataset.thread);
       if (button.dataset.rest) {

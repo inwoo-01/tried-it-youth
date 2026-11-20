@@ -74,6 +74,10 @@
                 "description": "오늘 중 기획안을 보완하고 팀장 확인을 받은 후 관련 부서에 알리는 뜻입니다. 정확한 마감 시각은 별도 확인할 수 있어요."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -104,6 +108,10 @@
                 "description": "초안을 먼저 검토받고 의견을 반영한 수정본을 다시 공유하라는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -135,6 +143,10 @@
                 "description": "일정이 아직 확정되지 않았음을 유 부장에게 알리고, 결정되면 다시 확인해야 해요."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]
@@ -174,6 +186,10 @@
                 "description": "메일을 보내기 전 검토를 요청하고 담당자를 참조 수신자에 포함해야 합니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -204,6 +220,10 @@
                 "description": "공지 내용을 참고하도록 공유하고, 확인하지 않은 사람에게 다음 날 다시 알려달라는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -234,6 +254,10 @@
                 "description": "답변이 확정되지 않았으니 내일 후속 확인을 해야 합니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]
@@ -272,6 +296,10 @@
                 "description": "프로젝트 시작 회의 전에 논의할 안건 초안을 공유해달라는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -301,6 +329,10 @@
                 "description": "각 부서의 역할과 책임 범위를 분명히 정리하라는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -330,6 +362,10 @@
                 "description": "회의 이후 진행할 할 일과 담당자 및 기한을 확인하라는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]
@@ -368,6 +404,10 @@
                 "description": "내용을 보완·발전시킨 뒤 다시 의견을 주면 된다는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -398,6 +438,10 @@
                 "description": "슬로건 검토를 요청하고 그에 대한 의견을 정리하라는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -428,6 +472,10 @@
                 "description": "팀장 확인을 받은 뒤 관련자에게 공유해야 합니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]
@@ -467,6 +515,10 @@
                 "description": "결재받을 문서를 작성하고 승인 요청으로 올리는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -497,6 +549,10 @@
                 "description": "위임받은 결재권자가 정해진 권한 범위에서 최종 승인한다는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -527,6 +583,10 @@
                 "description": "승인이 보류되어 돌아왔으니 사유를 확인하고 보완 후 재제출해야 합니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]
@@ -565,6 +625,10 @@
                 "description": "가능한 빨리 확인하되 구체적인 마감 시각을 확인해야 한다는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -595,6 +659,10 @@
                 "description": "안건을 잠시 보류하고 재개할 때 다시 확인받아야 한다는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -625,6 +693,10 @@
                 "description": "문제가 생기면 상위 책임자 또는 관련 담당자에게 즉시 알려 해결을 요청한다는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]
@@ -665,6 +737,10 @@
                 "description": "팀장의 확인 후 마케팅팀에 알리고, 아직 확정되지 않은 일정은 보류 상태라고 표현해야 합니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "17:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -697,6 +773,10 @@
                 "description": "반려된 문서의 사유를 확인·수정하고 다시 승인을 요청한다는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "11:00",
+            "milestone": "request_review"
           }
         },
         {
@@ -730,6 +810,10 @@
                 "description": "빠른 대응이 필요한 문제의 담당 역할을 확인하고 유 부장에게 보고하는 뜻입니다."
               }
             ]
+          },
+          "deadline": {
+            "time": "15:00",
+            "milestone": "send"
           }
         }
       ]

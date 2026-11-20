@@ -16,7 +16,7 @@ from django.utils.module_loading import import_string
 from experience.services.office_game import GameError, SHOP_ITEMS, clean_text
 from experience.ai.agent import OfficeAgent
 from experience.ai.client import AgentError, ModelClient
-from experience.services import office_space, office_workflow
+from experience.services import office_space, office_workflow, office_time
 
 logger = logging.getLogger(__name__)
 SESSION_KEY = "office_mail_game_v1"
@@ -46,7 +46,7 @@ def initial_state():
         "seen_days": [], "day_finished": False, "complete": False, "ending_seen": False,
         "mail": [], "questions": [], "learned_terms": [], "log": [],
         "coins": 0, "rewarded_days": [], "purchased": [], "workflows": {},
-        **office_space.defaults(),
+        **office_space.defaults(), **office_time.defaults(),
     }
 
 
@@ -79,7 +79,7 @@ def load_state(request):
         save_state(request, state)
     # 기능 추가 전 세션에는 새 항목만 채우고 기존 메일·진도는 보존합니다.
     map_changed = state.get("map_version") != office_space.office_map()["version"]
-    missing = {key: value for key, value in office_space.defaults().items() if key not in state}
+    missing = {key: value for key, value in {**office_space.defaults(), **office_time.defaults()}.items() if key not in state}
     if missing or map_changed:
         state.update(missing)
         if map_changed:
@@ -88,6 +88,9 @@ def load_state(request):
             state["map_version"] = office_space.office_map()["version"]
         state["revision"] += 1
         save_state(request, state)
+    if state["character"] and state["day"] in state["seen_days"]:
+        for task in office_time.tasks(state, scenario()):
+            add_task(state, task)
     return state
 
 
@@ -104,17 +107,20 @@ def now():
     return timezone.localtime().strftime("%Y-%m-%d %H:%M")
 
 
-def add_task(state):
-    mission = current_mission(state)
+def add_task(state, mission=None):
+    mission = mission or current_mission(state)
     mail_id = "task-" + mission["id"]
     if any(item["id"] == mail_id for item in state["mail"]):
         return
+    milestone = "팀장 검토 요청" if mission["deadline"]["milestone"] == "request_review" else "부서 최종 전달"
     state["mail"].append({
         "id": mail_id, "kind": "task", "folder": "messenger", "from": "manager", "to": "me",
         "subject": f"[DAY {state['day']}] {mission['task']}",
         "body": mission["prompt"].replace("영자/영철", state["character"]["name"]) + "\n\n검토 담당: " + PEOPLE[mission["workflow"]["reviewer"]]["name"] + "\n최종 전달 대상: " + " · ".join(PEOPLE[p]["name"] for p in mission["workflow"]["recipients"]),
         "day": state["day"], "mission_id": mission["id"], "read": False, "at": now(),
+        "deadline": mission["deadline"],
     })
+    state["mail"][-1]["body"] += f"\n마감: {mission['deadline']['time']}까지 {milestone}"
 
 
 def attempts(state, mission_id=None):
@@ -134,11 +140,12 @@ def manager_reply(state, question):
         "id": task["id"], "version": scenario()["version"], "company": scenario()["company"],
         "speaker": "김 팀장", "message": task["prompt"], "goal": task["task"],
         "terms": {term: terms[term] for term in task["terms"]},
-        "clarifications": {"recipient": "검토 담당: " + PEOPLE[task["workflow"]["reviewer"]]["name"] + "; 최종 전달: " + ", ".join(PEOPLE[p]["name"] for p in task["workflow"]["recipients"])},
+        "clarifications": {"recipient": "검토 담당: " + PEOPLE[task["workflow"]["reviewer"]]["name"] + "; 최종 전달: " + ", ".join(PEOPLE[p]["name"] for p in task["workflow"]["recipients"]),
+                           "deadline": task["deadline"]["time"] + "까지 " + task["deadline"]["milestone"]},
     }
     latest = latest_attempt(state) or {}
     history = [m for m in state.get("messenger", []) if m["mission_id"] == task["id"]][-4:]
-    context = {"workflow": office_workflow.public(state, task, PEOPLE), "latest_mail": {k: latest.get(k) for k in ("subject", "to", "success", "reported")},
+    context = {"game_time": office_time.public(state), "deadline": task["deadline"], "workflow": office_workflow.public(state, task, PEOPLE), "latest_mail": {k: latest.get(k) for k in ("subject", "to", "success", "reported")},
                "recent_dialogue": [{"question": m["text"], "reply": m["reply"][:400]} for m in history]}
     try:
         agent = OfficeAgent(ModelClient.from_env(), mission=mission)
@@ -188,6 +195,8 @@ def ai_context(state):
         "day": state["day"], "mission_index": state["mission_index"], "character": state["character"],
         "mission": mission, "recipient": PEOPLE[mission["workflow"]["recipients"][0]], "terms": scenario()["terms"],
         "questions": state["questions"], "history": state["mail"], "learned_terms": state["learned_terms"],
+        "daily_tasks": [{"id": m["id"], "task": m["task"], "deadline": m["deadline"]}
+                        for m in office_time.tasks(state, scenario())],
     })
 
 
@@ -216,7 +225,7 @@ def snapshot(state):
     day = content["days"][state["day"] - 1]
     mission = current_mission(state)
     day_progress = [sum(office_workflow.complete(office_workflow.work(state, m), m["workflow"])
-                        or (i + 1 in state["rewarded_days"]) for m in d["missions"])
+                        or (state["day_summaries"].get(str(i + 1), {}).get("legacy_completed", False)) for m in d["missions"])
                     for i, d in enumerate(content["days"])]
     definitions = {term: content["terms"][term] for term in dict.fromkeys(
         [term for d in content["days"][:state["day"]] for m in d["missions"] for term in m["terms"]]
@@ -239,7 +248,12 @@ def snapshot(state):
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.
         "mission": {**{key: mission[key] for key in ("id", "task", "terms")}, "from": "manager",
-                    "to": mission["workflow"]["recipients"][0], "reviewer": mission["workflow"]["reviewer"]},
+                    "to": mission["workflow"]["recipients"][0], "reviewer": mission["workflow"]["reviewer"], "deadline": mission["deadline"]},
+        "clock": office_time.public(state),
+        "daily_tasks": [{"id": m["id"], "task": m["task"], "deadline": m["deadline"],
+                         "selected": m["id"] == mission["id"], "completed": office_time.done(state, m),
+                         "timing": copy.deepcopy(office_time.timing(state, m))}
+                        for m in day["missions"]] if state["day"] in state["seen_days"] else [],
         "workflow": office_workflow.public(state, mission, PEOPLE),
         "workflow_history": [{"mission_id": m["id"], "day": i + 1, "task": m["task"],
                               **copy.deepcopy(state.get("workflows", {}).get(m["id"], {}))}
@@ -264,16 +278,41 @@ def require_active(state):
 def apply_action(request, data):
     if not isinstance(data, dict):
         raise GameError("올바른 JSON 객체가 필요합니다.")
-    # 변경 중 오류가 나도 이전 세션의 중첩 리스트가 바뀌지 않도록 복사합니다.
     stored_revision = request.session.get(SESSION_KEY, {}).get("revision")
     state = copy.deepcopy(load_state(request))
     if type(data.get("revision")) is not int or data["revision"] != state["revision"]:
         raise GameError("다른 화면에서 기록이 바뀌었어요. 상태를 새로 확인한 뒤 다시 시도해 주세요.", 409)
+    mission = current_mission(state)
+    before = copy.deepcopy(state)
+    duration = office_time.cost(state, mission, data)
+    if duration and state["game_minutes"] + duration > office_time.minutes(office_time.rules()["end"]):
+        # 남은 시간이 부족해도 입력·거리·버전은 같은 규칙으로 검사합니다. AI 호출과 실제 변경은 하지 않습니다.
+        perform_action(copy.deepcopy(state), data, preview=True)
+        record = office_time.interrupted(state, mission, data, duration)
+        office_time.checkout(state, scenario())
+        extra = {"action_incomplete": record, "operation_error": "시간이 부족해 행동을 완료하지 못하고 18:00 퇴근 정산을 마쳤어요."}
+    else:
+        extra = perform_action(state, data)
+        if data.get("action") in office_time.rules()["action_minutes"] or data.get("action") in ("move", "retry_delivery"):
+            if not extra.get("operation_error"):
+                office_time.advance(state, before, mission, data, duration)
+        if not state["day_finished"] and state["day"] in state["seen_days"]:
+            all_done = all(office_time.done(state, m) for m in office_time.tasks(state, scenario()))
+            if state["game_minutes"] >= office_time.minutes(office_time.rules()["end"]) or (all_done and office_time.rules()["finish_early_when_all_done"]):
+                office_time.checkout(state, scenario(), early=all_done and state["game_minutes"] < office_time.minutes(office_time.rules()["end"]))
+    state["revision"] += 1
+    result = {**snapshot(state), **extra}
+    save_state(request, state, expected_revision=stored_revision, compare=True)
+    return result
+
+
+def perform_action(state, data, preview=False):
     action = data.get("action")
     extra = {}
     if action == "reset":
         previous_revision = state["revision"]
-        state = initial_state()
+        state.clear()
+        state.update(initial_state())
         state["revision"] = previous_revision
     elif action == "choose_character":
         if state["character"]:
@@ -287,11 +326,10 @@ def apply_action(request, data):
         if not state["character"]:
             raise GameError("먼저 주인공을 선택해 주세요.", 409)
         mission = current_mission(state)
-        if action in ("save_work", "request_review", "send", "retry_delivery", "next", "undo", "chat", "report_sent", "visit", "rest") and data.get("mission_id") != mission["id"]:
+        if action in ("save_work", "request_review", "send", "retry_delivery", "next", "undo", "chat", "report_sent", "visit", "rest", "select_task", "end_day") and data.get("mission_id") != mission["id"]:
             raise GameError("현재 업무가 바뀌었어요. 새 업무 메일을 확인해 주세요.", 409)
         if action in ("move", "visit", "rest"):
-            if state["day"] not in state["seen_days"]:
-                raise GameError("먼저 출근 이야기를 확인해 주세요.", 409)
+            require_active(state)
             if action == "move":
                 office_space.move(state, data.get("path"))
             elif action == "visit":
@@ -303,7 +341,8 @@ def apply_action(request, data):
             if state["day"] not in state["seen_days"]:
                 state["seen_days"].append(state["day"])
                 add_log(state, "출근 이야기를 확인했습니다.")
-            add_task(state)
+            for assigned in office_time.tasks(state, scenario()):
+                add_task(state, assigned)
         elif action == "read":
             item = next((item for item in state["mail"] if item["id"] == data.get("mail_id")), None)
             if item is None or item["folder"] not in ("inbox", "messenger"):
@@ -313,23 +352,26 @@ def apply_action(request, data):
             require_active(state)
             if not any(m["kind"] == "task" and m["mission_id"] == mission["id"] and m["read"] for m in state["mail"]):
                 raise GameError("먼저 팀장 메신저에서 현재 업무를 확인해 주세요.", 409)
-            extra.update(office_workflow.handle(state, mission, data, PEOPLE))
+            extra.update(office_workflow.handle(state, mission, data, PEOPLE,
+                evaluate_fn=(lambda method, context: {"status": "uncertain" if method == "review" else "needs_information", "reply": "검증"}) if preview else None))
             add_log(state, {"save_work": "결과물 저장", "request_review": "팀장 검토", "send": "부서 전달 시도",
                             "retry_delivery": "부서 회신 재시도", "report_sent": "노티 완료 보고"}[action])
         elif action == "chat":
             require_active(state)
             text = clean_text(data.get("text"), 220, "메시지")
-            reply = manager_reply(state, text)
+            reply = "" if preview else manager_reply(state, text)
             office_workflow.message(state, mission, PEOPLE[mission["workflow"]["reviewer"]], text, reply, "chat")
         elif action == "ask":
             if state["complete"]:
                 raise GameError("AI 선배가 마지막 인사를 남겼어요. 이전 상담 기록은 계속 볼 수 있습니다.", 409)
             if state["day"] not in state["seen_days"]:
                 raise GameError("먼저 출근 이야기를 확인해 주세요.", 409)
+            if state["day_finished"]:
+                raise GameError("퇴근 정산을 마쳤어요. 다음 날 출근해 주세요.", 409)
             question = clean_text(data.get("question"), 220, "질문")
             context = ai_context(state)
             context["question"] = question
-            response = call_ai("coach", context)
+            response = {"reply": "", "learned_terms": []} if preview else call_ai("coach", context)
             state["questions"].append({"day": state["day"], "mission_id": mission["id"],
                                        "question": question, "reply": response["reply"], "at": now()})
             for term in response.get("learned_terms", []):
@@ -345,27 +387,34 @@ def apply_action(request, data):
             require_active(state)
             if not office_workflow.complete(office_workflow.work(state, mission), mission["workflow"]):
                 raise GameError("현재 승인 버전의 부서 정상 수신과 노티 완료 보고가 필요합니다.", 409)
-            day = scenario()["days"][state["day"] - 1]
-            if state["mission_index"] + 1 < len(day["missions"]):
-                state["mission_index"] += 1
-                add_task(state)
-                add_log(state, "다음 업무 메일이 도착했습니다.")
+            remaining = [(i, m) for i, m in enumerate(office_time.tasks(state, scenario())) if not office_time.done(state, m)]
+            if remaining:
+                state["mission_index"] = remaining[0][0]
             else:
-                state["day_finished"] = True
-                if state["day"] not in state["rewarded_days"]:
-                    state["rewarded_days"].append(state["day"])
-                    state["coins"] += scenario()["daily_reward"]
-                    add_log(state, "하루 학습 완료 · 가상 일급 100G 지급")
+                office_time.checkout(state, scenario(), early=True)
+        elif action == "select_task":
+            if state["day"] not in state["seen_days"]:
+                raise GameError("먼저 출근 이야기를 확인해 주세요.", 409)
+            selected = next((i for i, m in enumerate(office_time.tasks(state, scenario())) if m["id"] == data.get("target_mission_id")), None)
+            if selected is None:
+                raise GameError("오늘 배정된 업무를 선택해 주세요.", 409)
+            state["mission_index"] = selected
+        elif action == "end_day":
+            require_active(state)
+            state["game_minutes"] = office_time.minutes(office_time.rules()["end"])
+            office_time.checkout(state, scenario())
         elif action == "next_day":
             if not state["day_finished"] or state["complete"] or state["day"] >= len(scenario()["days"]):
                 raise GameError("현재는 다음 날로 출근할 수 없습니다.", 409)
             state["day"] += 1
             state["mission_index"] = 0
             state["day_finished"] = False
+            state["game_minutes"] = office_time.minutes(office_time.rules()["start"])
+            state["walk_remainder"] = 0
             add_log(state, "새로운 출근날이 시작되었습니다.")
         elif action == "graduate":
             if state["day"] != len(scenario()["days"]) or not state["day_finished"]:
-                raise GameError("DAY 7의 모든 미션을 마친 뒤 졸업식에 참여해 주세요.", 409)
+                raise GameError("DAY 7의 퇴근 정산을 마친 뒤 졸업식에 참여해 주세요.", 409)
             if not state["complete"]:
                 state["complete"] = True
                 state["ending_seen"] = True
@@ -385,13 +434,11 @@ def apply_action(request, data):
             target = data.get("day")
             if type(target) is not int or not 1 <= target <= len(scenario()["days"]):
                 raise GameError("DAY 1~7 중에서 선택해 주세요.")
-            state.update(day=target, mission_index=0, day_finished=False, complete=False, ending_seen=False)
+            state.update(day=target, mission_index=0, day_finished=False, complete=False, ending_seen=False,
+                         game_minutes=office_time.minutes(office_time.rules()["start"]), walk_remainder=0)
             if target in state["seen_days"]:
                 state["seen_days"].remove(target)
             add_log(state, "시연용 DAY 이동 · 이전 기록은 보존됩니다.")
         else:
             raise GameError("알 수 없는 메일 게임 행동입니다.")
-    state["revision"] += 1
-    result = {**snapshot(state), **extra}
-    save_state(request, state, expected_revision=stored_revision, compare=True)
-    return result
+    return extra

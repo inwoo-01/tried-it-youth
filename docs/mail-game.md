@@ -2,6 +2,8 @@
 
 현재 웹 게임의 계약입니다. 이전의 ‘팀장에게 성공 메일 한 통을 보내면 완료’ 흐름을 아래 절차로 확장했습니다.
 
+시간 시스템 추가: 출근 09:00·퇴근 18:00, 업무 3개 동시 배정과 자유 선택, 행동별 시간 소비와 퇴근 정산을 적용했습니다. 기존 버전·승인·부서 수신 조건은 유지합니다. 세부 시간·마감·미완료 규칙은 [게임 시간 시스템](time-system.md)을 참고합니다.
+
 ## 사용자 흐름
 
 1. 팀장 메신저에서 현재 업무를 읽고 질문합니다.
@@ -73,16 +75,18 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 
 | action | 추가 입력 | 동작 |
 |---|---|---|
+| select_task | mission_id, target_mission_id | 오늘 배정된 업무 중 선택. 시간 소비 없음 |
+| end_day | mission_id | 남은 시간을 보내 18:00 퇴근 정산. 미완료로도 다음 날 진행 가능 |
 | save_work | mission_id, work_version, subject, body | 결과물 저장. 최초 work_version은 0, 제목 100자·본문 8~4000자 |
 | request_review | mission_id, work_version | 현재 버전 검토. 승인 전 요청 가능. 동일 버전의 완료된 검토는 재사용 |
 | send | mission_id, work_version, recipient, request_id | 저장된 버전을 선택한 주소록 수신자에게 전달하고 부서 메신저 회신 생성 |
 | retry_delivery | mission_id, work_version, delivery_id | 회신 생성에 실패한 동일 발송 건 재시도. 과거 버전·다른 미션은 거절 |
 | report_sent | mission_id, work_version | 현재 승인 버전의 부서 정상 수신 확인 후 팀장에게 노티 완료 보고 |
-| next | mission_id | 서버 완료 조건 확인 후 다음 업무. 하루 종료 시 100G 한 번 지급 |
+| next | mission_id | 현재 업무 완료 확인 후 남은 업무로 전환. 업무 3개 완료 또는 18:00에 퇴근 정산·100G 한 번 지급 |
 | chat | mission_id, text | 현재 업무·버전·검토·수신 상태를 문맥에 넣어 팀장 질문. 승인·완료 상태를 직접 바꾸지 않음 |
 | choose_character / finish_intro | gender / 없음 | 캐릭터 선택·출근 스토리 |
 | read / ask / undo | mail_id / question / mission_id | 읽음·선배 상담·기존 기록을 보존한 재작성 |
-| next_day / graduate | 없음 | 다음 출근·DAY 7 졸업 |
+| next_day / graduate | 없음 | 완료 수와 관계없이 퇴근 정산 후 다음 출근·DAY 7 졸업 |
 | buy / preview_day / reset | item_id / day / 없음 | 꾸미기·기록을 보존한 DAY 체험·메일 게임 초기화 |
 | move / visit / rest | path / place / place | 기존 WASD 이동·방문·휴식. [공간 문서](office-space.md) 참고 |
 
@@ -129,7 +133,7 @@ node --check static/js/office_mail.js
 node --test experience/tests/office_world.test.cjs
 ```
 
-검증: Python 105개 및 6개 subtest, Node 7개 통과. 21개 미션·보상·상점·졸업·이전 세션 보존, 버전 승인 무효화·오발송·부서 보완/정보 부족·보고 차단·재시도·중복·동시 갱신·검토 오류 복구·승인 불필요 업무·이전 업무 이력 복원을 확인했습니다. 실제 AI 어댑터 연결 규격은 모의 응답으로 검증했으며 외부 GMS/OpenAI 유료 호출은 이번 검증에 포함하지 않았습니다.
+workflow 도입 당시 검증(시간 도입 전): Python 105개 및 6개 subtest, Node 7개 통과. 21개 미션·보상·상점·졸업·이전 세션 보존, 버전 승인 무효화·오발송·부서 보완/정보 부족·보고 차단·재시도·중복·동시 갱신·검토 오류 복구·승인 불필요 업무·이전 업무 이력 복원을 확인했습니다. 실제 AI 어댑터 연결 규격은 모의 응답으로 검증했으며 외부 GMS/OpenAI 유료 호출은 이번 검증에 포함하지 않았습니다. 최신 시간 시스템 포함 검증은 [시간 문서](time-system.md#검증)를 참고합니다.
 
 Edge에서 1440×1000·390×844로 저장·보완·재승인·오발송·부서 대화·정상 수신·최종 보고·다음 미션을 확인했습니다. 버튼 중복 클릭 방지와 네트워크 오류 후 작성 내용 유지도 확인했습니다. 임시 DB·브라우저 프로필을 사용했고 실제 모바일 기기 조작은 별도 확인이 필요합니다.
 

@@ -27,12 +27,15 @@ class DemoMailAI:
                     "reply": f"「{term}」은(는) {terms[term]}\n\n지금 메일에서 누구에게, 언제, 어떤 순서로 쓰였는지도 살펴보세요.",
                     "learned_terms": [term],
                 }
-        if re.search(r"몇시|마감|기한|언제|시간", normalized):
-            reply = (
-                "이번 첫 지시의 EOD 마감은 오후 6시로 설정되어 있어요. 다른 회사에서는 달라질 수 있답니다."
-                if context["day"] == 1 and context["mission_index"] == 0
-                else "메시지에 정확한 시각이 없다면 담당자에게 확인하는 게 좋아요. ASAP나 EOD만으로 시간을 단정할 수는 없어요."
-            )
+        if re.search(r"우선|급한|먼저|순서", normalized):
+            reply = "오늘 업무 3개의 마감 시각과 검토·승인·전달 순서를 함께 비교해 보세요. 어떤 일을 먼저 할지는 직접 판단해 보는 연습이에요."
+        elif re.search(r"몇시|마감|기한|언제|시간", normalized):
+            deadline = mission.get("deadline")
+            if deadline:
+                milestone = "팀장 검토 요청" if deadline["milestone"] == "request_review" else "부서 최종 전달"
+                reply = f"이번 업무는 {deadline['time']}까지 {milestone}하는 것이 마감 기준이에요. 퇴근은 18:00이며 업무별 마감과 구별해 보세요."
+            else:
+                reply = "메시지에 정확한 시각이 없다면 담당자에게 확인해 보세요."
         elif re.search(r"누구|어디|담당|부서|보고", normalized):
             reply = f"지금 업무에서 연결되는 사람은 {context['recipient']['name']}예요. 왜 이 상대에게 확인해야 하는지 메일을 다시 읽어볼까요?"
         elif re.search(r"정답|답|뭐라고|대신|어떻게말|써줘", normalized):
