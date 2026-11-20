@@ -80,32 +80,42 @@ tried-it-youth/
 │   ├── migrations/             모델 변경 이력
 │   ├── models/                 세션·시도·해석·질문·선택·회고 저장
 │   ├── views/                  요청 검증과 HTML·JSON 응답
-│   │   └── office_rpg.py       게임 화면 + 상태 조회·행동 API
+│   │   ├── office_rpg.py       게임 화면 + 기존 게임 API
+│   │   └── office_mail.py      메일 상태 조회·행동 API
 │   ├── services/               미션 진행·분기·UNDO·학습 기록 집계
-│   │   └── office_game.py      게임 규칙 (진행·제출·UNDO·상점, 세션 저장)
+│   │   ├── office_game.py      기존 게임 규칙과 공용 상점·입력 검증
+│   │   ├── office_mail.py      메일·회신·진도·UNDO·일급·졸업, 세션 저장
+│   │   └── mail_ai.py          규칙 기반 선배 상담·직원 회신, AI 교체 지점
 │   ├── ai/                     NPC 대화·자료 검색·해석 피드백·응답 검증
 │   │   └── prompts/            NPC 역할과 코칭·피드백 지시문
-│   └── tests/                  조회·분기·재시도·AI 오류 처리 테스트
+│   └── tests/
+│       └── test_office_mail.py 메일 학습 흐름·세션·요청 검증·AI 오류 처리 테스트
 ├── scenarios/                  검수된 학습 콘텐츠, SCENARIOS_DIR 기준
-│   ├── office_language_v1.json 현재 게임이 읽는 시나리오 (DAY 1~7 × 미션 3개)
+│   ├── office_language_v1.json 기존 게임 시나리오 (DAY 1~7 × 미션 3개)
+│   ├── office_mail_v1.json     현재 메일 게임 시나리오·회사어 사전 (7일·21개 미션)
 │   └── first-day/              첫 출근 시나리오 자료를 작성할 폴더
 ├── templates/
 │   ├── base.html               공통 화면 레이아웃
 │   └── experience/
-│       └── office_rpg.html     게임 화면
+│       ├── office_rpg.html     사무실 게임 화면, 메일 화면 포함
+│       └── mail_workspace.html 메일함·작성·선배 상담 화면
 ├── static/
 │   ├── css/
 │   │   ├── base.css
-│   │   └── office_rpg.css      게임 화면 스타일
+│   │   ├── office_rpg.css      사무실 게임 화면 스타일
+│   │   └── office_mail.css     메일 화면·모바일 배치 스타일
 │   └── js/
 │       ├── api.js              공용 fetch 함수
-│       └── office_rpg.js       게임 화면 동작
-└── docs/                       팀 결정·요구사항·API와 데이터 형식
+│       ├── office_rpg.js       기존 게임 화면 동작 (현재 화면에서는 미사용)
+│       ├── office_scene.js     사무실 Canvas·구매 소품 렌더링
+│       └── office_mail.js      현재 게임 진행·메일·상담·학습 기록 화면 동작
+└── docs/
+    └── mail-game.md            메일 게임 API·데이터 흐름·AI 연결 계약·확인 방법
 ```
 
 ### 시나리오 자료와 구현 위치
 
-현재 게임은 `scenarios/office_language_v1.json` 파일 하나(DAY 1~7, 미션 21개)를 읽습니다.
+현재 메일 게임은 `scenarios/office_mail_v1.json`의 DAY 1~7, 미션 21개와 회사어 사전을 읽습니다. 기존 게임 API는 `scenarios/office_language_v1.json`을 계속 사용합니다.
 
 `scenarios/first-day/`에는 다음 JSON 파일을 작성할 예정입니다. 현재는 폴더를 Git에 보관하는 `.gitkeep`만 있습니다.
 
@@ -119,16 +129,33 @@ tried-it-youth/
 
 AI 담당자는 `experience/ai/`에서 NPC 질문 의도, 용어·조건 조회, 단계별 힌트, 해석 피드백을 구현합니다. 역할·코칭 규칙은 `ai/prompts/`, 검수된 학습 자료는 `scenarios/`에 둡니다. 서버가 허용한 정보만 모델에 전달하고, 자료가 없는 회사 규정은 추가 확인 대상으로 응답합니다.
 
+메일 게임의 AI 연결 지점은 `experience/services/mail_ai.py`입니다. 현재 `DemoMailAI`가 선배 상담과 직원 회신을 규칙 기반으로 처리합니다. AI 담당자는 `coach(context)`와 `reply(context)`를 구현한 어댑터를 `experience/ai/`에 추가하고 Django 설정의 `OFFICE_MAIL_AI_BACKEND`에 클래스 경로를 지정할 수 있습니다. 입력·출력 형식과 서버의 진행 판정 범위는 [메일 게임 연결 계약](docs/mail-game.md#ai-개발자용-교체-지점)을 참고합니다.
+
 백엔드 담당자는 `services/`에서 미션 전환·가상 후속 상황·UNDO와 리포트를 처리합니다. `models/`에 1차와 재시도 기록을 저장하고, `views/`를 통해 화면과 연결합니다. 새 모델을 파일로 나누면 `models/__init__.py`에 등록합니다.
 
 AI가 생성한 피드백은 사용자 해석과 원문 표현을 근거로 설명해야 합니다. 단계별 힌트는 먼저 생각할 질문, 핵심 표현, 구체적인 설명 순으로 제공합니다. 제출 후에는 필요한 설명을 제공하고 재해석을 유도합니다.
 
 ## 3. 현재 단계
 
-Django 프로젝트 설정과 공통 HTML·CSS·JavaScript가 준비되어 있고, 2D 사무실 게임이 Django에 연결되어 있습니다. `/`에서 게임 화면이 열리고, 상태 조회·행동 API(`/office/api/state/`, `/office/api/action/`)와 시나리오 JSON(`scenarios/office_language_v1.json`)으로 동작합니다.
+Django 프로젝트 설정과 공통 HTML·CSS·JavaScript가 준비되어 있고, `/`에서 2D 사무실과 메일 기반 회사어 학습 게임을 실행할 수 있습니다.
 
-- 진행 기록은 DB 모델 없이 Django 세션에 저장합니다. 쿠키 삭제·세션 만료 시 진행 상태가 사라질 수 있습니다.
-- NPC는 규칙 기반 응답입니다. GMS(AI) 연결은 아직 구현 전입니다.
+### 최근 반영한 작업 (`feat/office-rpg`)
+
+- **사무실 게임 기본 구현**: 캐릭터 선택, 출근 이야기, Canvas 사무실, DAY 1~7의 21개 미션과 회사어 도감을 구성했습니다.
+- **메일 학습 화면 추가**: 받은편지함·보낸편지함·메일 작성·사내 주소록을 연결했습니다. 업무 지시를 읽고 안내된 직원에게 제목과 내용을 직접 작성하면 직원 회신으로 결과를 확인합니다. 메일은 게임 안에서만 처리하는 가상 메일입니다.
+- **선배 상담과 재도전**: 회사어와 업무 조건을 질문할 수 있고, 메일 작성 중 상담 화면을 다녀와도 초안을 유지합니다. UNDO 후에도 이전 발송·회신을 보존해 재작성 전후를 비교합니다.
+- **진도·보상·회고**: 성공한 미션부터 다음 업무로 진행하며, 하루 완료 시 100G를 한 번 지급합니다. 꾸미기 상점, 7일 수료·선배 작별, 메일·상담 이력과 성장 기록 조회·텍스트 저장을 제공합니다.
+- **서버 처리와 테스트 추가**: 수신인·진행 상태·잔액을 서버에서 검증하고, 오래된 화면의 요청과 AI 오류 시 부분 저장을 막습니다. 전체 미션 진행, 재도전, 이력 보존, 세션 분리와 요청 검증을 확인하는 테스트를 추가했습니다.
+
+| 구분 | 경로 | 역할 |
+|---|---|---|
+| 현재 메일 게임 | `GET /office/api/mail/state/` | 메일·진도·상담·학습 상태 조회 |
+| 현재 메일 게임 | `POST /office/api/mail/action/` | 메일 발송·상담·UNDO·다음 업무·상점 등 처리 |
+| 기존 게임 | `/office/api/state/`, `/office/api/action/` | 기존 게임 API 유지 |
+
+진행 기록은 별도 게임 DB 모델 없이 Django 세션에 저장합니다. 메일 게임은 `office_mail_game_v1` 키를 사용하며 기존 게임 기록과 분리됩니다. 쿠키 삭제·세션 만료 시 진행 상태가 사라질 수 있습니다.
+
+선배 상담과 직원 회신은 **규칙 기반 시연이며 실제 GMS·OpenAI 연결은 아직 구현 전**입니다. 현재 메일 내용 판정은 동의어 키워드 검색이므로 부정문이나 문맥의 의미를 정확히 평가하지 못합니다. API 입력·출력과 AI 교체 방법은 [메일 게임 문서](docs/mail-game.md)에 정리되어 있습니다.
 
 다음 항목을 팀에서 맞춥니다.
 
@@ -171,7 +198,17 @@ ALLOWED_HOSTS=localhost,127.0.0.1
 
 현재 GMS 설정 이름은 `GMS_KEY`, `GMS_BASE_URL`이며, 호출 확인 모델은 `gpt-4.1-mini`입니다. AI를 쓰는 사람은 이 두 값을 `.env`에 추가합니다. 공통 AI 클라이언트를 구현할 때 `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`로 통합하는 방안을 검토하며, 바꾸면 이 README의 `.env` 안내도 함께 고칩니다.
 
+현재 메일 게임은 API 키 없이 규칙 기반으로 실행됩니다. 위 환경변수만 추가해도 실제 AI가 연결되는 것은 아니며, AI 어댑터 구현과 `OFFICE_MAIL_AI_BACKEND` 설정이 필요합니다.
+
 `runserver` 실행 후 http://127.0.0.1:8000/ 에서 게임 화면을 확인합니다. 새 화면 URL은 기능 담당자가 `experience/urls.py`에 연결합니다. 기능 구현 후에는 `pytest`와 해당 화면의 전체 학습 흐름을 확인합니다.
+
+메일 게임은 **캐릭터 선택 → 출근 이야기 → 내 자리에서 지시 메일 확인 → 선배 질문(선택) → 직원에게 메일 작성 → 회신 확인 → 필요 시 UNDO → 다음 업무** 순으로 확인합니다. 관련 자동 테스트와 JavaScript 문법 검사는 아래 명령으로 실행할 수 있습니다. `node --check`에는 Node.js가 필요합니다.
+
+```powershell
+python -m pytest experience/tests/test_office_mail.py -q
+node --check static/js/office_mail.js
+node --check static/js/office_scene.js
+```
 
 ---
 
@@ -412,4 +449,4 @@ pytest
 <summary><b>.env를 실수로 커밋했다</b></summary>
 **바로 팀에 알리고, API 키를 콘솔에서 폐기·재발급한다.** 커밋을 지워도 이미 올라간 키는 노출된 것으로 본다.
 </details>
- 
+
