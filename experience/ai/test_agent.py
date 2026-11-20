@@ -50,6 +50,20 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result['messages'][0]['npc'], 'manager')
         self.assertEqual(len(agent.client.requests), 2)
 
+    def test_no_lookup_reply_exposes_real_message_evidence_and_repairs_all_fields(self):
+        value = json.loads(reply()['content'])
+        value.pop('proposed_actions')
+        value['evidence_ids'] = ['mission-01']
+        invalid = {'role': 'assistant', 'content': json.dumps(value)}
+        agent = self.make_agent([invalid, reply(['mission-01:message'])])
+        result = agent.respond('네, 그렇게 진행하겠습니다')
+        self.assertEqual(result['evidence_ids'], ['mission-01:message'])
+        self.assertEqual(result['tool_trace'], [])
+        self.assertIn('message_evidence_id', agent.client.requests[0][0]['content'])
+        repair = agent.client.requests[-1][-1]['content']
+        self.assertIn('proposed_actions', repair)
+        self.assertIn('mission-01:message', repair)
+
     def test_coworker_cannot_read_deadline_and_unknown_term(self):
         agent = self.make_agent([])
         self.assertFalse(agent._execute('get_condition', {'topic': 'deadline'}, 'coworker', {})['available'])

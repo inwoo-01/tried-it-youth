@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .agent import ROOT, redact, tool
 from .client import AgentError, ModelClient
+from .behavior import with_behavior_rules
 
 
 NEXT = {'accepted': 'report_to_manager', 'revision_required': 'revise_and_resubmit',
@@ -95,7 +96,7 @@ class RecipientFeedbackAgent:
 
     def _ask(self, instructions, payload, definition, validate):
         client = self.client or ModelClient.from_env()
-        messages = [{'role': 'system', 'content': instructions + '\n지정된 도구의 JSON 인자로만 응답하세요.'},
+        messages = [{'role': 'system', 'content': with_behavior_rules(instructions) + '\n지정된 도구의 JSON 인자로만 응답하세요.'},
                     {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]
         for attempt in range(2):
             answer = client.complete(messages, [definition], tool_choice='required')

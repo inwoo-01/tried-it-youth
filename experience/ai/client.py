@@ -102,7 +102,7 @@ class ModelClient:
             'model': self.model,
             'messages': messages,
             'tools': tools,
-            'tool_choice': tool_choice or ('required' if messages[-1]['role'] == 'user' else 'auto'),
+            'tool_choice': tool_choice or 'auto',
             'response_format': {'type': 'json_object'},
             'temperature': 0.2,
             'max_tokens': 1200,

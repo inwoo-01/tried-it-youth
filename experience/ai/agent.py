@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .client import AgentError
+from .behavior import with_behavior_rules, with_npc_roles
 
 ROOT = Path(__file__).resolve().parents[2]
 NPCS = {'manager', 'coworker', 'department'}
@@ -132,8 +133,10 @@ class OfficeAgent:
         context = {'mission_id': self.mission['id'], 'version': self.mission['version'],
                    'company': self.mission['company'], 'speaker': self.mission['speaker'],
                    'message': self.mission['message'], 'goal': self.mission['goal'],
+                   'message_evidence_id': self.mission['id'] + ':message',
+                   'available_evidence_ids': sorted(self.evidence | {self.mission['id'] + ':message'}),
                    'requested_npc': npc, 'state': safe_state}
-        messages = [{'role': 'system', 'content': self.instructions + '\n현재 서버 문맥 JSON\n' + json.dumps(context, ensure_ascii=False)}]
+        messages = [{'role': 'system', 'content': with_behavior_rules(with_npc_roles(self.instructions)) + '\n현재 서버 문맥 JSON\n' + json.dumps(context, ensure_ascii=False)}]
         for turn in self.turns[-6:]:
             messages.extend(copy.deepcopy(turn))
         current = [{'role': 'user', 'content': redact(text.strip())}]
@@ -183,8 +186,11 @@ class OfficeAgent:
                 first_rule = ('첫 메시지의 npc는 반드시 ' + expected_npc + '여야 합니다. 다른 역할로 바꾸지 마세요. '
                               if expected_npc else '사건에 맞는 NPC 순서로 답하세요. ')
                 current.append({'role': 'user', 'content': '출력 형식을 다시 확인하세요. ' + first_rule +
+                                '필드는 정확히 messages, focus, evidence_ids, proposed_actions 네 개여야 합니다. '
+                                '후속 요청이 없으면 proposed_actions를 생략하지 말고 []로 넣으세요. '
                                 'focus는 meaning/time/sequence/recipient/scope/unknown/off_topic 중 하나입니다. '
                                 'evidence_ids는 실제 조회한 ID만, proposed_actions는 허용된 요청만 포함하세요. '
+                                '현재 사용 가능한 evidence_ids: ' + json.dumps(sorted(evidence), ensure_ascii=False) + '. '
                                 '검증 오류: ' + str(exc) + ' JSON만 반환하세요.'})
                 continue
             current.append({'role': 'assistant', 'content': json.dumps(result, ensure_ascii=False)})
