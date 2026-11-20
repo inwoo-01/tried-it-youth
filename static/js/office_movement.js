@@ -18,6 +18,7 @@ window.createOfficeMovement = function (options) {
       Math.hypot(position.x - p.x, position.y - p.y) <= (p.radius || 85))
       .sort((a,b) => Math.hypot(position.x-a[1].x, position.y-a[1].y) - Math.hypot(position.x-b[1].x, position.y-b[1].y))[0];
     near = canMove() ? target?.[0] : null;
+    if (near === "desk") options.onDeskArrival?.();
     world.querySelectorAll("[data-place]").forEach((button) => button.classList.toggle("keyboard-near", button.dataset.place === near));
     const name = near && (map.places[near].name || world.querySelector(`[data-place="${near}"] b`)?.textContent);
     hint.textContent = name ? `Enter · ${name} 이용하기` : "WASD로 이동 · 가까운 장소에서 Enter";

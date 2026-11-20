@@ -84,6 +84,17 @@ def go(client, place):
     return post(client, "visit", place=place)
 
 
+def test_unread_task_badge_appears_at_desk_and_persists_until_read(client):
+    post(client, "choose_character", gender="female")
+    initial = post(client, "finish_intro")["mail"][0]
+    assert not initial["desk_notified"]
+    walk(client, [(800, 210), (520, 210), (800, 210)])
+    task = state(client)["mail"][0]
+    assert task["desk_notified"] and not task["read"]
+    post(client, "read", mail_id=task["id"])
+    assert state(client)["mail"][0]["read"]
+
+
 def test_initial_stress_and_existing_session_upgrade(client):
     current = start(client)
     assert current["state"]["stress"] == 0

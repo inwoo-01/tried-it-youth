@@ -114,6 +114,7 @@ def add_task(state):
         "subject": f"[DAY {state['day']}] {mission['task']}",
         "body": mission["prompt"].replace("영자/영철", state["character"]["name"]) + "\n\n검토 담당: " + PEOPLE[mission["workflow"]["reviewer"]]["name"] + "\n최종 전달 대상: " + " · ".join(PEOPLE[p]["name"] for p in mission["workflow"]["recipients"]),
         "day": state["day"], "mission_id": mission["id"], "read": False, "at": now(),
+        "desk_notified": office_space.at_desk(state["position"]),
     })
 
 
@@ -294,6 +295,10 @@ def apply_action(request, data):
                 raise GameError("먼저 출근 이야기를 확인해 주세요.", 409)
             if action == "move":
                 office_space.move(state, data.get("path"))
+                if any(office_space.at_desk(point) for point in data["path"]):
+                    task = next((m for m in state["mail"] if m["id"] == "task-" + mission["id"]), None)
+                    if task and not task["read"]:
+                        task["desk_notified"] = True
             elif action == "visit":
                 office_space.visit(state, data.get("place"), mission["id"])
             else:

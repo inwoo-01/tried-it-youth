@@ -39,7 +39,7 @@
     </div>
     <div class="office-top-actions">
       <span class="office-pill" id="office-player">👤 입사 전</span>
-      <button type="button" class="office-btn muted small" data-place="messenger">💬 팀장 메신저</button>
+      <button type="button" class="office-btn muted small" data-place="messenger">💬 사내 메신저</button>
       <button type="button" class="office-btn muted small" data-place="desk">📨 문해메일 <span id="office-unread" aria-live="polite">0</span></button>
       <span class="office-wallet" id="office-wallet" aria-live="polite">🪙 0G</span>
       <button type="button" class="office-btn muted small" data-place="shop">🛍️ 꾸미기 상점</button>
@@ -50,6 +50,7 @@
 
   <div class="office-layout">
     <section class="office-game-panel" aria-label="사무실 이동·휴식 게임">
+      <span class="visually-hidden" id="task-announcement" role="status"></span>
       <div class="office-panel-head">
         <strong id="office-heading">🏢 문해전자 · 신입사원 첫 출근</strong>
         <span id="office-day">DAY 1 / 7</span>
@@ -83,7 +84,7 @@
         <button type="button" class="office-hotspot board" data-place="board"
                 aria-label="회사어 도감 열기"><span>📚</span><b>회사어 도감</b><small>배운 용어 확인</small></button>
         <button type="button" class="office-hotspot desk" data-place="desk"
-                aria-label="내 자리에서 문해메일 열기"><span>💻</span><b>내 자리</b><small>문해메일</small></button>
+                aria-label="내 자리 열기"><span>💻</span><b>내 자리</b><small>문해메일</small></button>
         <button type="button" class="office-hotspot player" data-place="report"><span id="office-player-emoji">🙋</span><b id="office-player-name">신입사원</b></button>
         <button type="button" class="office-hotspot shop" data-place="shop"
                 aria-label="인테리어 상점 열기"><span>🛍️</span><b>꾸미기 상점</b><small>일급으로 꾸미기</small></button>

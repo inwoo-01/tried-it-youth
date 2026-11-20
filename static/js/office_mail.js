@@ -37,6 +37,13 @@
     canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !busy && !document.hidden && !frameNotes?.open
       && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden")),
     onInteract: (place) => run(() => openPlace(place)),
+    onDeskArrival: () => {
+      const task = data && taskMail();
+      if (task && !task.read && !task.desk_notified) {
+        task.desk_notified = true;
+        renderTaskBadge();
+      }
+    },
     onIdle: () => {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { if (!busy && movement.trail.length) run(async () => {}); }, 200);
@@ -125,6 +132,14 @@
     confirmation = work;
   }
 
+  function renderTaskBadge() {
+    const task = taskMail();
+    const visible = task?.desk_notified && !task.read && currentActive() && !data.state.intro_pending;
+    root.querySelectorAll("[data-task-badge]").forEach(badge => badge.classList.toggle("is-hidden", !visible));
+    const announcement = visible ? `${person(task.from).name}에게서 새 업무 메시지 1건이 왔어요.` : "";
+    if ($("task-announcement").textContent !== announcement) $("task-announcement").textContent = announcement;
+  }
+
   function renderOffice() {
     const s = data.state;
     const ordinal = ["첫", "두 번째", "세 번째", "네 번째", "다섯 번째", "여섯 번째", "일곱 번째"][s.day - 1];
@@ -135,6 +150,7 @@
     $("office-player-name").textContent = s.character?.name || "신입사원";
     $("office-wallet").textContent = `🪙 ${s.coins}G`;
     $("office-unread").textContent = s.unread_count;
+    renderTaskBadge();
     $("office-mission-name").textContent = s.complete ? "🎓 7일 회사어 적응 수료" : `DAY ${s.day} · ${s.day_title}`;
     $("office-mission-goal").textContent = s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
@@ -317,12 +333,13 @@
         || [...data.mail].reverse().find((mail) => mail.folder === "inbox");
       selection = item?.id;
       if (item && !item.read) await action("read", { mail_id: item.id });
-    } else if (section === "messenger" && taskMail() && !taskMail().read) {
+    } else if (section === "messenger" && taskMail() && !taskMail().read && messengerPeer === taskMail().from) {
       await action("read", { mail_id: taskMail().id });
     } else if (section === "sent" && !selection) selection = sentMail().at(-1)?.id;
     renderMail();
     const focusTarget = section === "compose" ? $("mail-recipient") : section === "ai" ? $("mail-question") : null;
-    (focusTarget || workspace.querySelector(`[data-mail="${section}"]`))?.focus();
+    const managerRow = workspace.querySelector('.messenger-nav [data-thread="manager"]');
+    (focusTarget || (section === "messenger" && messengerPeer === "manager" ? managerRow : workspace.querySelector(`[data-mail="${section}"]`)))?.focus();
   }
 
   function closeMail() {
@@ -363,11 +380,18 @@
     if (section === "messenger") {
       $("mail-list-help").textContent = "현재 업무";
       $("mail-list-items").textContent = data.mission.task;
-      const messages = data.messenger.filter(m => !messengerPeer || (m.sender?.id || "manager") === messengerPeer);
+      const peers = data.contacts.filter(p => p.id !== "manager").map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`).join("");
+      if (!messengerPeer) {
+        reader.innerHTML = `<h2>대화 목록</h2><p>김 팀장과의 대화는 사내 메신저 아래에서 열 수 있어요.</p><div class="mail-actions">${peers}</div>`;
+        return;
+      }
+      const messages = data.messenger.filter(m => (m.sender?.id || "manager") === messengerPeer);
       const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
-      const peers = [`<button class="office-btn muted small" data-thread="all">전체</button>`, ...data.contacts.map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`)].join("");
-      reader.innerHTML = `<h2>💬 ${html(messengerPeer ? person(messengerPeer).name : "사내 메신저")}</h2><div class="mail-actions">${peers}</div>
-        ${renderWorkStatus()}<div class="mail-chat"><div class="mail-bubble"><b>김 팀장 · 업무 요청</b>${html(taskMail()?.body || data.mission.task)}</div>${chat}</div>`;
+      const task = taskMail();
+      const instruction = task && messengerPeer === task.from
+        ? `<div class="mail-bubble"><b>${html(person(task.from).name)} · 업무 요청</b>${html(task.body)}</div>` : "";
+      reader.innerHTML = `<h2>💬 ${html(person(messengerPeer).name)}</h2><div class="mail-actions">${peers}</div>
+        ${renderWorkStatus()}<div class="mail-chat">${instruction}${chat}</div>`;
       if (currentActive()) reader.insertAdjacentHTML("beforeend", `
         ${!messengerPeer || messengerPeer === data.mission.reviewer ? '<form id="manager-chat-form"><label for="manager-text">팀장에게 질문</label><input id="manager-text" required maxlength="220"><button class="office-btn" type="submit">질문 보내기</button></form>' : '<p>부서 회신은 결과물을 전달한 뒤 이 대화에서 확인할 수 있어요.</p>'}
         <div class="mail-actions"><button class="office-btn muted" data-mail="compose">결과물 작성·수정</button>
@@ -588,7 +612,11 @@
         <div class="office-action-row"><button type="button" class="office-btn" data-rest="${place}" ${available ? "" : "disabled"}>잠깐 쉬기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>`);
       return;
     }
-    if (place === "desk") return openMail();
+    if (place === "desk") {
+      const task = taskMail();
+      if (movement.isNear("desk") && task && !task.read) return openMail("messenger");
+      return openMail();
+    }
     if (place === "meeting") return openModal("회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="close">사무실로 돌아가기</button></div>');
     if (place === "ai") return openMail("ai");
     if (place === "board") return showGlossary();
@@ -620,7 +648,7 @@
     if (["messenger", "inbox", "sent", "compose", "ai", "contacts", "logs"].includes(name)) return openMail(name);
     if (name === "report-sent") {
       await action("report_sent", { work_version: data.workflow.current.version });
-      return openMail("messenger");
+      return openMail("messenger", null, "manager");
     }
     if (name === "retry") {
       await action("undo");
@@ -629,7 +657,7 @@
     if (name === "next") {
       await action("next");
       if (data.state.day_finished) return showDayEnd();
-      return openMail("messenger");
+      return closeMail();
     }
     if (name === "day-end") return data.state.day_finished || data.state.complete ? showDayEnd() : openMail();
     if (name === "report") return showReport();
@@ -642,7 +670,7 @@
       // 대사가 아직 나오는 중이면 첫 클릭은 대사를 끝까지 보여주기만 합니다.
       if (typing) return typing.finish();
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
-      else { await action("finish_intro"); closeModal(true); await openMail("messenger"); }
+      else { await action("finish_intro"); closeModal(true); }
     } else if (name === "next-day") await nextDay();
     else if (name === "shop") showShop();
     else if (name === "report") showReport();
@@ -728,7 +756,7 @@
     run(async () => {
       if (event.target.id === "manager-chat-form") {
         await action("chat", { text: $("manager-text").value });
-        await openMail("messenger");
+        await openMail("messenger", null, data.mission.reviewer);
       } else if (event.target.id === "mail-compose-form") {
         draft.recipient = $("mail-recipient").value;
         draft.subject = $("mail-subject").value;

@@ -38,6 +38,11 @@ def can_stand(x, y):
                         for ox, oy, width, height in layout["obstacles"]))
 
 
+def at_desk(point):
+    desk = office_map()["places"]["desk"]
+    return math.hypot(point["x"] - desk["x"], point["y"] - desk["y"]) <= desk.get("radius", 85)
+
+
 def move(state, path):
     """이동 경로를 나누어 검사해 벽을 건너뛰는 좌표와 비정상 값을 거부합니다."""
     if not isinstance(path, list) or not 1 <= len(path) <= 256:
