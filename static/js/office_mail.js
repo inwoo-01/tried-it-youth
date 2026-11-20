@@ -95,11 +95,11 @@
     $("office-mission-goal").textContent = s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
-        : `${person(data.mission.from).name}의 새 업무 메일 · ${data.mission.task}`;
+        : `김 팀장의 업무 메시지 · ${data.mission.task}`;
     $("office-next-action").textContent = !s.character ? "주인공을 선택하고 첫 출근을 시작하세요."
       : s.complete ? "회사어 도감과 이전 메일·상담 기록은 계속 볼 수 있어요."
         : s.day_finished ? (s.day === 7 ? "마지막 학습을 마쳤어요. AI 선배와 졸업식에 참여하세요." : "오늘 학습 완료! 다음 날로 출근할 수 있어요.")
-          : `📨 내 자리에서 메일 확인 → ${person(data.mission.to).name}에게 직접 메일 작성`;
+          : "메신저에서 업무 확인 → 팀장에게 자료 메일 → 메신저로 발송 보고";
     $("office-week-progress").innerHTML = s.days.map((day, i) =>
       `<span class="day-cell ${s.complete || s.rewarded_days.includes(i + 1) ? "done" : s.day === i + 1 ? "now" : ""}" title="DAY ${i + 1}: ${html(day.title)}">${i + 1}일</span>`).join("");
     const passed = new Set(sentMail().filter((item) => item.success).map((item) => item.mission_id));
@@ -145,10 +145,12 @@
     selection = itemId;
     workspace.classList.remove("is-hidden");
     if (section === "inbox") {
-      const item = data.mail.find((mail) => mail.id === selection && mail.folder === "inbox") || taskMail()
+      const item = data.mail.find((mail) => mail.id === selection && mail.folder === "inbox")
         || [...data.mail].reverse().find((mail) => mail.folder === "inbox");
       selection = item?.id;
       if (item && !item.read) await action("read", { mail_id: item.id });
+    } else if (section === "messenger" && taskMail() && !taskMail().read) {
+      await action("read", { mail_id: taskMail().id });
     } else if (section === "sent" && !selection) selection = sentMail().at(-1)?.id;
     renderMail();
     const focusTarget = section === "compose" ? $("mail-recipient") : section === "ai" ? $("mail-question") : null;
@@ -176,7 +178,7 @@
       if (button.dataset.mail === section) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { inbox: "받은편지함", sent: "보낸편지함", compose: "새 메일 작성", ai: "AI 선배 상담", contacts: "사내 주소록", logs: "학습 기록" };
+    const titles = { messenger: "팀장 메신저", inbox: "받은편지함", sent: "보낸편지함", compose: "새 메일 작성", ai: "AI 선배 상담", contacts: "사내 주소록", logs: "학습 기록" };
     $("mail-list-title").textContent = titles[section];
     $("mail-list-help").textContent = section === "sent" ? "UNDO 이후에도 보낸 내용이 남습니다." : "업무 지시와 받은 답장을 확인하세요.";
     const items = section === "sent" ? [...sentMail()].reverse()
@@ -188,7 +190,18 @@
         <span class="mail-sender"><b>${html(item.from === "ai" ? "AI 선배" : person(item.from).name)}</b><span>DAY ${item.day}</span></span>
         <span class="mail-subject">${html(item.subject)}</span><span class="mail-snippet">${html(item.body.slice(0, 80))}</span>
       </button>`).join("") || '<p class="mail-empty">해당 메일이 없습니다.</p>';
-    if (section === "compose") reader.innerHTML = renderComposer();
+    if (section === "messenger") {
+      $("mail-list-help").textContent = "현재 업무";
+      $("mail-list-items").textContent = data.mission.task;
+      const latest = data.last_attempt;
+      const chat = data.messenger.map(m => `<div class="mail-bubble mine"><b>나</b>${html(m.text)}</div><div class="mail-bubble"><b>김 팀장</b>${html(m.reply)}</div>`).join("");
+      reader.innerHTML = `<h2>💬 김 팀장</h2><div class="mail-chat"><div class="mail-bubble"><b>업무 요청</b>${html(taskMail()?.body)}<p>관련 자료와 처리 내용을 제게 메일로 보고해 주세요.</p></div>${chat}</div>`;
+      if (currentActive()) reader.insertAdjacentHTML("beforeend", `<form id="manager-chat-form"><label for="manager-text">팀장에게 질문</label><input id="manager-text" required maxlength="220"><button class="office-btn" type="submit">질문 보내기</button></form>
+        <div class="mail-actions"><button class="office-btn muted" data-mail-to="manager">팀장에게 메일 쓰기</button>
+        ${latest?.success ? (latest.reported ? '<button class="office-btn" data-mail="next">다음 업무</button>' : '<button class="office-btn" data-mail="report-sent">메일 보냈다고 답장하기</button>') : ""}</div>`);
+      const thread = reader.querySelector(".mail-chat");
+      thread.scrollTop = thread.scrollHeight;
+    } else if (section === "compose") reader.innerHTML = renderComposer();
     else if (section === "ai") {
       reader.innerHTML = renderAI();
       const chat = $("mail-chat");
@@ -211,7 +224,7 @@
       const latest = currentActive() && item.mission_id === data.mission.id && item.in_reply_to === data.last_attempt?.id;
       content += `<p class="mail-helper"><span class="mail-result ${item.success ? "" : "retry"}">${item.success ? "✅ 의사소통 성공" : "⚠️ 업무 표현 또는 수신인 재확인"}</span><br>${html(data.ai.label)}</p>`;
       content += '<div class="mail-actions">';
-      if (latest) content += item.success ? '<button type="button" class="office-btn" data-mail="next">다음 업무 메일 받기</button>' : '<button type="button" class="office-btn" data-mail="retry">↩ UNDO · 메일 다시 보내기</button>';
+      if (latest) content += item.success ? '<button type="button" class="office-btn" data-mail="messenger">팀장 메신저 열기</button>' : '<button type="button" class="office-btn" data-mail="retry">↩ UNDO · 메일 다시 보내기</button>';
       if (!item.success && !data.state.complete) content += '<button type="button" class="office-btn muted" data-mail="ai">AI 선배에게 물어보기</button>';
       content += '<button type="button" class="office-btn muted" data-mail="sent">보낸 편지 확인</button></div>';
       return content;
@@ -228,11 +241,11 @@
   function renderComposer() {
     if (!currentActive()) return `<h2>${data.state.complete ? "7일 과정을 완료했어요!" : "오늘의 업무는 모두 끝났어요!"}</h2><p>이전 메일을 확인하거나 학습을 마무리해 보세요.</p><button type="button" class="office-btn" data-mail="day-end">학습 마무리</button>`;
     const options = data.contacts.map((item) => `<option value="${html(item.id)}" ${draft.recipient === item.id ? "selected" : ""}>${html(item.name)} · ${html(item.address)}</option>`).join("");
-    return `<h2>✏️ 새 메일 작성</h2><p class="mail-helper">상사의 지시를 이해한 뒤 관련 직원에게 직접 전달하세요. 제목과 내용은 자유롭게 작성할 수 있어요.</p>
+    return `<h2>✏️ 새 메일 작성</h2><p class="mail-helper">메신저에서 받은 업무 내용을 정리해 김 팀장에게 보내세요. 제목과 내용은 자유롭게 작성할 수 있어요.</p>
       <form id="mail-compose-form"><label for="mail-recipient">받는 사람</label><select id="mail-recipient" required>${options}</select>
       <label for="mail-subject">제목</label><input type="text" id="mail-subject" maxlength="100" required value="${html(draft.subject)}">
       <label for="mail-body">메일 내용</label><textarea id="mail-body" maxlength="1000" minlength="8" required placeholder="내가 이해한 내용을 8자 이상 직접 작성해 보세요.">${html(draft.body)}</textarea>
-      <div class="mail-actions"><button type="submit" class="office-btn">📨 메일 전송하기</button><button type="button" class="office-btn muted" data-mail="ai">AI 선배에게 물어보기</button><button type="button" class="office-btn muted" data-mail="inbox">지시 다시 읽기</button></div></form>
+      <div class="mail-actions"><button type="submit" class="office-btn">📨 메일 전송하기</button><button type="button" class="office-btn muted" data-mail="ai">AI 선배에게 물어보기</button><button type="button" class="office-btn muted" data-mail="messenger">지시 다시 읽기</button></div></form>
       <p class="mail-helper">외부로 전송되지 않는 가상 메일입니다. ${html(data.ai.label)}${data.ai.mode === "demo" ? " · 동의어 키워드 검사이므로 같은 의미도 표현에 따라 재확인이 필요할 수 있어요." : ""}</p>`;
   }
 
@@ -318,12 +331,13 @@
   }
 
   function showHelp() {
-    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 내 자리에서 메일 확인 → AI 선배 질문(선택) → 직원에게 메일 작성 → 회신 확인 → 오해 시 UNDO → 다음 업무와 출근</p><p>주소록에서 수신인을 고르고 제목과 내용을 직접 작성하세요. 받은 메일과 보낸 메일은 새로고침 후에도 현재 브라우저의 세션에서 복원됩니다.</p><div class="office-note">${html(data.ai.label)}. 현재 시연 판정은 키워드 검사이므로 실제 의미 이해도 평가와 차이가 있습니다.</div><p>팀원용 빠른 체험: 아래 DAY 이동은 학습을 건너뛰는 시연 기능입니다. 현재 날짜와 미션이 바뀌며 이전 기록·구매·지급한 일급은 보존됩니다.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>`);
+    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 메신저에서 업무 확인 → 팀장에게 자료 메일 발송 → 메신저로 발송 보고 → 다음 업무</p><p>주소록에서 수신인을 고르고 제목과 내용을 직접 작성하세요. 받은 메일과 보낸 메일은 새로고침 후에도 현재 브라우저의 세션에서 복원됩니다.</p><div class="office-note">${html(data.ai.label)}. 현재 시연 판정은 키워드 검사이므로 실제 의미 이해도 평가와 차이가 있습니다.</div><p>팀원용 빠른 체험: 아래 DAY 이동은 학습을 건너뛰는 시연 기능입니다. 현재 날짜와 미션이 바뀌며 이전 기록·구매·지급한 일급은 보존됩니다.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>`);
   }
 
   async function openPlace(place) {
     if (!data.state.character) return chooseCharacter();
     if (data.state.intro_pending) { sceneIndex = 0; showScene(); return; }
+    if (place === "messenger" || place === "manager") return openMail("messenger");
     if (place === "desk") return openMail();
     if (place === "ai") return openMail("ai");
     if (place === "board") return showGlossary();
@@ -349,7 +363,11 @@
 
   async function handleMail(name) {
     if (["exit", "office"].includes(name)) return closeMail();
-    if (["inbox", "sent", "compose", "ai", "contacts", "logs"].includes(name)) return openMail(name);
+    if (["messenger", "inbox", "sent", "compose", "ai", "contacts", "logs"].includes(name)) return openMail(name);
+    if (name === "report-sent") {
+      await action("report_sent");
+      return openMail("messenger");
+    }
     if (name === "retry") {
       await action("undo");
       return openMail("compose");
@@ -357,7 +375,7 @@
     if (name === "next") {
       await action("next");
       if (data.state.day_finished) return showDayEnd();
-      return openMail();
+      return openMail("messenger");
     }
     if (name === "day-end") return data.state.day_finished || data.state.complete ? showDayEnd() : openMail();
     if (name === "report") return showReport();
@@ -367,7 +385,7 @@
     if (name === "close") return closeModal();
     if (name === "next-scene") {
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
-      else { await action("finish_intro"); closeModal(true); await openMail(); }
+      else { await action("finish_intro"); closeModal(true); await openMail("messenger"); }
     } else if (name === "next-day") await nextDay();
     else if (name === "shop") showShop();
     else if (name === "report") showReport();
@@ -424,10 +442,13 @@
     if (event.target.id === "mail-recipient") draft.recipient = event.target.value;
   });
   root.addEventListener("submit", (event) => {
-    if (!["mail-compose-form", "mail-question-form"].includes(event.target.id)) return;
+    if (!["mail-compose-form", "mail-question-form", "manager-chat-form"].includes(event.target.id)) return;
     event.preventDefault();
     run(async () => {
-      if (event.target.id === "mail-compose-form") {
+      if (event.target.id === "manager-chat-form") {
+        await action("chat", { text: $("manager-text").value });
+        await openMail("messenger");
+      } else if (event.target.id === "mail-compose-form") {
         draft.recipient = $("mail-recipient").value;
         draft.subject = $("mail-subject").value;
         draft.body = $("mail-body").value;

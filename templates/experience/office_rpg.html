@@ -32,6 +32,7 @@
     </div>
     <div class="office-top-actions">
       <span class="office-pill" id="office-player">👤 입사 전</span>
+      <button type="button" class="office-btn muted small" data-place="messenger">💬 팀장 메신저</button>
       <button type="button" class="office-btn muted small" data-place="desk">📨 문해메일 <span id="office-unread" aria-live="polite">0</span></button>
       <span class="office-wallet" id="office-wallet" aria-live="polite">🪙 0G</span>
       <button type="button" class="office-btn muted small" data-place="shop">🛍️ 꾸미기 상점</button>
@@ -86,12 +87,12 @@
         {% comment %}7개 DAY 칸은 학습 단계의 진행 정도를 표시할 뿐 날짜를 강제하지 않습니다.{% endcomment %}
         <div class="office-week-progress" id="office-week-progress" aria-label="DAY 1부터 DAY 7까지 학습 진행"></div>
         <div class="office-progress" id="office-progress" aria-label="오늘의 세 미션 진행 상황"></div>
-        <div class="office-goal" id="office-next-action">내 자리에서 업무 메일을 확인하세요.</div>
+        <div class="office-goal" id="office-next-action">메신저에서 업무를 확인하세요.</div>
         <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">
           ☀️ 다음 날 출근하기
         </button>
         <div class="office-mini-actions">
-          <button type="button" class="office-btn muted small" data-place="desk">📨 새 업무 메일</button>
+          <button type="button" class="office-btn muted small" data-place="messenger">💬 새 업무 메시지</button>
           <button type="button" class="office-btn muted small" data-place="ai">🤖 AI 선배</button>
         </div>
       </section>

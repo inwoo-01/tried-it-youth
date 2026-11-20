@@ -14,6 +14,8 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from experience.services.office_game import GameError, SHOP_ITEMS, clean_text
+from experience.ai.agent import OfficeAgent
+from experience.ai.client import AgentError, ModelClient
 
 logger = logging.getLogger(__name__)
 SESSION_KEY = "office_mail_game_v1"
@@ -78,7 +80,7 @@ def add_task(state):
     if any(item["id"] == mail_id for item in state["mail"]):
         return
     state["mail"].append({
-        "id": mail_id, "kind": "task", "folder": "inbox", "from": mission["from"], "to": "me",
+        "id": mail_id, "kind": "task", "folder": "messenger", "from": "manager", "to": "me",
         "subject": f"[DAY {state['day']}] {mission['task']}",
         "body": mission["prompt"].replace("영자/영철", state["character"]["name"]),
         "day": state["day"], "mission_id": mission["id"], "read": False, "at": now(),
@@ -93,6 +95,27 @@ def attempts(state, mission_id=None):
 def latest_attempt(state):
     records = attempts(state, current_mission(state)["id"])
     return records[-1] if records else None
+
+
+def manager_reply(state, question):
+    task = current_mission(state)
+    terms = scenario()["terms"]
+    mission = {
+        "id": task["id"], "version": scenario()["version"], "company": scenario()["company"],
+        "speaker": "김 팀장", "message": task["prompt"], "goal": task["task"],
+        "terms": {term: terms[term] for term in task["terms"]},
+        "clarifications": {"recipient": "업무 자료는 김 팀장에게 메일로 보고합니다."},
+    }
+    latest = latest_attempt(state) or {}
+    history = [m for m in state.get("messenger", []) if m["mission_id"] == task["id"]][-4:]
+    context = {"latest_mail": {k: latest.get(k) for k in ("subject", "to", "success", "reported")},
+               "recent_dialogue": [{"question": m["text"], "reply": m["reply"][:400]} for m in history]}
+    try:
+        agent = OfficeAgent(ModelClient.from_env(), mission=mission)
+        result = agent.respond(question, "manager", context)
+    except AgentError as exc:
+        raise GameError(str(exc), 503) from exc
+    return "\n".join(m["text"] for m in result["messages"] if m["npc"] == "manager")
 
 
 def scenes(state):
@@ -117,7 +140,7 @@ def ai_context(state):
     mission = current_mission(state)
     return copy.deepcopy({
         "day": state["day"], "mission_index": state["mission_index"], "character": state["character"],
-        "mission": mission, "recipient": PEOPLE[mission["to"]], "terms": scenario()["terms"],
+        "mission": mission, "recipient": PEOPLE["manager"], "terms": scenario()["terms"],
         "questions": state["questions"], "history": state["mail"], "learned_terms": state["learned_terms"],
     })
 
@@ -168,7 +191,8 @@ def snapshot(state):
             "definitions": definitions,
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.
-        "mission": {key: mission[key] for key in ("id", "from", "to", "task", "terms")},
+        "mission": {**{key: mission[key] for key in ("id", "task", "terms")}, "from": "manager", "to": "manager"},
+        "messenger": [m for m in state.get("messenger", []) if m["mission_id"] == mission["id"]],
         "mail": state["mail"], "questions": state["questions"], "contacts": list(CONTACTS),
         "shop": list(SHOP_ITEMS), "scenes": scenes(state), "last_attempt": latest_attempt(state),
         "ai": {"mode": backend.mode, "label": backend.label},
@@ -207,7 +231,7 @@ def apply_action(request, data):
         if not state["character"]:
             raise GameError("먼저 주인공을 선택해 주세요.", 409)
         mission = current_mission(state)
-        if action in ("send", "next", "undo") and data.get("mission_id") != mission["id"]:
+        if action in ("send", "next", "undo", "chat", "report_sent") and data.get("mission_id") != mission["id"]:
             raise GameError("현재 업무가 바뀌었어요. 새 업무 메일을 확인해 주세요.", 409)
         if action == "finish_intro":
             if state["day"] not in state["seen_days"]:
@@ -216,11 +240,13 @@ def apply_action(request, data):
             add_task(state)
         elif action == "read":
             item = next((item for item in state["mail"] if item["id"] == data.get("mail_id")), None)
-            if item is None or item["folder"] != "inbox":
+            if item is None or item["folder"] not in ("inbox", "messenger"):
                 raise GameError("받은편지함에서 메일을 선택해 주세요.")
             item["read"] = True
         elif action == "send":
             require_active(state)
+            if not any(m["kind"] == "task" and m["mission_id"] == mission["id"] and m["read"] for m in state["mail"]):
+                raise GameError("먼저 팀장 메신저에서 현재 업무를 확인해 주세요.", 409)
             recipient_id = data.get("recipient")
             if not isinstance(recipient_id, str) or recipient_id not in PEOPLE:
                 raise GameError("주소록에서 수신인을 선택해 주세요.")
@@ -231,7 +257,7 @@ def apply_action(request, data):
             context = ai_context(state)
             context["recipient"] = dict(PEOPLE[recipient_id])
             context["mail"] = {"recipient": recipient_id, "subject": subject, "body": body}
-            right_person = recipient_id == mission["to"]
+            right_person = recipient_id == "manager"
             response = call_ai("reply", context) if right_person else {
                 "reply": "이 건은 제가 담당하는 업무가 아닌 것 같습니다. 수신인을 다시 확인해 주세요.",
                 "understood": False,
@@ -248,6 +274,19 @@ def apply_action(request, data):
                                   "body": response["reply"], "read": False, "in_reply_to": sent_id})
             add_log(state, f"{PEOPLE[recipient_id]['name']}에게 메일 발송 · {'전달 성공' if common['success'] else '재확인 필요'}")
             extra["reply_id"] = reply_id
+        elif action in ("chat", "report_sent"):
+            require_active(state)
+            if action == "report_sent":
+                latest = latest_attempt(state)
+                if not latest or not latest["success"] or latest.get("reported"):
+                    raise GameError("현재 업무 메일의 발송 기록을 확인해 주세요.", 409)
+                latest["reported"] = True
+                text = "팀장님, 업무 자료를 메일로 보냈습니다."
+                reply = f"확인했어요. ‘{latest['subject']}’ 건 보고 감사합니다."
+            else:
+                text = clean_text(data.get("text"), 220, "메시지")
+                reply = manager_reply(state, text)
+            state.setdefault("messenger", []).append({"mission_id": mission["id"], "text": text, "reply": reply})
         elif action == "ask":
             if state["complete"]:
                 raise GameError("AI 선배가 마지막 인사를 남겼어요. 이전 상담 기록은 계속 볼 수 있습니다.", 409)
@@ -273,6 +312,8 @@ def apply_action(request, data):
             latest = latest_attempt(state)
             if not latest or not latest["success"]:
                 raise GameError("직원의 회신을 확인하고 메일을 다시 작성해 주세요.", 409)
+            if not latest.get("reported"):
+                raise GameError("메신저에서 팀장에게 발송 완료를 알려 주세요.", 409)
             day = scenario()["days"][state["day"] - 1]
             if state["mission_index"] + 1 < len(day["missions"]):
                 state["mission_index"] += 1

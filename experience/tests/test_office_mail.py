@@ -30,7 +30,8 @@ def post(client, action, status=200, **payload):
 
 def start(client, gender="female"):
     post(client, "choose_character", gender=gender)
-    return post(client, "finish_intro")
+    current = post(client, "finish_intro")
+    return post(client, "read", mail_id="task-" + current["mission"]["id"])
 
 
 def success_mail(client):
@@ -38,12 +39,14 @@ def success_mail(client):
     private = office_mail.scenario()["days"][current["state"]["day"] - 1]["missions"][current["state"]["mission_index"]]
     # 시연 규칙의 각 범주를 충족시키는 입력. 자연어 평가의 정확성을 주장하는 테스트가 아닙니다.
     body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in private["must"])
-    return post(client, "send", recipient=private["to"], subject="업무 내용 확인", body=body)
+    post(client, "read", mail_id="task-" + private["id"])
+    return post(client, "send", recipient="manager", subject="업무 내용 확인", body=body)
 
 
 def finish_day(client):
     for _ in range(3):
         success_mail(client)
+        post(client, "report_sent")
         current = post(client, "next")
     return current
 
@@ -64,7 +67,8 @@ def test_character_intro_task_and_unread_survive_reload(client, gender, name):
     assert data["state"]["character"]["name"] == name
     assert data["state"]["intro_pending"] and not data["mail"]
     data = post(client, "finish_intro")
-    assert len(data["mail"]) == 1 and data["state"]["unread_count"] == 1
+    assert len(data["mail"]) == 1 and data["mail"][0]["folder"] == "messenger"
+    assert data["state"]["unread_count"] == 0
     assert name in data["mail"][0]["body"]
     assert state(client)["mail"] == data["mail"]
     data = post(client, "read", mail_id=data["mail"][0]["id"])
@@ -92,7 +96,7 @@ def test_wrong_recipient_and_undo_preserve_both_messages(client):
     failed = post(client, "send", recipient="hr", subject="업무 확인", body="오늘 팀장 확인을 받고 관련 부서에 전달하겠습니다.")
     assert failed["last_attempt"]["success"] is False
     assert failed["mail"][-1]["from"] == "hr"
-    assert failed["state"]["unread_count"] == 2
+    assert failed["state"]["unread_count"] == 1
     post(client, "next", status=409)
     retried = post(client, "undo")
     assert retried["mail"] == failed["mail"]
@@ -100,6 +104,9 @@ def test_wrong_recipient_and_undo_preserve_both_messages(client):
     assert passed["last_attempt"]["success"] is True
     assert len(passed["mail"]) == 5
     assert passed["mail"][1:3] == failed["mail"][1:3]
+    post(client, "next", status=409)
+    post(client, "report_sent")
+    post(client, "report_sent", status=409)
     next_state = post(client, "next")
     assert next_state["state"]["mission_index"] == 1
     assert len(next_state["mail"]) == 6
@@ -109,6 +116,7 @@ def test_mentor_optional_and_history_is_retained(client):
     start(client)
     passed = success_mail(client)
     assert not passed["last_attempt"]["assisted"]
+    post(client, "report_sent")
     post(client, "next")
     coached = post(client, "ask", question="리뷰가 무슨 뜻이에요?")
     assert coached["questions"][0]["question"] == "리뷰가 무슨 뜻이에요?"
@@ -180,6 +188,27 @@ def test_separate_browsers_do_not_share_mail(client):
     other = Client()
     assert state(other)["state"]["character"] is None
     assert not state(other)["mail"]
+
+
+def test_manager_chat_uses_current_mail_mission_and_keeps_report_separate(client, monkeypatch):
+    current = start(client)
+    captured = []
+
+    class FakeClient:
+        def complete(self, messages, tools):
+            captured.append(messages)
+            answer = {"messages": [{"npc": "manager", "text": "먼저 검토를 요청해 주세요."}],
+                      "focus": "sequence", "evidence_ids": [], "proposed_actions": []}
+            return {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)}
+
+    monkeypatch.setattr(office_mail.ModelClient, "from_env", lambda: FakeClient())
+    post(client, "chat", text="자료를 보냈습니다.")
+    post(client, "report_sent", status=409)
+    result = post(client, "chat", text="그다음에는요?")
+    assert result["messenger"] == state(client)["messenger"]
+    assert current["mission"]["id"] in captured[-1][0]["content"]
+    assert "먼저 검토를 요청해 주세요." in captured[-1][0]["content"]
+    assert state(Client())["messenger"] == []
 
 
 def test_stale_revision_and_old_mission_are_rejected(client):
