@@ -2,6 +2,7 @@
 
 import copy
 import json
+from uuid import uuid4
 import math
 import shutil
 import subprocess
@@ -11,7 +12,7 @@ import pytest
 from django.urls import reverse
 from django.conf import settings
 
-from experience.services import office_mail, office_space
+from experience.services import office_mail, office_space, office_workflow
 
 pytestmark = pytest.mark.django_db
 
@@ -43,10 +44,17 @@ def send(client, success=False, **extra):
     body = "업무 내용을 이해하지 않고 임의로 처리했습니다."
     if success:
         body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in mission["must"])
-    result = post(client, "send", recipient=current["mission"]["to"], subject="업무 확인", body=body, **extra)
+    # 보완 실패는 새 버전의 검토 결과로 기록합니다.
+    body += " " + str(len(current["workflow"]["versions"]))
+    saved = post(client, "save_work", subject="업무 확인", body=body,
+                 work_version=(current["workflow"]["current"] or {}).get("version", 0))
+    v = saved["workflow"]["current"]["version"]
+    result = post(client, "request_review", work_version=v)
     if success:
-        post(client, "report_sent")
+        post(client, "send", recipient=current["mission"]["to"], work_version=v, request_id=uuid4().hex)
+        result = post(client, "report_sent", work_version=v)
     return result
+
 
 
 def walk(client, waypoints):
@@ -96,9 +104,9 @@ def test_correction_increases_once_per_reply_and_undo_keeps_history(client):
     start(client)
     failed = send(client)
     assert failed["state"]["stress"] == 1
-    assert failed["mail"][-1]["reaction"] == "correction"
+    assert failed["workflow"]["review"]["status"] == "needs_revision"
     for _ in range(2):
-        post(client, "read", mail_id=failed["reply_id"])
+        post(client, "request_review", work_version=failed["workflow"]["current"]["version"])
     assert state(client)["state"]["stress"] == 1
     undone = post(client, "undo")
     assert undone["state"]["stress_events"] == failed["state"]["stress_events"]
@@ -109,17 +117,19 @@ def test_correction_increases_once_per_reply_and_undo_keeps_history(client):
 def test_wrong_recipient_is_not_a_language_correction(client):
     current = start(client)
     other = next(p["id"] for p in current["contacts"] if p["id"] != current["mission"]["to"])
-    result = post(client, "send", recipient=other, subject="수신인 확인", body="잘못 선택한 직원에게 보낸 메일입니다.")
+    post(client, "save_work", work_version=0, subject="수신인 확인", body="잘못 선택한 직원에게 보낸 메일입니다.")
+    result = post(client, "send", recipient=other, work_version=1, request_id=uuid4().hex)
     assert result["state"]["stress"] == 0
-    assert result["mail"][-1]["reaction"] == "wrong_recipient"
+    assert result["workflow"]["delivery"]["status"] == "wrong_recipient"
 
 
 def test_ai_reply_words_do_not_decide_stress(client,monkeypatch):
     start(client)
-    monkeypatch.setattr(office_mail,"call_ai",lambda *args: {
-        "reply":"혼났다라는 단어가 있어도 이번 업무 전달은 성공했습니다.", "understood":True})
+    from experience.services.workflow_ai import DemoWorkflowAI
+    monkeypatch.setattr(DemoWorkflowAI, "review", lambda *args: {
+        "reply":"혼났다라는 단어가 있어도 이번 업무 전달은 성공했습니다.", "status":"approved"})
     result = send(client)
-    assert result["mail"][-1]["reaction"] == "acknowledged"
+    assert result["workflow"]["review"]["status"] == "approved"
     assert result["state"]["stress"] == 0
 
 
@@ -206,7 +216,7 @@ def test_wall_crossing_and_ai_failure_do_not_change_stress(client,monkeypatch):
     def fail(*args):
         raise office_mail.GameError("AI 연결 실패",503)
     monkeypatch.setattr(office_mail,"call_ai",fail)
-    post(client,"send",status=503,recipient="manager",subject="확인",body="기록하면 안 되는 실패한 메일입니다.")
+    post(client,"ask",status=503,question="기록하면 안 되는 실패한 질문입니다.")
     assert state(client) == before
 
 

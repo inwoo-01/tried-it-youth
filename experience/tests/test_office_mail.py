@@ -1,12 +1,13 @@
 """메일 전환의 핵심 규칙과 기존 게임과의 분리를 검증합니다."""
 
 import json
+from uuid import uuid4
 
 import pytest
 from django.test import Client
 from django.urls import reverse
 
-from experience.services import office_mail
+from experience.services import office_mail, office_workflow
 from experience.services.office_game import SESSION_KEY as OLD_SESSION_KEY
 
 pytestmark = pytest.mark.django_db
@@ -20,6 +21,8 @@ def state(client):
 
 def post(client, action, status=200, **payload):
     current = state(client)
+    if action == "report_sent":
+        payload.setdefault("work_version", (current["workflow"]["current"] or {}).get("version", 0))
     response = client.post(reverse("experience:mail_action"), data=json.dumps({
         "action": action, "revision": current["state"]["revision"],
         "mission_id": current["mission"]["id"], **payload,
@@ -36,17 +39,24 @@ def start(client, gender="female"):
 
 def success_mail(client):
     current = state(client)
+    if current["workflow"]["phase"] == "completed":
+        return current
     private = office_mail.scenario()["days"][current["state"]["day"] - 1]["missions"][current["state"]["mission_index"]]
     # 시연 규칙의 각 범주를 충족시키는 입력. 자연어 평가의 정확성을 주장하는 테스트가 아닙니다.
     body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in private["must"])
     post(client, "read", mail_id="task-" + private["id"])
-    return post(client, "send", recipient="manager", subject="업무 내용 확인", body=body)
+    saved = post(client, "save_work", subject="업무 내용 확인", body=body,
+                 work_version=(current["workflow"]["current"] or {}).get("version", 0))
+    v = saved["workflow"]["current"]["version"]
+    post(client, "request_review", work_version=v)
+    return post(client, "send", recipient=current["mission"]["to"], work_version=v, request_id=uuid4().hex)
 
 
 def finish_day(client):
     for _ in range(3):
         success_mail(client)
-        post(client, "report_sent")
+        if "report_sent" in state(client)["workflow"]["allowed_actions"]:
+            post(client, "report_sent")
         current = post(client, "next")
     return current
 
@@ -98,7 +108,8 @@ def test_character_intro_task_and_unread_survive_reload(client, gender, name):
 
 def test_no_answer_rules_are_exposed(client):
     data = start(client)
-    assert data["mission"]["to"] == "manager"  # 사용자가 HTML의 수신인 안내를 선택함
+    assert data["mission"]["reviewer"] == "manager"
+    assert data["mission"]["to"] == "marketing"
     assert not {"must", "model", "mistake"}.intersection(data["mission"])
     assert "must" not in json.dumps(data)
 
@@ -112,23 +123,24 @@ def test_cannot_send_or_advance_before_intro(client):
 
 def test_wrong_recipient_and_undo_preserve_both_messages(client):
     start(client)
-    failed = post(client, "send", recipient="hr", subject="업무 확인", body="오늘 팀장 확인을 받고 관련 부서에 전달하겠습니다.")
+    success_mail(client)
+    v = state(client)["workflow"]["current"]["version"]
+    failed = post(client, "send", recipient="hr", work_version=v, request_id=uuid4().hex)
     assert failed["last_attempt"]["success"] is False
-    assert failed["mail"][-1]["from"] == "hr"
-    assert failed["state"]["unread_count"] == 1
+    assert failed["messenger"][-1]["sender"]["id"] == "hr"
+    assert failed["workflow"]["delivery"]["status"] == "wrong_recipient"
     post(client, "next", status=409)
     retried = post(client, "undo")
     assert retried["mail"] == failed["mail"]
-    passed = post(client, "send", recipient="manager", subject="지시 확인", body="오늘 기획안을 보완한 뒤 팀장 확인을 받고 유관부서에 전달하겠습니다.")
+    passed = post(client, "send", recipient="marketing", work_version=v, request_id=uuid4().hex)
     assert passed["last_attempt"]["success"] is True
-    assert len(passed["mail"]) == 5
-    assert passed["mail"][1:3] == failed["mail"][1:3]
+    assert passed["mail"][:-1] == failed["mail"]
     post(client, "next", status=409)
-    post(client, "report_sent")
+    reported = post(client, "report_sent")
     post(client, "report_sent", status=409)
     next_state = post(client, "next")
     assert next_state["state"]["mission_index"] == 1
-    assert len(next_state["mail"]) == 6
+    assert next_state["mail"][:-1] == reported["mail"]
 
 
 def test_mentor_optional_and_history_is_retained(client):
@@ -164,7 +176,7 @@ def test_all_21_missions_daily_reward_and_graduation(client):
     graduated = post(client, "graduate")
     assert graduated["state"]["complete"] and graduated["state"]["ending_seen"]
     assert graduated["state"]["day_progress"] == [3] * 7
-    assert len(graduated["mail"]) == 63  # 21개 지시 + 21개 발송 + 21개 회신
+    assert len(graduated["mail"]) == 42  # 21개 지시 + 21개 최종 발송. 검토·부서 회신은 메신저에 저장
     post(client, "ask", status=409, question="이제 어떻게 하나요?")
     post(client, "send", status=409, recipient="director", subject="확인", body="졸업 후에는 메일을 보낼 수 없습니다.")
     repeated = post(client, "graduate")
@@ -245,35 +257,36 @@ def test_ai_failure_does_not_partially_save_mail(client, monkeypatch):
     before = start(client)
 
     class BrokenAI:
-        def reply(self, context):
+        def coach(self, context):
             context["history"].append({"id": "must-not-save"})
             raise RuntimeError("provider failed")
 
     monkeypatch.setattr(office_mail, "ai_backend", lambda: BrokenAI())
     response = client.post(reverse("experience:mail_action"), data=json.dumps({
-        "action": "send", "revision": before["state"]["revision"], "mission_id": before["mission"]["id"],
-        "recipient": "manager", "subject": "확인", "body": "오늘 확인 후 공유하겠습니다.",
+        "action": "ask", "revision": before["state"]["revision"], "mission_id": before["mission"]["id"],
+        "question": "업무 조건을 확인해 주세요.",
     }), content_type="application/json")
     assert response.status_code == 503
     assert client.session[office_mail.SESSION_KEY]["mail"] == before["mail"]
     assert client.session[office_mail.SESSION_KEY]["revision"] == before["state"]["revision"]
 
 
-@pytest.mark.parametrize("reply", [{"reply": "", "understood": True}, {"reply": "확인", "understood": "false"}, {"reply": "확인", "understood": True, "learned_terms": [1]}])
+@pytest.mark.parametrize("reply", [{"reply": "", "status": "approved"}, {"reply": "확인", "status": True}, {"reply": "확인", "status": "accepted"}])
 def test_invalid_ai_output_cannot_pass_mission(client, monkeypatch, reply):
-    data = start(client)
+    start(client)
+    saved = post(client, "save_work", work_version=0, subject="결과물", body="오늘 확인 후 공유하겠습니다.")
 
     class InvalidAI:
-        def reply(self, context):
+        def review(self, context):
             return reply
 
-    monkeypatch.setattr(office_mail, "ai_backend", lambda: InvalidAI())
-    response = client.post(reverse("experience:mail_action"), data=json.dumps({
-        "action": "send", "revision": data["state"]["revision"], "mission_id": data["mission"]["id"],
-        "recipient": "manager", "subject": "확인", "body": "오늘 확인 후 공유하겠습니다.",
-    }), content_type="application/json")
-    assert response.status_code == 503
-    assert len(client.session[office_mail.SESSION_KEY]["mail"]) == 1
+    monkeypatch.setattr(office_workflow, "backend", lambda: InvalidAI())
+    # 상태 조회에 표시하는 AI 모드 정보도 명시합니다.
+    InvalidAI.mode, InvalidAI.label = "test", "검증용"
+    result = post(client, "request_review", work_version=saved["workflow"]["current"]["version"])
+    assert result["workflow"]["review"]["status"] == "error"
+    assert not result["workflow"]["approved_version"]
+    post(client, "next", status=409)
 
 
 def test_demo_day_preview_preserves_records_and_prevents_repeat_reward(client):
