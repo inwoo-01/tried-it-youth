@@ -52,13 +52,32 @@ def finish_day(client):
 
 
 def test_page_preserves_office_and_adds_mail_workspace(client):
-    response = client.get("/")
+    response = client.get(reverse("experience:office_page"))
     assert response.status_code == 200
     body = response.content.decode()
     assert 'id="office-canvas"' in body
     assert 'id="mail-workspace"' in body
     assert "office_scene.js" in body and "office_mail.js" in body
     assert 'src="/static/js/office_rpg.js' not in body  # 두 게임의 이벤트를 중복 실행하지 않음
+
+
+def test_home_entry_and_game_load_story_with_movement_assets(client):
+    home_url = reverse("experience:home")
+    game_url = reverse("experience:office_page")
+    response = client.get("/")
+    assert response.status_code == 302 and response.url == home_url
+    home = client.get(home_url)
+    assert home.status_code == 200
+    assert f'href="{game_url}"' in home.content.decode()
+    body = client.get(game_url).content.decode()
+    assert f'data-home-url="{home_url}"' in body
+    # 시작·스토리 그림과 맵 이동이 함께 동작하도록 의존 파일을 한 번씩 로드합니다.
+    for script in ("office_scene", "office_world", "office_movement", "story_scene", "office_mail"):
+        assert body.count(f'src="/static/js/{script}.js?') == 1
+    assert body.index("office_world.js") < body.index("office_movement.js") < body.index("office_mail.js")
+    assert body.index("story_scene.js") < body.index("office_mail.js")
+    for css in ("office_mail", "office_space", "office_frame"):
+        assert f"/static/css/{css}.css?" in body
 
 
 @pytest.mark.parametrize("gender,name", [("female", "영자"), ("male", "영철")])
@@ -279,10 +298,18 @@ def test_invalid_json_values_return_400_or_409(client, payload):
 
 def test_csrf_is_required_and_body_is_validated():
     client = Client(enforce_csrf_checks=True)
-    client.get("/")
+    client.get(reverse("experience:office_page"))
     path = reverse("experience:mail_action")
     assert client.post(path, data="{}", content_type="application/json").status_code == 403
     token = client.cookies["csrftoken"].value
     assert client.post(path, data="{", content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code == 400
     assert client.post(path, data="x" * 16001, content_type="application/json", HTTP_X_CSRFTOKEN=token).status_code == 413
     assert client.post(path, data="text", content_type="text/plain", HTTP_X_CSRFTOKEN=token).status_code == 415
+
+
+def test_root_redirects_to_home_and_home_links_to_game(client):
+    response = client.get("/")
+    assert response.status_code == 302 and response["Location"] == reverse("experience:home")
+    home = client.get(reverse("experience:home"))
+    assert home.status_code == 200
+    assert f'href="{reverse("experience:office_page")}"' in home.content.decode()

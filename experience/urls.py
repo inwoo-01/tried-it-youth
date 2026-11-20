@@ -5,13 +5,18 @@
 """
 
 from django.urls import path
-from experience.views import office_mail, office_rpg
+from django.views.generic import RedirectView
+from experience.views import home, office_mail, office_rpg
 
 app_name = "experience"
 
 urlpatterns = [
-    # 게임 페이지: http://127.0.0.1:8000/
-    path("", office_rpg.office_page, name="office_page"),
+    # 첫 접속(http://127.0.0.1:8000/)은 시작 화면으로 보냅니다.
+    path("", RedirectView.as_view(pattern_name="experience:home", permanent=False), name="root"),
+    # 시작 화면: http://127.0.0.1:8000/home/  ('게임 시작' → 게임 페이지)
+    path("home/", home.home, name="home"),
+    # 게임 페이지: http://127.0.0.1:8000/office/
+    path("office/", office_rpg.office_page, name="office_page"),
     # 게임 API: 화면 JS가 서버로 현재 상태 조회·행동 기록을 요청할 때 이용
     path("office/api/state/", office_rpg.office_state, name="office_state"),
     path("office/api/action/", office_rpg.office_action, name="office_action"),

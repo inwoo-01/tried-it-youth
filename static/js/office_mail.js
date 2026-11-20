@@ -97,6 +97,8 @@
     if (frameNotes) frameNotes.open = false;
     if (overlay.classList.contains("is-hidden")) previousFocus = document.activeElement;
     lockedModal = locked;
+    stopTyping();
+    overlay.querySelector(".office-modal").classList.remove("is-story");
     $("office-modal-title").textContent = title;
     $("office-modal-close").classList.toggle("is-hidden", locked);
     modalBody.innerHTML = body;
@@ -107,6 +109,7 @@
 
   function closeModal(force = false) {
     if (lockedModal && !force) return;
+    stopTyping();
     overlay.classList.add("is-hidden");
     lockedModal = false;
     confirmation = null;
@@ -162,21 +165,129 @@
     movement.sync(data.office_map, s.position);
   }
 
+  // ── 캐릭터 선택: 사옥 앞 배경 + 전신 도트 캐릭터 카드. 고른 뒤 '첫 출근하기'로 확정합니다. ──
+  const CHARACTER_PROFILES = {
+    female: { name: "영자", line: "잘 부탁드립니다! 모르면 꼭 물어볼게요!", rows: [["성격", "긴장되지만 적극적"], ["각오", "낯선 말은 바로 확인하기"], ["준비물", "사원증 · 다이어리"]] },
+    male: { name: "영철", line: "새로운 도전, 제대로 해보겠습니다!", rows: [["성격", "차분하고 꼼꼼함"], ["각오", "한 번 배운 말은 내 것으로"], ["준비물", "사원증 · 서류가방"]] },
+  };
+  let pickedCharacter = null;
+
   function chooseCharacter() {
-    openModal("EP. 0 · 나는 오늘부터 신입사원!", `
-      <p>함께 출근할 주인공을 선택해 주세요. 두 캐릭터의 학습 조건은 동일합니다.</p>
-      <div class="office-player-choices">
-        <button type="button" class="office-character" data-choose="female"><span>👩🏻‍💼</span><b>영자</b><small>긴장되지만 적극적인 신입사원</small></button>
-        <button type="button" class="office-character" data-choose="male"><span>👨🏻‍💼</span><b>영철</b><small>새로운 도전을 시작한 신입사원</small></button>
-      </div><p>선택한 주인공은 현재 브라우저의 Django 세션에 저장됩니다.</p>`, true);
+    pickedCharacter = null;
+    const cards = Object.entries(CHARACTER_PROFILES).map(([gender, p]) => `
+      <button type="button" class="select-card" role="radio" aria-checked="false" data-pick="${gender}"
+              aria-label="${p.name}: ${p.rows.map((r) => r.join(" ")).join(", ")}">
+        <span class="select-bubble" aria-hidden="true">${html(p.line)}</span>
+        <span class="select-figure"><canvas data-character="${gender}"></canvas></span>
+        <b class="select-name">${html(p.name)}</b>
+        <span class="select-stats" aria-hidden="true">${p.rows.map(([k, v]) => `<span><i>${html(k)}</i>${html(v)}</span>`).join("")}</span>
+      </button>`).join("");
+    openModal("EP. 0 · 함께 첫 출근할 신입사원을 선택하세요", `
+      <div class="select">
+        <canvas class="select-bg" data-art="building" aria-hidden="true"></canvas>
+        <div class="select-head">
+          <span class="select-ep">EP. 0</span>
+          <h3>함께 첫 출근할 신입사원을 선택하세요</h3>
+          <p>두 캐릭터의 학습 조건은 동일합니다.</p>
+        </div>
+        <div class="select-cards" role="radiogroup" aria-label="주인공 선택">${cards}</div>
+        <div class="select-foot">
+          <span class="select-hint">← → 로 고르고 Enter로 결정</span>
+          <button type="button" class="select-confirm" disabled>캐릭터를 선택하세요</button>
+        </div>
+      </div>`, true);
+    overlay.querySelector(".office-modal").classList.add("is-story");
+    modalBody.querySelectorAll("canvas[data-character]").forEach((canvas) => {
+      if (window.drawStoryCharacter) drawStoryCharacter(canvas, canvas.dataset.character);
+    });
+    const bg = modalBody.querySelector(".select-bg");
+    if (window.drawStoryBuilding) drawStoryBuilding(bg);
+    modalBody.querySelector(".select-card")?.focus();
+  }
+
+  function pickCharacter(gender) {
+    pickedCharacter = gender;
+    modalBody.querySelectorAll(".select-card").forEach((card) => {
+      const on = card.dataset.pick === gender;
+      card.classList.toggle("is-picked", on);
+      card.setAttribute("aria-checked", String(on));
+    });
+    modalBody.querySelector(".select").classList.add("has-pick");
+    const confirm = modalBody.querySelector(".select-confirm");
+    confirm.disabled = false;
+    confirm.dataset.choose = gender;
+    confirm.textContent = `${CHARACTER_PROFILES[gender].name}로 첫 출근하기 ▶`;
+  }
+
+  // ── 출근 스토리: 위쪽은 장면 그림/UI, 아래쪽은 대화창(초상화·이름표·대사) ──
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let typing = null; // { timer, finish }
+
+  function storyArt(slide) {
+    if (slide.art === "messenger") {
+      let text = html(slide.text);
+      (slide.highlight || []).forEach((word) => { text = text.split(html(word)).join(`<mark>${html(word)}</mark>`); });
+      return `<canvas class="story-art" data-art="office"></canvas>
+        <div class="story-messenger">
+          <div class="story-messenger-bar"><b>문해톡</b><span>사내 메신저</span></div>
+          <div class="story-messenger-row">
+            <canvas class="story-avatar" data-portrait="manager"></canvas>
+            <div><b>김 팀장</b><p>${text}</p><small>오전 9:02 · 읽음</small></div>
+          </div>
+        </div>`;
+    }
+    const bubbles = (slide.bubbles || []).map((word) => `<span>${html(word)}</span>`).join("");
+    return `<canvas class="story-art" data-art="${slide.art === "building" ? "building" : "office"}"></canvas>
+      ${bubbles ? `<div class="story-bubbles" aria-hidden="true">${bubbles}</div>` : ""}`;
+  }
+
+  function typeText(target, text) {
+    stopTyping();
+    if (reduceMotion) { target.textContent = text; return; }
+    let shown = 0;
+    const finish = () => { stopTyping(); target.textContent = text; };
+    const timer = setInterval(() => {
+      shown += 1;
+      target.textContent = text.slice(0, shown);
+      if (shown >= text.length) stopTyping();
+    }, 35);
+    typing = { timer, finish };
+  }
+
+  function stopTyping() {
+    if (typing) clearInterval(typing.timer);
+    typing = null;
   }
 
   function showScene() {
     const slide = data.scenes[sceneIndex];
-    openModal(`해봤음청년 · DAY ${data.state.day} 스토리`, `
-      <div class="office-scene"><div class="office-scene-emoji">${html(slide.emoji)}</div><h3>${html(slide.title)}</h3><p>${html(slide.text)}</p></div>
-      <p>${sceneIndex + 1} / ${data.scenes.length}</p>
-      <div class="office-action-row"><button type="button" class="office-btn" data-task="next-scene">${sceneIndex + 1 === data.scenes.length ? "사무실로 출근하기" : "다음 장면 보기"}</button></div>`, true);
+    const last = sceneIndex + 1 === data.scenes.length;
+    const speaker = slide.speaker ?? "";
+    openModal(`해봤음청년 · DAY ${data.state.day} 스토리 · ${slide.title}`, `
+      <div class="story">
+        <div class="story-stage">
+          ${storyArt(slide)}
+          <span class="story-caption">${html(slide.title)}</span>
+          <span class="story-count">${sceneIndex + 1} / ${data.scenes.length}</span>
+        </div>
+        <div class="story-dialog${slide.portrait ? "" : " is-narration"}">
+          ${slide.portrait ? `<div class="story-portrait"><canvas data-portrait="${html(slide.portrait)}"></canvas></div>` : ""}
+          ${speaker ? `<b class="story-name">${html(speaker)}</b>` : ""}
+          <p class="story-text"><span class="visually-hidden">${html(slide.text)}</span><span class="story-typed" aria-hidden="true"></span></p>
+          <button type="button" class="story-next" data-task="next-scene">${last ? "사무실로 출근하기" : "다음"} ▶</button>
+        </div>
+      </div>`, true);
+    overlay.querySelector(".office-modal").classList.add("is-story");
+
+    const gender = data.state.character?.gender;
+    modalBody.querySelectorAll("canvas[data-portrait]").forEach((canvas) => {
+      if (window.drawStoryPortrait) drawStoryPortrait(canvas, canvas.dataset.portrait, gender);
+    });
+    modalBody.querySelectorAll("canvas[data-art]").forEach((canvas) => {
+      if (canvas.dataset.art === "building" && window.drawStoryBuilding) drawStoryBuilding(canvas);
+      else { canvas.width = 1000; canvas.height = 600; drawOfficeScene(canvas, data.state); }
+    });
+    typeText(modalBody.querySelector(".story-typed"), slide.text);
   }
 
   function ensureDraft(recipient) {
@@ -413,14 +524,16 @@
     if (place === "help") return showHelp();
     if (place === "nextday") return nextDay();
     if (place === "reset") {
-      return confirmInFrame("처음부터 시작할까요?", "문해메일의 캐릭터·진행·메일·포인트를 모두 초기화할까요? 이전 버전 게임 기록은 유지됩니다.", async () => {
-        await action("reset");
-        movement.reset(data.state.position);
-        draft = { mission: null, recipient: "", subject: "", body: "" };
-        questionDraft = "";
-        closeMail();
-        chooseCharacter();
-      });
+      if (!window.confirm("문해메일의 캐릭터·진행·메일·포인트를 모두 초기화할까요? 이전 버전 게임 기록은 유지됩니다.")) return;
+      await action("reset");
+      movement.reset(data.state.position);
+      draft = { mission: null, recipient: "", subject: "", body: "" };
+      questionDraft = "";
+      closeMail();
+      // 초기화 후에는 시작 화면으로 돌아갑니다. 다시 '게임 시작'을 누르면 캐릭터 선택부터 시작합니다.
+      if (root.dataset.homeUrl) { window.location.href = root.dataset.homeUrl; return; }
+      chooseCharacter();
+      return;
     }
     if (data.state.complete) return openModal(`${person(place).emoji} ${person(place).name}`, '<p>7일 동안 수고했어요! 앞으로도 낯선 표현을 만나면 확인해 보세요.</p>');
     if (data.state.day_finished) return showDayEnd();
@@ -453,6 +566,8 @@
     if (name === "close") return closeModal();
     if (name === "confirm-frame") { if (confirmation) await confirmation(); return; }
     if (name === "next-scene") {
+      // 대사가 아직 나오는 중이면 첫 클릭은 대사를 끝까지 보여주기만 합니다.
+      if (typing) return typing.finish();
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
       else { await action("finish_intro"); closeModal(true); await openMail("messenger"); }
     } else if (name === "next-day") await nextDay();
@@ -484,6 +599,11 @@
     const button = event.target.closest("button");
     if (!button || button.disabled || button.type === "submit") return;
     if (button.id === "office-modal-close") return closeModal();
+    if (button.dataset.pick) {
+      // 이미 고른 캐릭터를 한 번 더 누르면(또는 Enter) 바로 결정합니다.
+      if (pickedCharacter === button.dataset.pick) return modalBody.querySelector(".select-confirm")?.click();
+      return pickCharacter(button.dataset.pick);
+    }
     run(async () => {
       if (button.dataset.rest) {
         const result = await action("rest", { place: button.dataset.rest });
@@ -548,6 +668,17 @@
 
   overlay.addEventListener("click", (event) => { if (event.target === overlay) closeModal(); });
   document.addEventListener("keydown", (event) => {
+    // 캐릭터 선택 화면: ←/→ 로 다른 캐릭터 고르기
+    const pickCards = [...modalBody.querySelectorAll(".select-card")];
+    if (pickCards.length && !overlay.classList.contains("is-hidden") && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+      event.preventDefault();
+      const now = pickCards.findIndex((card) => card.dataset.pick === pickedCharacter);
+      const next = now < 0 ? (event.key === "ArrowLeft" ? 0 : pickCards.length - 1)
+        : (now + (event.key === "ArrowLeft" ? -1 : 1) + pickCards.length) % pickCards.length;
+      pickCharacter(pickCards[next].dataset.pick);
+      pickCards[next].focus();
+      return;
+    }
     if (event.key === "Escape") {
       if (!overlay.classList.contains("is-hidden")) closeModal();
       else if (!workspace.classList.contains("is-hidden")) closeMail();

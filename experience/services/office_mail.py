@@ -132,16 +132,32 @@ def manager_reply(state, question):
 
 
 def scenes(state):
+    """출근 스토리 장면 목록. 화면은 위쪽에 그림(art), 아래쪽에 대화창(speaker·text)으로 보여줍니다.
+
+    - speaker: 대화창 이름표. 빈 문자열이면 내레이션입니다.
+    - portrait: 대화창 초상화 ("me" 주인공, "manager" 김 팀장, "ai" AI 선배, None 없음)
+    - art: 위쪽 그림 ("building" 회사 외관, "messenger" 메신저 창, "office" 사무실)
+    - bubbles: 그림 위에 띄울 말풍선, highlight: 메신저에서 강조할 회사어
+    """
     name = state["character"]["name"] if state["character"] else "신입사원"
+    inner = f"{name} (속마음)"
     if state["day"] == 1:
+        terms = ["EOD", "디벨롭", "컨펌", "노티"]
         return [
-            {"emoji": "🏢", "title": "드디어 문해전자 첫 출근!", "text": f"{name} (속마음)\n드디어 첫 출근이다. 면접도 통과했겠다, 열심히 하면 잘할 수 있겠지? 아, 떨린다!"},
-            {"emoji": "📨", "title": "김 팀장님의 첫 메시지", "text": "금일 EOD까지 기획안 디벨롭해서 컨펌받고 유관부서에 노티해주세요."},
-            {"emoji": "😵‍💫", "title": "한국어인데 왜 모르겠지?", "text": f"{name} (속마음)\n……? EOD? 디벨롭? 컨펌? 노티? 이게 다 무슨 소리야?"},
-            {"emoji": "🤖", "title": "김 팀장의 깜짝 소개", "text": "김 팀장: 처음 듣는 표현이 많죠? 모르면 AI 선배에게 질문하세요.\n\nAI 선배: 정답을 대신 쓰기보다는 스스로 이해할 수 있도록 도와드릴게요."},
+            {"emoji": "🏢", "title": "드디어 문해전자 첫 출근!", "art": "building", "speaker": inner, "portrait": "me",
+             "text": "드디어 첫 출근이다. 면접도 통과했겠다, 열심히 하면 잘할 수 있겠지? 아, 떨린다!"},
+            {"emoji": "📨", "title": "김 팀장님의 첫 메시지", "art": "messenger", "speaker": "김 팀장", "portrait": "manager",
+             "highlight": terms, "text": "금일 EOD까지 기획안 디벨롭해서 컨펌받고 유관부서에 노티해주세요."},
+            {"emoji": "😵‍💫", "title": "한국어인데 왜 모르겠지?", "art": "office", "speaker": inner, "portrait": "me",
+             "bubbles": [f"{term}?" for term in terms], "text": "……? EOD? 디벨롭? 컨펌? 노티? 이게 다 무슨 소리야?"},
+            {"emoji": "🧑‍💼", "title": "김 팀장의 깜짝 소개", "art": "office", "speaker": "김 팀장", "portrait": "manager",
+             "text": "처음 듣는 표현이 많죠? 모르면 AI 선배에게 질문하세요."},
+            {"emoji": "🤖", "title": "AI 선배 등장", "art": "office", "speaker": "AI 선배", "portrait": "ai",
+             "text": "정답을 대신 쓰기보다는 스스로 이해할 수 있도록 도와드릴게요."},
         ]
     day = scenario()["days"][state["day"] - 1]
-    return [{"emoji": day["emoji"], "title": f"DAY {state['day']} · {day['title']}", "text": day["intro"]}]
+    return [{"emoji": day["emoji"], "title": f"DAY {state['day']} · {day['title']}", "art": "office",
+             "speaker": "", "portrait": None, "text": day["intro"]}]
 
 
 def ai_backend():

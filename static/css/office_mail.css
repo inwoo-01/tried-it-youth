@@ -111,3 +111,202 @@
   .office-rpg .office-player-choices { gap: 8px; }
   .office-rpg .office-character { padding: 15px 8px; }
 }
+
+/* ── 시작 모달(캐릭터 선택 + 출근 스토리): 모두 같은 고정 크기. 다른 모달은 기본 크기 유지 ── */
+.office-rpg .office-modal.is-story {
+  display: flex; flex-direction: column;
+  width: min(1120px, 100%); height: min(780px, 94vh); max-height: none;
+  padding: 0; overflow: hidden; border: 0; border-radius: 0;
+  background: #121d28; color: #20303a;
+  box-shadow: 0 -4px #47616e, 0 4px #47616e, -4px 0 #47616e, 4px 0 #47616e, 8px 12px #060d14;
+}
+.office-rpg .office-modal.is-story .office-modal-head { display: none; }
+.office-rpg .office-modal.is-story .office-modal-body {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; overflow: auto; line-height: 1.6;
+}
+.office-rpg .story { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif; }
+.office-rpg .story-stage { position: relative; flex: 1; min-height: 160px; width: 100%; overflow: hidden; background: #9dd7e8; }
+.office-rpg .story-dialog { flex: none; }
+.office-rpg .story-art { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.office-rpg .story-stage:has(.story-messenger) .story-art { filter: brightness(.55) saturate(.8); }
+.office-rpg .story-caption,
+.office-rpg .story-count {
+  position: absolute; top: 12px; padding: 5px 10px; font-size: 13px;
+  box-shadow: 0 -2px #0a1219, 0 2px #0a1219, -2px 0 #0a1219, 2px 0 #0a1219;
+}
+.office-rpg .story-caption { left: 14px; color: #f5bc65; background: #121d28e6; }
+.office-rpg .story-count { right: 14px; color: #121d28; background: #80dbd5; font-family: "GalmuriMono9", monospace; font-size: 11px; }
+
+/* 장면 위 말풍선(물음표가 떠오르는 장면) */
+.office-rpg .story-bubbles span {
+  position: absolute; padding: 8px 14px; font-size: 22px; font-weight: 700; color: #20303a; background: #fff;
+  box-shadow: 0 -3px #20303a, 0 3px #20303a, -3px 0 #20303a, 3px 0 #20303a, 4px 6px #0a121966;
+  animation: story-bob 1.2s steps(2) infinite;
+}
+.office-rpg .story-bubbles span:nth-child(1) { left: 12%; top: 26%; }
+.office-rpg .story-bubbles span:nth-child(2) { left: 58%; top: 18%; animation-delay: .3s; }
+.office-rpg .story-bubbles span:nth-child(3) { left: 28%; top: 56%; animation-delay: .6s; }
+.office-rpg .story-bubbles span:nth-child(4) { left: 70%; top: 50%; animation-delay: .9s; }
+
+/* 장면 위 메신저 창(팀장 메시지) */
+.office-rpg .story-messenger {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 80%);
+  background: #faf3e6; box-shadow: 0 -4px #20303a, 0 4px #20303a, -4px 0 #20303a, 4px 0 #20303a, 8px 10px #0a121999;
+}
+.office-rpg .story-messenger-bar { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; background: #2f4a5c; color: #d9edf0; font-size: 12px; }
+.office-rpg .story-messenger-bar b { color: #80dbd5; font-size: 14px; }
+.office-rpg .story-messenger-row { display: flex; gap: 12px; padding: 14px; text-align: left; }
+.office-rpg .story-avatar { flex: none; width: 48px; height: 48px; background: #d0ebec; image-rendering: pixelated; }
+.office-rpg .story-messenger-row b { font-size: 13px; }
+.office-rpg .story-messenger-row p { margin: 4px 0; padding: 10px 12px; background: #fff; font-size: 17px; line-height: 1.7; box-shadow: 0 -2px #c4b8a3, 0 2px #c4b8a3, -2px 0 #c4b8a3, 2px 0 #c4b8a3; }
+.office-rpg .story-messenger-row mark { padding: 0 2px; color: #20303a; background: #f5bc65; }
+.office-rpg .story-messenger-row small { color: #61727e; font-size: 11px; }
+
+/* 대화창: 왼쪽 대사, 오른쪽 초상화·이름표 */
+.office-rpg .story-dialog {
+  position: relative; min-height: 170px; margin: 12px; padding: 22px 250px 52px 24px;
+  background: #faf3e6; box-shadow: 0 -4px #2e414b, 0 4px #2e414b, -4px 0 #2e414b, 4px 0 #2e414b;
+}
+.office-rpg .story-dialog.is-narration { padding-right: 24px; }
+.office-rpg .story-text { margin: 0; min-height: 3.6em; font-size: 18px; line-height: 1.8; white-space: pre-wrap; }
+.office-rpg .story-portrait {
+  position: absolute; z-index: 2; right: 20px; bottom: 48px; width: 204px; height: 204px; pointer-events: none;
+}
+.office-rpg .story-portrait canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(4px 4px 0 #0a121955); }
+.office-rpg .story-name {
+  position: absolute; right: 20px; bottom: 14px; width: 204px; padding: 6px 4px; text-align: center;
+  font-size: 16px; color: #fff; background: #3c8fb0;
+  box-shadow: 0 -3px #1d3040, 0 3px #1d3040, -3px 0 #1d3040, 3px 0 #1d3040;
+}
+.office-rpg .story-dialog.is-narration .story-name { position: static; display: inline-block; width: auto; margin-bottom: 8px; }
+.office-rpg .story-next {
+  position: absolute; right: 244px; bottom: 14px; padding: 5px 12px; border: 0;
+  font-family: "Galmuri9", sans-serif; font-size: 13px; color: #20303a; background: #f5bc65;
+  box-shadow: 0 -2px #af7c3d, 0 2px #af7c3d, -2px 0 #af7c3d, 2px 0 #af7c3d;
+  animation: story-nudge 1s steps(2) infinite;
+}
+.office-rpg .story-dialog.is-narration .story-next { right: 20px; }
+.office-rpg .story-next:focus-visible { outline: 3px solid #3c8fb0; outline-offset: 4px; }
+
+@keyframes story-bob { 50% { transform: translateY(-4px); } }
+@keyframes story-nudge { 50% { transform: translateX(3px); } }
+
+@media (max-width: 650px) {
+  .office-rpg .story-caption { left: 8px; top: 8px; font-size: 11px; }
+  .office-rpg .story-count { right: 8px; top: 8px; }
+  .office-rpg .story-bubbles span { font-size: 13px; padding: 4px 8px; }
+  .office-rpg .story-messenger { top: calc(50% + 16px); }
+  .office-rpg .story-messenger-bar { padding: 4px 10px; }
+  .office-rpg .story-messenger-row { gap: 8px; padding: 8px 10px; }
+  .office-rpg .story-avatar { width: 36px; height: 36px; }
+  .office-rpg .story-messenger-row p { font-size: 12px; line-height: 1.6; padding: 6px 8px; }
+  .office-rpg .story-messenger-row small { display: none; }
+  .office-rpg .story-dialog { margin: 8px; padding: 14px 108px 44px 14px; min-height: 140px; }
+  .office-rpg .story-text { font-size: 14px; }
+  .office-rpg .story-portrait { right: 10px; width: 92px; height: 92px; }
+  .office-rpg .story-name { right: 10px; width: 92px; font-size: 12px; }
+  .office-rpg .story-next { right: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .story-bubbles span, .office-rpg .story-next { animation: none; }
+}
+
+/* ── 캐릭터 선택 화면(시작 모달): 사옥 앞 배경 + 전신 도트 캐릭터 카드 ── */
+.office-rpg .select {
+  position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: auto 1fr auto;
+  overflow: hidden; color: #f4f8f8; background: #121d28;
+  font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+}
+.office-rpg .select-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  image-rendering: pixelated; filter: blur(3px) brightness(.4) saturate(.8); transform: scale(1.04);
+}
+.office-rpg .select > :not(.select-bg) { position: relative; z-index: 1; }
+.office-rpg .select-head { padding: 26px 16px 4px; text-align: center; }
+.office-rpg .select-ep { display: inline-block; padding: 3px 8px; font-family: "GalmuriMono9", monospace; font-size: 12px; color: #121d28; background: #80dbd5; }
+.office-rpg .select-head h3 {
+  margin: 12px 0 6px; font-size: 28px; font-weight: 700; color: #f5bc65;
+  text-shadow: 0 3px #af7c3d, 3px 6px #0a1219;
+}
+.office-rpg .select-head p { margin: 0; font-size: 13px; color: #c3d6db; }
+
+.office-rpg .select-cards {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); justify-content: center; align-items: end;
+  gap: 56px; min-height: 0; padding: 48px 16px 0;
+}
+.office-rpg .select-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 14px 16px 16px; border: 0; color: #f4f8f8; background: #1d3040d9; font-family: inherit;
+  box-shadow: 0 -4px #47616e, 0 4px #47616e, -4px 0 #47616e, 4px 0 #47616e;
+  filter: brightness(.82) saturate(.85); transition: transform 90ms steps(2), filter 90ms steps(2);
+}
+.office-rpg .select-card:hover,
+.office-rpg .select-card:focus-visible { filter: none; transform: translateY(-4px); outline: none;
+  box-shadow: 0 -4px #80dbd5, 0 4px #80dbd5, -4px 0 #80dbd5, 4px 0 #80dbd5; }
+.office-rpg .select-card.is-picked { filter: none; transform: translateY(-8px); background: #24405ae6;
+  box-shadow: 0 -4px #f5bc65, 0 4px #f5bc65, -4px 0 #f5bc65, 4px 0 #f5bc65, 0 0 0 8px #f5bc6533; }
+.office-rpg .select.has-pick .select-card:not(.is-picked) { filter: brightness(.55) grayscale(.45); }
+.office-rpg .select.has-pick .select-card:not(.is-picked):hover,
+.office-rpg .select.has-pick .select-card:not(.is-picked):focus-visible { filter: brightness(.85); }
+
+.office-rpg .select-figure { position: relative; display: grid; place-items: end center; height: clamp(150px, 33vh, 288px); }
+.office-rpg .select-figure::after {
+  content: ""; position: absolute; bottom: -4px; left: 50%; width: 72%; height: 10px; transform: translateX(-50%);
+  background: #0a121999;
+}
+.office-rpg .select-card.is-picked .select-figure::after { background: #f5bc6566; box-shadow: 0 -2px #f5bc6533; }
+.office-rpg .select-figure canvas { position: relative; z-index: 1; height: 100%; width: auto; image-rendering: pixelated; }
+.office-rpg .select-card:hover canvas,
+.office-rpg .select-card:focus-visible canvas,
+.office-rpg .select-card.is-picked canvas { animation: select-bob .7s steps(2) infinite; }
+
+.office-rpg .select-name {
+  padding: 4px 24px; font-size: 24px; color: #fff; background: #3c8fb0;
+  box-shadow: 0 -3px #1d3040, 0 3px #1d3040, -3px 0 #1d3040, 3px 0 #1d3040;
+}
+.office-rpg .select-card.is-picked .select-name { color: #20303a; background: #f5bc65;
+  box-shadow: 0 -3px #af7c3d, 0 3px #af7c3d, -3px 0 #af7c3d, 3px 0 #af7c3d; }
+.office-rpg .select-stats { display: grid; gap: 4px; width: 100%; font-size: 13px; text-align: left; }
+.office-rpg .select-stats span { display: flex; gap: 8px; padding: 4px 8px; background: #121d28b3; }
+.office-rpg .select-stats i { min-width: 46px; font-style: normal; font-family: "Galmuri9", sans-serif; color: #80dbd5; }
+
+.office-rpg .select-bubble {
+  position: absolute; z-index: 3; top: 0; left: 50%; transform: translate(-50%, calc(-100% - 12px));
+  padding: 6px 10px; white-space: nowrap; font-size: 13px; color: #20303a; background: #fff; pointer-events: none;
+  box-shadow: 0 -3px #20303a, 0 3px #20303a, -3px 0 #20303a, 3px 0 #20303a; opacity: 0;
+}
+.office-rpg .select-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; background: #20303a; }
+.office-rpg .select-card:hover .select-bubble,
+.office-rpg .select-card:focus-visible .select-bubble,
+.office-rpg .select-card.is-picked .select-bubble { opacity: 1; }
+
+.office-rpg .select-foot { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 22px 16px 26px; }
+.office-rpg .select-hint { font-family: "Galmuri9", sans-serif; font-size: 12px; color: #8fa9b3; }
+.office-rpg .select-confirm {
+  padding: 12px 28px; border: 0; font-family: inherit; font-size: 18px; color: #20303a; background: #f5bc65;
+  box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #af7c3d, 0 8px #0a1219;
+}
+.office-rpg .select-confirm:hover:not(:disabled) { background: #ffd28a; }
+.office-rpg .select-confirm:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #0a1219; }
+.office-rpg .select-confirm:focus-visible { outline: 4px solid #80dbd5; outline-offset: 6px; }
+.office-rpg .select-confirm:disabled { color: #c3d6db; background: #47616e; cursor: not-allowed;
+  box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #2f4555, 0 8px #0a1219; }
+
+@keyframes select-bob { 50% { transform: translateY(-4px); } }
+
+@media (max-width: 650px) {
+  .office-rpg .select-head { padding-top: 18px; }
+  .office-rpg .select-head h3 { font-size: 18px; }
+  .office-rpg .select-cards { grid-template-columns: 1fr 1fr; gap: 14px; padding: 40px 10px 0; }
+  .office-rpg .select-card { padding: 10px 8px 12px; gap: 8px; }
+  .office-rpg .select-figure { height: clamp(110px, 24vh, 180px); }
+  .office-rpg .select-name { font-size: 18px; padding: 3px 14px; }
+  .office-rpg .select-stats { font-size: 11px; }
+  .office-rpg .select-stats span { flex-direction: column; gap: 0; }
+  .office-rpg .select-bubble { left: 0; width: 100%; transform: translateY(calc(-100% - 12px)); font-size: 11px; white-space: normal; text-align: center; }
+  .office-rpg .select-hint { display: none; }
+  .office-rpg .select-confirm { font-size: 15px; padding: 10px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .select-card canvas { animation: none !important; }
+}

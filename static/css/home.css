@@ -1,0 +1,164 @@
+/*
+  시작 화면 전용(픽셀 디자인). 색 변수는 office_rpg.css의 .office-rpg 규칙을 그대로 쓴다.
+  픽셀 테두리: 네 방향 box-shadow로 그려 모서리가 한 칸씩 깎인 도트 상자를 만든다.
+*/
+.office-home {
+  --px: 4px;
+  --home-edge: #0a1219;
+  position: relative;
+  overflow: hidden;
+  min-height: calc(100vh - 3rem);
+  display: grid;
+  place-items: center;
+  /* 아래 여백은 출근길(인도·캐릭터)이 패널에 가리지 않도록 비워 두는 공간 */
+  padding: 32px 16px 190px;
+  border-radius: 0;
+  text-align: center;
+  font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+  background: #9dd7e8;
+  box-shadow:
+    0 calc(var(--px) * -1) var(--home-edge), 0 var(--px) var(--home-edge),
+    calc(var(--px) * -1) 0 var(--home-edge), var(--px) 0 var(--home-edge);
+}
+
+/* 배경 도트 장면. 크기·위치는 home_scene.js가 정수 배율로 맞춘다. */
+.office-home-scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  z-index: 0;
+}
+
+.office-home-panel {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  padding: 28px 24px 24px;
+  background: #1d3040ee;
+  box-shadow:
+    0 calc(var(--px) * -1) #47616e, 0 var(--px) #47616e,
+    calc(var(--px) * -1) 0 #47616e, var(--px) 0 #47616e,
+    0 calc(var(--px) * -2) var(--home-edge), 0 calc(var(--px) * 3) var(--home-edge),
+    calc(var(--px) * -2) 0 var(--home-edge), calc(var(--px) * 2) 0 var(--home-edge),
+    calc(var(--px) * 2) calc(var(--px) * 3) var(--home-edge);
+}
+
+.office-home-eyebrow {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 4px 8px;
+  font-family: "GalmuriMono9", "Galmuri9", monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #121d28;
+  background: var(--office-mint);
+}
+
+.office-home-title {
+  margin: 0 0 14px;
+  font-family: "Galmuri11", sans-serif;
+  font-weight: 700;
+  font-size: clamp(40px, 9vw, 64px);
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--office-yellow);
+  text-shadow: 0 4px #af7c3d, 4px 8px var(--home-edge);
+}
+
+.office-home-lead {
+  margin: 0 0 28px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #c3d6db;
+}
+
+/* 게임 시작 버튼: 픽셀 상자 + 눌리면 한 칸 내려가는 그림자 */
+.office-home-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 32px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #23313b;
+  text-decoration: none;
+  background: var(--office-yellow);
+  box-shadow:
+    0 calc(var(--px) * -1) var(--home-edge), calc(var(--px) * -1) 0 var(--home-edge),
+    var(--px) 0 var(--home-edge), 0 var(--px) #af7c3d,
+    0 calc(var(--px) * 2) var(--home-edge);
+  transition: transform 60ms steps(1);
+}
+.office-home-start:hover { color: #23313b; background: #ffd28a; }
+.office-home-start:active {
+  transform: translateY(var(--px));
+  box-shadow:
+    0 calc(var(--px) * -1) var(--home-edge), calc(var(--px) * -1) 0 var(--home-edge),
+    var(--px) 0 var(--home-edge), 0 var(--px) var(--home-edge);
+}
+.office-home-start:focus-visible { outline: var(--px) solid var(--office-mint); outline-offset: 8px; }
+.office-home-cursor { font-size: 14px; animation: home-nudge 1s steps(2) infinite; }
+
+.office-home-press {
+  margin: 16px 0 0;
+  font-family: "GalmuriMono7", "Galmuri7", monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #8fa9b3;
+  animation: home-blink 1.2s steps(1) infinite;
+}
+
+.office-home-points {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.office-home-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  font-size: 12px;
+  color: #d9edf0;
+  background: #284254;
+  box-shadow: 0 -2px #506b78, 0 2px #506b78, -2px 0 #506b78, 2px 0 #506b78;
+}
+.office-home-points .tag {
+  padding: 2px 5px;
+  font-family: "GalmuriMono7", "Galmuri7", monospace;
+  font-size: 10px;
+  font-weight: 400;
+  color: #121d28;
+}
+.office-home-points .tag.mail { background: var(--office-yellow); }
+.office-home-points .tag.ask  { background: var(--office-mint); }
+.office-home-points .tag.undo { background: #e8bde5; }
+
+.office-home-note {
+  margin: 24px 0 0;
+  font-family: "Galmuri9", sans-serif;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #8fa9b3;
+}
+
+@keyframes home-blink { 50% { opacity: 0; } }
+@keyframes home-nudge { 50% { transform: translateX(3px); } }
+
+@media (max-width: 480px) {
+  .office-home { padding: 20px 16px 180px; }
+  .office-home-panel { padding: 24px 16px 20px; }
+  .office-home-start { font-size: 18px; padding: 12px 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-home-cursor, .office-home-press { animation: none; }
+}

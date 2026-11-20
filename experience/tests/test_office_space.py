@@ -32,16 +32,21 @@ def post(client, action, status=200, **payload):
 
 def start(client):
     post(client, "choose_character", gender="female")
-    return post(client, "finish_intro")
+    current = post(client, "finish_intro")
+    return post(client, "read", mail_id="task-" + current["mission"]["id"])
 
 
 def send(client, success=False, **extra):
     current = state(client)
+    post(client, "read", mail_id="task-" + current["mission"]["id"])
     mission = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
     body = "업무 내용을 이해하지 않고 임의로 처리했습니다."
     if success:
         body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in mission["must"])
-    return post(client, "send", recipient=current["mission"]["to"], subject="업무 확인", body=body, **extra)
+    result = post(client, "send", recipient=current["mission"]["to"], subject="업무 확인", body=body, **extra)
+    if success:
+        post(client, "report_sent")
+    return result
 
 
 def walk(client, waypoints):
@@ -278,7 +283,7 @@ def test_map_change_resets_only_position_and_keeps_learning_and_stress(client):
 
 
 def test_room_controls_have_no_walk_buttons_or_visible_titles(client):
-    body = client.get("/").content.decode()
+    body = client.get(reverse("experience:office_page")).content.decode()
     assert "data-walk" not in body
     assert "화장실까지 걷기" not in body
     assert "탕비실까지 걷기" not in body
