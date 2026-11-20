@@ -13,7 +13,9 @@
 {% block title %}해봤음청년 | 7일 회사어 적응 게임{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261119-fix4">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261119-mail1">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-story7">
+{# 출근 스토리 대화창의 한글 픽셀 폰트 #}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
 
 {% block content %}
@@ -21,7 +23,8 @@
      data-state-url="{% url 'experience:office_state' %}"
      data-action-url="{% url 'experience:office_action' %}"
      data-mail-state-url="{% url 'experience:mail_state' %}"
-     data-mail-action-url="{% url 'experience:mail_action' %}">
+     data-mail-action-url="{% url 'experience:mail_action' %}"
+     data-home-url="{% url 'experience:home' %}">
   <header class="office-top">
     <div class="office-brand">
       <span class="brand-symbol" aria-hidden="true">▦</span>
@@ -142,5 +145,6 @@
 {% block extra_js %}
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
 <script src="{% static 'js/office_scene.js' %}?v=20261119-mail1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261119-mail1" defer></script>
+<script src="{% static 'js/story_scene.js' %}?v=20261120-story6" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261120-story6" defer></script>
 {% endblock %}
