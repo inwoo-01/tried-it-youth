@@ -21,6 +21,4 @@ staticfiles/
 .DS_Store
 
 
-CLAUDE.md
-.mcp.json
-.claude
+
