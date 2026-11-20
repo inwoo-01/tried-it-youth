@@ -5,19 +5,23 @@
   해봤음청년 / 7일 회사어 적응 게임 화면.
   - base.html은 팀이 이미 작성한 Bootstrap 레이아웃이므로 그대로 재사용합니다.
   - Canvas는 오직 사무실 배경과 구매 소품을 그리는 용도입니다.
-  - 진짜 클릭은 Canvas 위의 HTML button이 처리하므로 방향키 이동은 필요 없습니다.
+  - WASD로만 이동하고 같은 맵의 화장실·탕비실에서 휴식합니다.
   - Django 세션에 기록한 DAY와 포인트는 JS가 API에서 받아 동기화합니다.
   - 이 HTML은 정답을 담지 않습니다. 제출 결과는 Django 서버에서 받습니다.
 {% endcomment %}
 
 {% block title %}해봤음청년 | 7일 회사어 적응 게임{% endblock %}
+{% block body_class %}office-page{% endblock %}
+{% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261119-fix4">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261119-mail1">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261120-rooms3">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261120-rooms3">
 {% endblock %}
 
 {% block content %}
-<div class="office-rpg" id="office-rpg"
+<div class="office-rpg office-frame" id="office-rpg" role="region" aria-label="해봤음청년 게임 프레임"
      data-state-url="{% url 'experience:office_state' %}"
      data-action-url="{% url 'experience:office_action' %}"
      data-mail-state-url="{% url 'experience:mail_state' %}"
@@ -42,14 +46,22 @@
   </header>
 
   <div class="office-layout">
-    <section class="office-game-panel" aria-label="클릭형 사무실 게임">
+    <section class="office-game-panel" aria-label="사무실 이동·휴식 게임">
       <div class="office-panel-head">
         <strong id="office-heading">🏢 문해전자 · 신입사원 첫 출근</strong>
         <span id="office-day">DAY 1 / 7</span>
       </div>
-      <div class="office-stage">
-        <canvas id="office-canvas" width="1000" height="600"
-                aria-label="문해전자 사무실 지도. 인물·책상·도감·상점 버튼을 눌러 학습합니다."></canvas>
+      <div class="office-stress-panel" aria-live="polite">
+        <label for="office-stress-gauge" id="office-stress">😌 스트레스 0 / 10</label>
+        <meter id="office-stress-gauge" min="0" max="10" low="3" high="7" optimum="0" value="0">0 / 10</meter>
+        <span id="office-stress-help">지금은 마음이 편안한 상태예요.</span>
+      </div>
+      <div class="office-stage" id="office-stage" tabindex="0" role="group"
+           aria-label="사무실 지도. WASD로 이동하고 가까운 장소에서 Enter를 누르세요."
+           aria-keyshortcuts="w a s d Enter" aria-describedby="office-movement-hint">
+        <div class="office-world" id="office-world">
+        <canvas id="office-canvas" width="1600" height="1080"
+                aria-label="문해전자 고정 지도. 왼쪽 위 업무 공간, 오른쪽 위 회의실, 가운데 마케팅팀과 인사총무팀, 아래 화장실과 탕비실"></canvas>
 
         {% comment %}
           캐시 변경 후에도 버튼이 화면 외부로 잘리지 않도록 위치 지정.
@@ -72,9 +84,13 @@
         <button type="button" class="office-hotspot player" data-place="report"><span id="office-player-emoji">🙋</span><b id="office-player-name">신입사원</b></button>
         <button type="button" class="office-hotspot shop" data-place="shop"
                 aria-label="인테리어 상점 열기"><span>🛍️</span><b>꾸미기 상점</b><small>일급으로 꾸미기</small></button>
+        <button type="button" class="office-hotspot" data-place="meeting" aria-label="회의실 살펴보기"><span>🪑</span></button>
+        <button type="button" class="office-hotspot" data-place="toilet" aria-label="화장실 이용"><span>🚻</span></button>
+        <button type="button" class="office-hotspot" data-place="pantry" aria-label="탕비실 이용"><span>☕</span></button>
+        </div>
       </div>
       <div class="office-hintbar">
-        <span>🖱️ <b>사무실의 인물·책상을 클릭</b>하면 대화와 회사어 학습이 열립니다.</span>
+        <span id="office-movement-hint">WASD로 이동 · 가까운 장소에서 Enter</span>
         <span>🎁 하루를 마치면 100G 획득 · DAY 4/7에 사무실 성장</span>
       </div>
     </section>
@@ -121,15 +137,29 @@
     </aside>
   </div>
 
+  <footer class="office-frame-footer">
+    <div class="office-controls" aria-label="게임 조작">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
+      <span><kbd>Enter</kbd> 상호작용</span>
+      <span><kbd>Esc</kbd> 닫기</span>
+    </div>
+    <details class="office-frame-notes">
+      <summary>게임 안내</summary>
+      <div class="office-frame-notes-body">
   <p class="office-disclaimer">※ <b>문해전자</b>는 학습을 위해 만든 가상 회사입니다. 출근 DAY는 실제 날짜가 아닌 학습 단계이고,
     일급 G는 실제 돈이 아닌 게임 포인트입니다. <span id="office-ai-label">현재 NPC는 규칙 기반 시연이며 실제 AI 미연결입니다.</span>
     별도 로그인 없이 Django 익명 세션에 기록하므로 쿠키 삭제·세션 만료 시 진행 상태가 사라질 수 있습니다.</p>
+  <p class="office-disclaimer">스트레스는 게임 속 가상 포인트이며 실제 정신건강 측정 결과가 아닙니다. 10이 되어도 게임을 계속할 수 있어요.</p>
+      </div>
+    </details>
+  </footer>
 
   {% comment %}대화·미션·상점 팝업을 모두 같은 모달에서 보여주는 공용 영역입니다.{% endcomment %}
   <div class="office-overlay is-hidden" id="office-overlay" role="presentation">
     <div class="office-modal" role="dialog" aria-modal="true" aria-labelledby="office-modal-title">
       <div class="office-modal-head">
         <h2 id="office-modal-title">안내</h2>
+        <span class="office-modal-stress" id="office-modal-stress">😌 스트레스 0 / 10</span>
         <button type="button" class="office-close" id="office-modal-close" aria-label="닫기">×</button>
       </div>
       <div id="office-modal-body" class="office-modal-body"></div>
@@ -142,6 +172,8 @@
 
 {% block extra_js %}
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
-<script src="{% static 'js/office_scene.js' %}?v=20261119-mail1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261119-mail1" defer></script>
+<script src="{% static 'js/office_scene.js' %}?v=20261120-rooms3" defer></script>
+<script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
+<script src="{% static 'js/office_movement.js' %}?v=20261120-rooms3" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261120-rooms3" defer></script>
 {% endblock %}

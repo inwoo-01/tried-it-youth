@@ -1,0 +1,643 @@
+{
+  "version": 3,
+  "width": 1600,
+  "height": 1080,
+  "radius": 16,
+  "bounds": [
+    16,
+    16,
+    1584,
+    1064
+  ],
+  "spawn": {
+    "x": 800,
+    "y": 555
+  },
+  "rooms": [
+    {
+      "id": "office",
+      "rect": [
+        24,
+        24,
+        716,
+        302
+      ],
+      "door_y": 210,
+      "side": "left",
+      "floor": "#d7e7e6",
+      "line": "#bfd4d3",
+      "pattern": "wood"
+    },
+    {
+      "id": "meeting",
+      "rect": [
+        860,
+        24,
+        716,
+        302
+      ],
+      "door_y": 210,
+      "side": "right",
+      "floor": "#ddd8e9",
+      "line": "#c8c0dc",
+      "pattern": "carpet"
+    },
+    {
+      "id": "marketing",
+      "rect": [
+        24,
+        380,
+        716,
+        302
+      ],
+      "door_y": 555,
+      "side": "left",
+      "floor": "#efddba",
+      "line": "#dbc49e",
+      "pattern": "wood"
+    },
+    {
+      "id": "hr",
+      "rect": [
+        860,
+        380,
+        716,
+        302
+      ],
+      "door_y": 555,
+      "side": "right",
+      "floor": "#dce7cf",
+      "line": "#c2d3b6",
+      "pattern": "wood"
+    },
+    {
+      "id": "toilet",
+      "rect": [
+        24,
+        736,
+        716,
+        320
+      ],
+      "door_y": 920,
+      "side": "left",
+      "floor": "#d4e8eb",
+      "line": "#b8d4d9",
+      "pattern": "tile"
+    },
+    {
+      "id": "pantry",
+      "rect": [
+        860,
+        736,
+        716,
+        320
+      ],
+      "door_y": 920,
+      "side": "right",
+      "floor": "#ead8bd",
+      "line": "#d2ba95",
+      "pattern": "tile"
+    }
+  ],
+  "walls": [
+    [
+      24,
+      24,
+      716,
+      8
+    ],
+    [
+      24,
+      318,
+      716,
+      8
+    ],
+    [
+      24,
+      24,
+      8,
+      302
+    ],
+    [
+      732,
+      24,
+      8,
+      116
+    ],
+    [
+      732,
+      280,
+      8,
+      46
+    ],
+    [
+      860,
+      24,
+      716,
+      8
+    ],
+    [
+      860,
+      318,
+      716,
+      8
+    ],
+    [
+      1568,
+      24,
+      8,
+      302
+    ],
+    [
+      860,
+      24,
+      8,
+      116
+    ],
+    [
+      860,
+      280,
+      8,
+      46
+    ],
+    [
+      24,
+      380,
+      716,
+      8
+    ],
+    [
+      24,
+      674,
+      716,
+      8
+    ],
+    [
+      24,
+      380,
+      8,
+      302
+    ],
+    [
+      732,
+      380,
+      8,
+      105
+    ],
+    [
+      732,
+      625,
+      8,
+      57
+    ],
+    [
+      860,
+      380,
+      716,
+      8
+    ],
+    [
+      860,
+      674,
+      716,
+      8
+    ],
+    [
+      1568,
+      380,
+      8,
+      302
+    ],
+    [
+      860,
+      380,
+      8,
+      105
+    ],
+    [
+      860,
+      625,
+      8,
+      57
+    ],
+    [
+      24,
+      736,
+      716,
+      8
+    ],
+    [
+      24,
+      1048,
+      716,
+      8
+    ],
+    [
+      24,
+      736,
+      8,
+      320
+    ],
+    [
+      732,
+      736,
+      8,
+      114
+    ],
+    [
+      732,
+      990,
+      8,
+      66
+    ],
+    [
+      860,
+      736,
+      716,
+      8
+    ],
+    [
+      860,
+      1048,
+      716,
+      8
+    ],
+    [
+      1568,
+      736,
+      8,
+      320
+    ],
+    [
+      860,
+      736,
+      8,
+      114
+    ],
+    [
+      860,
+      990,
+      8,
+      66
+    ]
+  ],
+  "objects": [
+    {
+      "id": "manager-desk",
+      "type": "desk",
+      "rect": [
+        90,
+        110,
+        230,
+        70
+      ],
+      "solid": true
+    },
+    {
+      "id": "office-desk",
+      "type": "desk",
+      "rect": [
+        400,
+        110,
+        230,
+        70
+      ],
+      "solid": true
+    },
+    {
+      "id": "personal-desk",
+      "type": "desk",
+      "rect": [
+        400,
+        245,
+        230,
+        58
+      ],
+      "solid": true
+    },
+    {
+      "id": "office-shelf",
+      "type": "cabinet",
+      "rect": [
+        650,
+        65,
+        45,
+        75
+      ],
+      "solid": true
+    },
+    {
+      "id": "meeting-table",
+      "type": "conference",
+      "rect": [
+        1030,
+        115,
+        360,
+        95
+      ],
+      "solid": true
+    },
+    {
+      "id": "meeting-screen",
+      "type": "presentation",
+      "rect": [
+        1110,
+        48,
+        200,
+        24
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-shelf",
+      "type": "cabinet",
+      "rect": [
+        1470,
+        65,
+        52,
+        75
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-desk-a",
+      "type": "desk",
+      "rect": [
+        100,
+        440,
+        230,
+        70
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-desk-b",
+      "type": "desk",
+      "rect": [
+        400,
+        440,
+        230,
+        70
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-cabinet",
+      "type": "cabinet",
+      "rect": [
+        65,
+        590,
+        100,
+        50
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-board",
+      "type": "chart",
+      "rect": [
+        450,
+        605,
+        175,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-desk",
+      "type": "desk",
+      "rect": [
+        1010,
+        440,
+        280,
+        75
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-files",
+      "type": "cabinet",
+      "rect": [
+        1400,
+        420,
+        100,
+        180
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-sofa",
+      "type": "sofa",
+      "rect": [
+        960,
+        610,
+        230,
+        40
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-stall-a",
+      "type": "stall",
+      "rect": [
+        90,
+        780,
+        120,
+        120
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-stall-b",
+      "type": "stall",
+      "rect": [
+        260,
+        780,
+        120,
+        120
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-stall-c",
+      "type": "stall",
+      "rect": [
+        430,
+        780,
+        120,
+        120
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-sink",
+      "type": "sink",
+      "rect": [
+        630,
+        790,
+        65,
+        100
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-dryer",
+      "type": "dryer",
+      "rect": [
+        650,
+        1005,
+        40,
+        22
+      ],
+      "solid": true
+    },
+    {
+      "id": "pantry-counter",
+      "type": "counter",
+      "rect": [
+        940,
+        780,
+        550,
+        80
+      ],
+      "solid": true
+    },
+    {
+      "id": "pantry-table",
+      "type": "table",
+      "rect": [
+        1180,
+        930,
+        170,
+        75
+      ],
+      "solid": true
+    },
+    {
+      "id": "plant-office",
+      "type": "plant",
+      "rect": [
+        62,
+        260,
+        32,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "plant-meeting",
+      "type": "plant",
+      "rect": [
+        1500,
+        268,
+        32,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "plant-marketing",
+      "type": "plant",
+      "rect": [
+        650,
+        610,
+        32,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "plant-hr",
+      "type": "plant",
+      "rect": [
+        1500,
+        620,
+        32,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "plant-pantry",
+      "type": "plant",
+      "rect": [
+        1490,
+        985,
+        32,
+        40
+      ],
+      "solid": false
+    }
+  ],
+  "places": {
+    "manager": {
+      "x": 210,
+      "y": 215,
+      "room": "office"
+    },
+    "director": {
+      "x": 1470,
+      "y": 250,
+      "room": "meeting"
+    },
+    "assistant": {
+      "x": 550,
+      "y": 560,
+      "room": "marketing"
+    },
+    "marketing": {
+      "x": 210,
+      "y": 560,
+      "room": "marketing"
+    },
+    "hr": {
+      "x": 1160,
+      "y": 560,
+      "room": "hr"
+    },
+    "ai": {
+      "x": 660,
+      "y": 215,
+      "room": "office"
+    },
+    "board": {
+      "x": 360,
+      "y": 130,
+      "room": "office"
+    },
+    "desk": {
+      "x": 520,
+      "y": 225,
+      "room": "office"
+    },
+    "meeting": {
+      "x": 970,
+      "y": 245,
+      "room": "meeting",
+      "name": "회의실",
+      "icon": "🪑",
+      "radius": 85
+    },
+    "shop": {
+      "x": 1460,
+      "y": 1000,
+      "room": "pantry"
+    },
+    "toilet": {
+      "x": 560,
+      "y": 965,
+      "room": "toilet",
+      "name": "화장실",
+      "icon": "🚻",
+      "radius": 65
+    },
+    "pantry": {
+      "x": 1010,
+      "y": 965,
+      "room": "pantry",
+      "name": "탕비실",
+      "icon": "☕",
+      "radius": 65
+    }
+  }
+}

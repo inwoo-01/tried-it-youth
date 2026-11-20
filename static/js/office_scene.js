@@ -1,103 +1,171 @@
-/** 기존 사무실 배경을 재사용합니다. 게임 상태는 서버가 관리합니다. */
-window.drawOfficeScene = function (canvas, state = {}) {
-    const c = canvas.getContext("2d");
-    if (!c) return;
-    c.imageSmoothingEnabled = false;
-    const day = state.day || 1;
-    const tier = state.tier || 1;
-    const owned = new Set(state.purchased || []);
-    const fill = (x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
-    const box = (x, y, w, h, color, edge="#243748", p=5) => {
-      fill(x, y, w, h, edge); fill(x+p, y+p, w-p*2, h-p*2, color);
-    };
-    const label = (word, x, y, font=18, color="#f9efd9") => {
-      c.fillStyle=color; c.font=`bold ${font}px system-ui`; c.fillText(word, x, y);
-    };
-    const table=(x,y,w,h)=>{
-      fill(x+6,y+9,w,h,"#5a3a32"); box(x,y,w,h,tier>=2?"#d1a478":"#b98255","#714c39");
-      fill(x+9,y+12,w-18,5,tier>=2?"#e6c392":"#db9d68");
-    };
-    const screen=(x,y)=>{
-      box(x,y,65,44,tier>=3?"#324879":"#243e57","#172333");
-      fill(x+9,y+8,46,25,tier>=3?"#a4ffe0":"#7bc2cf"); fill(x+29,y+44,7,12,"#495867");
-    };
-    const plant=(x,y)=>{
-      box(x-13,y+15,26,30,"#c18259","#784935",3);
-      [-15,-8,0,9,15].forEach((dx,i)=>fill(x+dx-6,y+(i%2)*4-7,14,23,i%2?"#2c926c":"#4caf82"));
-    };
-
-    // 바닥·벽: DAY가 바뀌면 자동으로 색이 달라집니다.
-    fill(0,0,1000,600,tier>=3?"#0a2941":"#142333");
-    const floor=tier>=3?"#c5b8a5":tier>=2?"#bea078":"#ac8259";
-    box(29,60,945,510,floor,tier>=3?"#427c88":"#395369",8);
-    for(let y=160;y<562;y+=30){
-      fill(38,y,927,2,tier>=3?"#b0a18e":"#8a6248");
-      for(let x=38;x<965;x+=65) fill(x+((y/30|0)%2)*32,y,2,28,tier>=3?"#b6a997":"#9a7050");
-    }
-    box(29,25,945,115,tier>=3?"#f0f1e5":tier>=2?"#e5e9e2":"#d7e0d8","#40596c",9);
-    [75,205,338].forEach((x)=>{
-      box(x,41,104,81,tier>=3?"#a0e5f0":"#72bfd6","#597887",7);
-      fill(x+48,46,6,71,"#4c687a"); fill(x+7,85,91,6,"#a0dcef");
-    });
-
-    // 회사 이름은 항상 문해전자입니다. 좌측 제목과 중복돼도 DAY 도감과 겹치지 않게 배치.
-    box(480,54,220,53,tier>=3?"#dcfff2":"#f5e7cb","#6e746a",5);
-    label("문해전자",503,88,25,tier>=3?"#24746c":"#315f58");
-    // DAY 숫자는 이미 화면 헤더와 오른쪽 진행표에 표시됩니다.
-    // 캔버스에도 중복 표시하면 우측 '회사어 도감' 클릭 버튼과 시각적으로 겹쳐
-    // 학습자가 도감이 아닌 날짜 간판을 누르게 됩니다. 이 장식은 제거합니다.
-    // 실제 DAY 변경은 Python 서비스의 next_day 동작으로만 처리합니다.
-
-    // 왼쪽 회의 공간
-    box(61,160,284,205,tier>=3?"#b6d6d7":"#aab3b4","#647b88",7);
-    table(83,240,237,95);
-    [116,196,274].forEach((x)=>box(x-13,214,26,27,tier>=2?"#327480":"#44598e","#1d3053",3));
-    [116,196,274].forEach((x)=>box(x-13,346,26,19,tier>=2?"#327480":"#44598e","#1d3053",3));
-    label("회의실",97,194,19,"#324b5a");
-
-    // 오른쪽 동료 공간과 업무용 책장
-    box(652,159,223,204,tier>=2?"#e0ebe6":"#d0d8ce","#7c98a6",6);
-    table(670,260,185,71); screen(737,251);
-    box(425,147,173,77,tier>=3?"#b0c3b5":"#b58a6a","#594d4b",6);
-    for(let x=440;x<586;x+=15) fill(x,160,10,49,["#557f8b","#b5716a","#d3b45e"][x%3]);
-
-    // 내 자리
-    const carpet=owned.has("rug")?"#79aaa8":tier>=3?"#e5c9ad":"#bd9873";
-    box(295,404,363,140,carpet,"#8d6b57",9);
-    table(373,435,207,71); screen(445,424);
-    label("MY DESK",415,532,16,"#614b3d");
-
-    // 소파와 휴식 공간
-    box(718,426,223,121,"#c4a28c","#926b61",7);
-    box(745,454,170,69,tier>=2?"#448c9b":"#70638e","#423e68",7);
-    fill(760,464,141,15,tier>=2?"#75b5b2":"#8779a8");
-
-    // 기본 소품과 상호작용 장치
-    plant(625,219); plant(927,370); plant(340,388);
-    box(791,145,156,53,"#f1e8d5","#3d7181",5);
-    label("회사어 도감",803,178,18,"#466671");
-
-    // DAY 4부터 기본 사무실 레벨업. 상점 구매와 무관하게 진행됩니다.
-    if(tier>=2){
-      box(468,111,238,21,"#6093a0","#325665",3);
-      label("GROWING OFFICE",497,126,14,"#f2f9e9");
-      box(62,377,165,29,"#ddccaa","#66847d",4);
-      label("협업 · 성장",83,398,18,"#35706d");
-      plant(699,408);
-    }
-    // DAY 7에는 조명 간판과 사무실 장비가 추가됩니다.
-    if(tier>=3){
-      for(let x of [75,380,700]){ box(x,136,88,11,"#fff8c1","#75afaf",3); }
-      box(61,172,40,33,"#fcf1d6","#286e79",3);
-      label("★",72,195,18,"#d3933e");
-      screen(565,255);
-      box(612,39,62,13,"#ffd16d","#37747c",3);
-    }
-
-    // 유저가 상점에서 구입한 소품은 각각 고유 위치에 그려집니다.
-    if(owned.has("plant")) plant(575,408);
-    if(owned.has("art")){ box(704,40,40,75,"#f4e7c8","#876c5c",4); label("★",714,89,25,"#f2ac52"); }
-    if(owned.has("monitor")) screen(520,424);
-    if(owned.has("lamp")){ fill(612,435,7,70,"#64525a"); box(600,432,35,22,"#ffe4aa","#735f60",3); }
-    if(owned.has("sofa")){ box(794,469,40,28,"#f3cca0","#bc8c7b",4); box(848,469,40,28,"#f2e7ce","#bc8c7b",4); }
+/** 한 장의 고정 지도에 여섯 공간을 그립니다. 같은 가구 rect로 서버 충돌도 판정합니다. */
+window.drawOfficeScene = function (canvas, state = {}, map = null) {
+  const c = canvas.getContext("2d");
+  if (!c || !map) return;
+  c.imageSmoothingEnabled = false;
+  const tier = state.tier || 1;
+  const owned = new Set(state.purchased || []);
+  const fill = (x,y,w,h,color) => { c.fillStyle=color; c.fillRect(x,y,w,h); };
+  const box = (x,y,w,h,color,edge="#637477",p=5) => {
+    fill(x,y,w,h,edge); fill(x+p,y+p,w-p*2,h-p*2,color);
   };
+  const symbol = (text,x,y,size=24) => {
+    c.font=size+"px system-ui"; c.fillStyle="#29434c"; c.fillText(text,x,y);
+  };
+  function plant(x,y,w=32,h=40) {
+    box(x+w*.2,y+h*.6,w*.6,h*.4,"#c78c65","#805d49",3);
+    fill(x+w*.4,y,7,h*.7,"#3c9477");
+    fill(x,y+9,w*.65,14,"#6bb29a"); fill(x+w*.4,y+3,w*.6,17,"#80bea0");
+  }
+  function monitor(x,y,w=70,h=48) {
+    box(x,y,w,h,"#a4d8df","#496773",4);
+    fill(x+8,y+8,w-16,3,"#d4f3ee");
+    fill(x+w*.45,y+h,8,11,"#536675");
+    fill(x+w*.28,y+h+10,w*.45,5,"#71858d");
+  }
+  function table(x,y,w,h) {
+    fill(x+4,y+6,w,h,"#5e534e55");
+    box(x,y,w,h,tier>=2?"#cfaa80":"#c49d73","#826851",5);
+    fill(x+9,y+9,w-18,4,"#e4c69e");
+  }
+  function chair(x,y,color="#779ba1") {
+    box(x,y,36,22,color,"#536a75",3);
+    fill(x+4,y+22,5,8,"#536a75"); fill(x+27,y+22,5,8,"#536a75");
+  }
+  function roomFloor(room) {
+    const [x,y,w,h]=room.rect;
+    fill(x,y,w,h,room.floor);
+    if(room.pattern==="tile") {
+      for(let row=y+8;row<y+h-8;row+=40) {
+        for(let col=x+8;col<x+w-8;col+=40) {
+          fill(col,row,Math.min(39,x+w-8-col),Math.min(39,y+h-8-row),
+            ((col-x+row-y)/40|0)%2?room.floor:room.line);
+        }
+      }
+    } else {
+      for(let row=y+26;row<y+h-8;row+=28) {
+        fill(x+8,row,w-16,1,room.line);
+        for(let col=x+30;col<x+w-8;col+=95) {
+          fill(col+((row-y)/28|0)%2*22,row-24,1,24,room.line);
+        }
+      }
+    }
+    // 벽 쪽 띠와 출입구 색으로 방을 구분하며 지도 위에 공간명 텍스트는 쓰지 않습니다.
+    fill(x+8,y+8,w-16,8,room.line);
+  }
+
+  // 아래나 위에 빈 여백을 만들지 않고 지도 전체를 바닥·방·가구로 채웁니다.
+  fill(0,0,map.width,map.height,"#b7b9b4");
+  for(let y=0;y<map.height;y+=36) {
+    fill(0,y,map.width,1,"#a3aaa5");
+    for(let x=0;x<map.width;x+=72) fill(x+(y/36%2)*36,y,1,35,"#c9cec7");
+  }
+  map.rooms.forEach(roomFloor);
+  // 중앙 동선은 실제 출입문을 이어 줍니다. 추가적인 하단 빈 복도를 만들지 않습니다.
+  fill(782,20,36,map.height-40,"#d4d7cc");
+  if(owned.has("rug")) box(360,220,300,96,"#a2c5b7","#789d92",5);
+
+  for(const wall of map.walls) {
+    const [x,y,w,h]=wall;
+    fill(x,y,w,h,"#77817c");
+    if(w>h)fill(x+2,y+1,w-4,3,"#d8ddd1");
+    else fill(x+1,y+2,3,h-4,"#d8ddd1");
+  }
+
+  for(const object of map.objects) {
+    const [x,y,w,h]=object.rect;
+    if(object.type==="plant") { plant(x,y,w,h); continue; }
+    if(object.type==="desk") {
+      table(x,y,w,h); monitor(x+w*.34,y-7,72,45);
+      fill(x+25,y+35,38,20,"#ede9d8");
+      fill(x+30,y+40,23,2,"#8fa6a4"); fill(x+30,y+46,20,2,"#8fa6a4");
+      box(x+w-48,y+23,21,29,"#b8c8a0","#839a86",2);
+      chair(x+w*.45-18,y+h+7,tier>=2?"#69a99f":"#7f9da7");
+    } else if(object.type==="conference") {
+      table(x,y,w,h);
+      for(let i=0;i<4;i++) {
+        chair(x+22+i*90,y-38,"#a593ba");
+        chair(x+22+i*90,y+h+10,"#a593ba");
+      }
+      for(let i=0;i<3;i++) {
+        fill(x+45+i*110,y+30,45,30,"#f5f0dd");
+        fill(x+50+i*110,y+37,25,2,"#9fb0b1");
+        box(x+85+i*110,y+53,14,14,"#bed6cc","#8aa6a1",2);
+      }
+    } else if(object.type==="presentation") {
+      box(x,y,w,h,"#f3f1e8","#7a8890",4);
+      fill(x+22,y+7,90,3,"#9aaeb1"); fill(x+22,y+14,130,3,"#bac9c8");
+    } else if(object.type==="cabinet") {
+      box(x,y,w,h,"#b7c6bd","#7b8e88",4);
+      const rows=Math.max(2,Math.floor(h/42)), rowHeight=(h-10)/rows;
+      for(let i=0;i<rows;i++) {
+        fill(x+6,y+6+i*rowHeight,w-12,rowHeight-3,i%2?"#d1c5ab":"#b9cbd0");
+        fill(x+w*.4,y+13+i*rowHeight,w*.2,4,"#7b8d8b");
+      }
+    } else if(object.type==="chart") {
+      box(x,y,w,h,"#f5edda","#958970",4);
+      ["#80b6ac","#d3a275","#9badd0","#bb9fbf"].forEach((color,i)=>fill(x+22+i*34,y+10+i%2*5,20,h-15-i%2*5,color));
+    } else if(object.type==="sofa") {
+      box(x,y,w,h,"#8ba7a2","#617d7f",5);
+      fill(x+12,y+8,w-24,10,"#b9c9ba");
+      if(owned.has("sofa")) {
+        box(x+40,y+15,34,20,"#f0d7ab","#bfa384",3);
+        box(x+w-74,y+15,34,20,"#dacbe7","#a697b2",3);
+      }
+    } else if(object.type==="stall") {
+      box(x,y,w,h,"#a4cbd0","#74999f",5);
+      fill(x+7,y+7,w-14,18,"#d9ebea");
+      box(x+w*.25,y+37,w*.5,h*.48,"#f6f7ef","#a6bec0",5);
+      box(x+w*.35,y+47,w*.3,h*.22,"#c7e1e1","#9dbbbd",4);
+      fill(x+w-16,y+27,4,17,"#e9e4c3");
+    } else if(object.type==="sink") {
+      box(x,y,w,h,"#eef4ed","#8ea9ad",4);
+      box(x+8,y+6,w-16,37,"#b2d5db","#779da7",3);
+      fill(x+15,y+11,w-30,3,"#e2f4f1");
+      box(x+8,y+57,w-16,31,"#d7e6e2","#a3bcbf",4);
+      fill(x+w*.45,y+49,8,17,"#7b98a2");
+    } else if(object.type==="dryer") {
+      box(x,y,w,h,"#f3efde","#a2b0aa",3);
+      fill(x+10,y+h-8,w-20,4,"#68868e");
+    } else if(object.type==="counter") {
+      table(x,y,w,h);
+      // 커피 머신, 정수기, 냉장고, 간식 선반을 나란히 놓습니다.
+      box(x+18,y-3,80,68,"#475e68","#324852",4);
+      box(x+30,y+6,56,22,"#c2d5cd","#77958f",3);
+      symbol("☕",x+41,y+54,25);
+      box(x+135,y-8,56,77,"#edf4ee","#91aaaf",4);
+      box(x+144,y-4,38,35,"#94c6d6","#6c9ba7",3);
+      fill(x+156,y+34,15,5,"#6c9ba7");
+      box(x+240,y-14,94,88,"#d7e4dd","#8fa7a3",5);
+      fill(x+245,y+18,84,4,"#8fa7a3");fill(x+315,y+32,5,18,"#839b99");
+      box(x+390,y-6,130,75,"#d7b68b","#9c7e5b",4);
+      ["#e9cd84","#a1c2ad","#d8a79e","#a8bbd5"].forEach((color,i)=>{
+        box(x+402+i*28,y+5,21,23,color,"#a18c72",2);
+        box(x+402+i*28,y+35,21,23,color,"#a18c72",2);
+      });
+    } else if(object.type==="table") {
+      table(x,y,w,h);
+      chair(x+10,y+h+9,"#99b4a2");chair(x+w-46,y+h+9,"#99b4a2");
+      symbol("☕",x+30,y+42,27); symbol("🍪",x+w-62,y+43,26);
+    }
+  }
+
+  if(owned.has("monitor")) monitor(555,240,62,43);
+  if(owned.has("lamp")) {
+    fill(650,254,7,47,"#8d7c6b"); box(636,240,35,21,"#f3dc9f","#b7a37b",3);
+  }
+  if(owned.has("plant")) plant(650,270);
+  if(owned.has("art")) {
+    box(1390,48,55,56,"#f5e4be","#9c927b",5);symbol("★",1403,88,29);
+  }
+  if(tier>=2) { plant(750,345);plant(810,690); }
+  if(tier>=3) {
+    for(const room of map.rooms) {
+      const [x,y,w]=room.rect;
+      for(let i=0;i<5;i++)box(x+70+i*(w-120)/5,y+12,32,8,"#f7e6a6","#bfb58d",2);
+    }
+  }
+  // 건물 전체는 같은 한 장의 지도입니다. 외곽도 화면 끝까지 그립니다.
+  fill(0,0,map.width,8,"#727e79");fill(0,map.height-8,map.width,8,"#727e79");
+  fill(0,0,8,map.height,"#727e79");fill(map.width-8,0,8,map.height,"#727e79");
+};

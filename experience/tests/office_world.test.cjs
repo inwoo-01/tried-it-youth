@@ -1,0 +1,134 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const vm = require("node:vm");
+const world = require("../../static/js/office_world.js");
+const map = JSON.parse(readFileSync(join(__dirname,"../../scenarios/office_map_v1.json"),"utf8"));
+
+function controller(width=1000,height=600) {
+  const docEvents = {}, winEvents = {}, viewportEvents = {}, frames = new Map();
+  let enabled = true, id = 0, time = 0;
+  const interactions = [];
+  const classes = { toggle() {}, remove() {} };
+  const root = { contains: target => Boolean(target.inRoot) };
+  const viewport = { inRoot:true, closest: selector => selector === ".office-rpg" ? root : null, focus() {},
+    getBoundingClientRect: () => ({left:0,top:0,width,height}),
+    addEventListener: (name,fn) => { viewportEvents[name] = fn; } };
+  const player = { style:{}, classList:classes };
+  const stage = { style:{setProperty(name,value){this[name]=value;}}, querySelectorAll:()=>[],querySelector:()=>({textContent:"place"}) };
+  const window = { addEventListener: (name,fn)=>{winEvents[name]=fn;} };
+  const document = { addEventListener: (name,fn)=>{docEvents[name]=fn;} };
+  vm.runInNewContext(readFileSync(join(__dirname,"../../static/js/office_movement.js"),"utf8"), {
+    window, document, OfficeWorld:world,
+    requestAnimationFrame: fn=>{frames.set(++id,fn);return id;}, cancelAnimationFrame: id=>frames.delete(id),
+  });
+  const movement = window.createOfficeMovement({ viewport, world:stage, player, hint:{textContent:""},
+    canMove:()=>enabled,onInteract:place=>interactions.push(place),onIdle() {} });
+  movement.sync(map,map.spawn);
+  function advance(count) {
+    for (let i=0;i<count;i++) {
+      time += 16;
+      const pending = [...frames.values()]; frames.clear(); pending.forEach(fn=>fn(time));
+    }
+  }
+  function key(code,extra={}) {
+    const event = {code,key:code,target:viewport,preventDefault(){this.defaultPrevented=true;},...extra};
+    docEvents.keydown(event); return event;
+  }
+  function walk(code,frames) { key(code); advance(frames); docEvents.keyup({code}); }
+  return { movement, advance, key, walk, interactions, stage, player, docEvents, winEvents, viewportEvents,
+    enable(value) {enabled=value;}, position:()=>({x:parseFloat(player.style.left)*map.width/100,y:parseFloat(player.style.top)*map.height/100}) };
+}
+
+test("WASD reaches the bottom-left toilet and bottom-right pantry through the central aisle", () => {
+  const h=controller();
+  h.walk("KeyS",115);
+  h.walk("KeyA",75);
+  assert.ok(h.movement.isNear("toilet"));
+  h.key("Enter",{key:"Enter"});
+  assert.deepEqual(h.interactions,["toilet"]);
+  h.walk("KeyD",140);
+  assert.ok(h.movement.isNear("pantry"));
+  h.key("Enter",{key:"Enter"});
+  assert.deepEqual(h.interactions,["toilet","pantry"]);
+  let previous=map.spawn;
+  for(const point of h.movement.trail) {
+    assert.deepEqual(Object.keys(point).sort(),["x","y"]);
+    assert.ok(world.clearLine(map,previous,point));
+    assert.ok(Math.hypot(point.x-previous.x,point.y-previous.y)<=30);
+    previous=point;
+  }
+});
+
+test("clicks and pointer events never move the player", () => {
+  const h=controller();
+  const event = {clientX:800,clientY:400,target:{closest:()=>null}};
+  for (const name of ["pointerdown","click","touchstart"]) h.viewportEvents[name]?.(event);
+  h.advance(300);
+  assert.deepEqual(h.position(),map.spawn);
+  assert.equal(h.movement.trail.length,0);
+  assert.deepEqual(h.interactions,[]);
+});
+
+test("WASD uses physical keys and pauses for typing, dialogs and lost focus", () => {
+  for (const stop of ["release","dialog","blur"]) {
+    const h=controller();
+    assert.equal(h.key("KeyA",{key:"A"}).defaultPrevented,true);
+    h.advance(5);
+    assert.ok(h.position().x < map.spawn.x);
+    const before=h.position();
+    if(stop==="release")h.docEvents.keyup({code:"KeyA"});
+    if(stop==="dialog")h.enable(false);
+    if(stop==="blur")h.winEvents.blur();
+    h.advance(10); h.enable(true); h.advance(10);
+    assert.deepEqual(h.position(),before);
+  }
+  const h=controller();
+  h.key("KeyA",{target:{inRoot:true,closest:()=>({})}});
+  h.advance(10); assert.deepEqual(h.position(),map.spawn);
+});
+
+test("arrow keys do not move and diagonal WASD keeps the same speed", () => {
+  const h=controller();
+  assert.equal(h.key("ArrowLeft").defaultPrevented,undefined);
+  h.advance(20); assert.deepEqual(h.position(),map.spawn);
+  h.key("KeyA"); h.key("KeyW"); h.advance(6);
+  const p=h.position();
+  assert.ok(Math.abs(Math.hypot(p.x-map.spawn.x,p.y-map.spawn.y)-16)<.001);
+});
+
+test("the whole map stays fixed while the icon moves and reset clears pending movement", () => {
+  const h=controller(1000,900);
+  const fixedTransform=h.stage.style.transform;
+  h.walk("KeyD",240);
+  assert.equal(h.stage.style.transform,"none");
+  assert.equal(h.stage.style.transform,fixedTransform);
+  assert.equal(h.stage.style.width,"100%");
+  assert.equal(h.stage.style.height,"100%");
+  assert.notDeepEqual(h.position(),map.spawn);
+  assert.ok(h.movement.trail.length);
+  h.movement.reset(map.spawn);
+  assert.equal(h.movement.trail.length,0);
+  assert.deepEqual(h.position(),map.spawn);
+});
+
+test("room walls, furniture and the outer boundary block movement", () => {
+  const h=controller();
+  h.walk("KeyD",80);
+  h.walk("KeyW",80);
+  assert.ok(h.position().y >= 531 && h.position().y < map.spawn.y);
+  assert.equal(world.canStand(map,200,470),false);
+  assert.equal(world.canStand(map,800,1100),false);
+  assert.equal(world.clearLine(map,{x:780,y:400},{x:755,y:400}),false);
+});
+
+test("canvas does not draw room titles, corridor names or directions", () => {
+  const labels=[];
+  const context = {fillRect(){},save(){},restore(){},translate(){},fillText(text){labels.push(text);}};
+  const window={};
+  vm.runInNewContext(readFileSync(join(__dirname,"../../static/js/office_scene.js"),"utf8"),{window});
+  window.drawOfficeScene({width:map.width,height:map.height,getContext:()=>context},{day:7,tier:3},map);
+  const forbidden = /화장실|탕비실|업무\s?공간|연결\s?복도|오른쪽.*복도|회의실|MY DESK/;
+  assert.ok(labels.every(label=>!forbidden.test(label)));
+});

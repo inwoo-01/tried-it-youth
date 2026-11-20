@@ -1,0 +1,33 @@
+/* 지도는 프레임 안에 고정하고 주인공 아이콘의 좌표만 변경합니다. */
+.office-rpg .office-stage { aspect-ratio: 1000/600; position: relative; overflow: hidden; touch-action: manipulation; }
+.office-rpg .office-stage:focus-visible { outline: 3px solid #80dbd5; outline-offset: -3px; }
+.office-rpg .office-world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.office-rpg .office-world canvas { width: 100%; height: 100%; }
+.office-rpg .office-world .office-hotspot {
+  width: clamp(40px, 6vw, 80px); height: clamp(50px, 7vw, 76px); min-width: 0; max-width: none; padding: 0; gap: 3px;
+  background: transparent; border: 0; box-shadow: none; border-radius: 50%;
+  transform: translate(-50%, -100%); justify-content: flex-end;
+}
+.office-rpg .office-world .office-hotspot > span { font-size: clamp(22px, 2.8vw, 38px); filter: drop-shadow(0 3px 1px #13263888); }
+.office-rpg .office-world .office-hotspot > b { font-size: clamp(10px, .95vw, 14px); color: #fff8e5; text-shadow: 0 2px 2px #142638, 1px 0 #142638, -1px 0 #142638; }
+.office-rpg .office-world .office-hotspot > small { display: none; }
+.office-rpg .office-world .office-hotspot:hover,
+.office-rpg .office-world .office-hotspot:focus-visible,
+.office-rpg .office-world .office-hotspot.keyboard-near { background: transparent; transform: translate(-50%, -100%); z-index: 4; outline: none; }
+.office-rpg .office-world .office-hotspot::after { content: ""; position: absolute; bottom: -4px; width: 38px; height: 9px; border-radius: 50%; background: #172c3f55; }
+.office-rpg .office-world .office-hotspot.keyboard-near::after,
+.office-rpg .office-world .office-hotspot:focus-visible::after { box-shadow: 0 0 0 2px #a8ffdf; background: #80dbd56b; }
+.office-rpg .office-world .player { z-index: 3; pointer-events: auto; }
+.office-rpg .office-world .player.is-walking > span { animation: office-space-walk .22s ease-in-out infinite alternate; }
+.office-rpg .office-stress-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: #213a49; font-size: 14px; }
+.office-rpg .office-stress-panel label { font-weight: 800; margin: 0; }
+.office-rpg .office-stress-panel meter { width: 130px; height: 20px; }
+.office-rpg #office-stress-help { color: #cbe3e0; }
+.office-rpg .office-rest-scene { text-align: center; padding: 25px; border-radius: 16px; background: #e1f3ea; }
+.office-rpg .office-rest-icon { display: block; font-size: 64px; margin: 10px; animation: office-space-rest .8s ease-in-out 2; }
+.office-rpg .office-rest-note { font-size: 14px; color: #476170; }
+.office-rpg .office-modal-stress { font-size: 14px; color: #356562; white-space: nowrap; margin-left: auto; }
+@keyframes office-space-walk { from { transform: translateY(-2px) rotate(-5deg); } to { transform: translateY(2px) rotate(5deg); } }
+@keyframes office-space-rest { 50% { transform: translateY(-6px); } }
+@media (max-width: 650px) { .office-rpg .office-stage { aspect-ratio: 640/480; } }
+@media (prefers-reduced-motion: reduce) { .office-rpg .office-rest-icon,.office-rpg .office-world .player.is-walking > span { animation: none; } }
