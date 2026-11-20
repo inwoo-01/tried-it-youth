@@ -12,6 +12,7 @@
   const overlay = $("office-overlay");
   const modalBody = $("office-modal-body");
   const reader = $("mail-reader");
+  const frameNotes = root.querySelector(".office-frame-notes");
   const html = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[char]));
@@ -21,10 +22,38 @@
   let busy = false;
   let sceneIndex = 0;
   let lockedModal = false;
+  let confirmation = null;
   let previousFocus = null;
   let toastTimer;
   let questionDraft = "";
   let draft = { mission: null, recipient: "", subject: "", body: "" };
+  let saveTimer;
+  const stage = $("office-stage");
+  const movement = createOfficeMovement({
+    viewport: stage, world: $("office-world"), player: root.querySelector(".office-hotspot.player"),
+    hint: $("office-movement-hint"),
+    canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !busy && !document.hidden && !frameNotes?.open
+      && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden")),
+    onInteract: (place) => run(() => openPlace(place)),
+    onIdle: () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { if (!busy && movement.trail.length) run(async () => {}); }, 200);
+    },
+  });
+
+  async function saveMovement() {
+    // 매 프레임 요청하지 않고 128점씩 보냅니다. 확인된 경로만 세션에 남습니다.
+    try {
+      while (movement.trail.length) {
+        const path = movement.trail.slice(0,128);
+        await action("move", { path });
+        movement.trail.splice(0,path.length);
+      }
+    } catch (error) {
+      movement.reset(data.state.position);
+      throw error;
+    }
+  }
 
   const person = (id) => id === "me"
     ? (data.state.character || { name: "신입사원", address: "newbie@munhae.example", emoji: "🙋" })
@@ -63,6 +92,9 @@
   }
 
   function openModal(title, body, locked = false) {
+    movement.pause();
+    confirmation = null;
+    if (frameNotes) frameNotes.open = false;
     if (overlay.classList.contains("is-hidden")) previousFocus = document.activeElement;
     lockedModal = locked;
     $("office-modal-title").textContent = title;
@@ -77,8 +109,15 @@
     if (lockedModal && !force) return;
     overlay.classList.add("is-hidden");
     lockedModal = false;
+    confirmation = null;
     if (!workspace.classList.contains("is-hidden")) workspace.querySelector("button")?.focus();
     else if (previousFocus?.isConnected) previousFocus.focus();
+    else stage.focus({ preventScroll: true });
+  }
+
+  function confirmInFrame(title, message, work) {
+    openModal(title, `<p>${html(message)}</p><div class="office-action-row"><button type="button" class="office-btn" data-task="confirm-frame">진행하기</button><button type="button" class="office-btn muted" data-task="close">취소</button></div>`);
+    confirmation = work;
   }
 
   function renderOffice() {
@@ -87,7 +126,7 @@
     $("office-heading").textContent = `🏢 문해전자 · 신입사원 ${ordinal} 출근`;
     $("office-day").textContent = `DAY ${s.day} / 7 · ${s.complete ? "과정 완료" : s.day_title}`;
     $("office-player").textContent = s.character ? `${s.character.emoji} ${s.character.name} · 신입` : "👤 입사 전";
-    $("office-player-emoji").textContent = s.character?.emoji || "🙋";
+    $("office-player-emoji").textContent = !s.character ? "🙋" : s.character.gender === "male" ? "🚶🏻‍♂️" : "🚶🏻‍♀️";
     $("office-player-name").textContent = s.character?.name || "신입사원";
     $("office-wallet").textContent = `🪙 ${s.coins}G`;
     $("office-unread").textContent = s.unread_count;
@@ -111,7 +150,16 @@
     $("office-logs").innerHTML = s.log.slice(-7).reverse().map((line) => `<div>${html(line)}</div>`).join("");
     $("office-ai-spot").classList.toggle("senior-gone", s.complete);
     $("office-ai-label").textContent = data.ai.label;
-    drawOfficeScene($("office-canvas"), s);
+    const stressFace = s.stress >= 10 ? "😵" : s.stress >= 7 ? "😣" : s.stress >= 3 ? "😐" : "😌";
+    const stressLabel = `${stressFace} 스트레스 ${s.stress} / 10`;
+    $("office-stress").textContent = stressLabel;
+    $("mail-stress").textContent = stressLabel;
+    $("office-modal-stress").textContent = stressLabel;
+    $("office-stress-gauge").value = s.stress;
+    $("office-stress-help").textContent = s.stress === 0 ? "지금은 마음이 편안한 상태예요."
+      : s.stress === 10 ? "많이 긴장했네요. 잠깐 휴식을 취해보세요." : "업무 사이 화장실·탕비실에서 잠깐 쉬어가도 좋아요.";
+    drawOfficeScene($("office-canvas"), s, data.office_map);
+    movement.sync(data.office_map, s.position);
   }
 
   function chooseCharacter() {
@@ -139,10 +187,14 @@
   }
 
   async function openMail(targetSection = "inbox", itemId = null, recipient = null) {
+    movement.pause();
+    if (frameNotes) frameNotes.open = false;
     closeModal(true);
     section = targetSection;
     ensureDraft(recipient);
     selection = itemId;
+    root.classList.add("is-mail-open");
+    document.body.classList.add("office-mail-open");
     workspace.classList.remove("is-hidden");
     if (section === "inbox") {
       const item = data.mail.find((mail) => mail.id === selection && mail.folder === "inbox") || taskMail()
@@ -157,7 +209,9 @@
 
   function closeMail() {
     workspace.classList.add("is-hidden");
-    root.querySelector('[data-place="desk"]')?.focus();
+    root.classList.remove("is-mail-open");
+    document.body.classList.remove("office-mail-open");
+    stage.focus({ preventScroll: true });
   }
 
   function renderMail() {
@@ -324,7 +378,20 @@
   async function openPlace(place) {
     if (!data.state.character) return chooseCharacter();
     if (data.state.intro_pending) { sceneIndex = 0; showScene(); return; }
+    if (["toilet", "pantry"].includes(place)) {
+      if (!movement.isNear(place)) { toast("해당 장소까지 걸어가 주세요."); return; }
+      await action("visit", { place });
+      const target = data.office_map.places[place];
+      const prompt = place === "toilet" ? "잠깐 화장실에서 쉬어가시겠어요?" : "따뜻한 차 한 잔 마시며 잠깐 쉬어갈까요?";
+      const available = data.state.rest_available[place];
+      const relief = data.state.rest_relief[place];
+      openModal(`${target.icon} ${target.name}`, `<div class="office-rest-scene"><span class="office-rest-icon">${target.icon}</span><p>${prompt}</p></div>
+        <p class="office-rest-note">${available ? `이번 미션에서 스트레스 -${relief} · 최저 0` : "이번 미션의 휴식 효과는 이미 사용했어요. 방문은 언제든 가능해요."}</p>
+        <div class="office-action-row"><button type="button" class="office-btn" data-rest="${place}" ${available ? "" : "disabled"}>잠깐 쉬기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>`);
+      return;
+    }
     if (place === "desk") return openMail();
+    if (place === "meeting") return openModal("회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="close">사무실로 돌아가기</button></div>');
     if (place === "ai") return openMail("ai");
     if (place === "board") return showGlossary();
     if (place === "shop") return showShop();
@@ -332,13 +399,14 @@
     if (place === "help") return showHelp();
     if (place === "nextday") return nextDay();
     if (place === "reset") {
-      if (!window.confirm("문해메일의 캐릭터·진행·메일·포인트를 모두 초기화할까요? 이전 버전 게임 기록은 유지됩니다.")) return;
-      await action("reset");
-      draft = { mission: null, recipient: "", subject: "", body: "" };
-      questionDraft = "";
-      closeMail();
-      chooseCharacter();
-      return;
+      return confirmInFrame("처음부터 시작할까요?", "문해메일의 캐릭터·진행·메일·포인트를 모두 초기화할까요? 이전 버전 게임 기록은 유지됩니다.", async () => {
+        await action("reset");
+        movement.reset(data.state.position);
+        draft = { mission: null, recipient: "", subject: "", body: "" };
+        questionDraft = "";
+        closeMail();
+        chooseCharacter();
+      });
     }
     if (data.state.complete) return openModal(`${person(place).emoji} ${person(place).name}`, '<p>7일 동안 수고했어요! 앞으로도 낯선 표현을 만나면 확인해 보세요.</p>');
     if (data.state.day_finished) return showDayEnd();
@@ -365,6 +433,7 @@
 
   async function handleTask(name) {
     if (name === "close") return closeModal();
+    if (name === "confirm-frame") { if (confirmation) await confirmation(); return; }
     if (name === "next-scene") {
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
       else { await action("finish_intro"); closeModal(true); await openMail(); }
@@ -379,14 +448,17 @@
   async function run(work, button = null) {
     if (busy || !data) return;
     busy = true;
+    movement.pause();
+    clearTimeout(saveTimer);
     root.setAttribute("aria-busy", "true");
     if (button) button.disabled = true;
-    try { await work(); }
+    try { await saveMovement(); await work(); }
     catch (error) { toast(error.message); }
     finally {
       busy = false;
       root.setAttribute("aria-busy", "false");
       if (button?.isConnected) button.disabled = false;
+      movement.sync(data.office_map, data.state.position);
     }
   }
 
@@ -395,7 +467,12 @@
     if (!button || button.disabled || button.type === "submit") return;
     if (button.id === "office-modal-close") return closeModal();
     run(async () => {
-      if (button.dataset.choose) {
+      if (button.dataset.rest) {
+        const result = await action("rest", { place: button.dataset.rest });
+        const delta = result.rest_result.delta;
+        openModal("잠깐 쉬어가기", `<div class="office-rest-scene"><span class="office-rest-icon">${button.dataset.rest === "toilet" ? "🌿" : "☕"}</span><p>${html(result.rest_result.message)}</p><b>스트레스 ${data.state.stress} / 10</b></div><div class="office-action-row"><button type="button" class="office-btn" data-task="close">업무로 돌아가기</button></div>`);
+        toast(delta < 0 ? `☕ 잠시 휴식했습니다. 스트레스 ${delta}` : result.rest_result.message);
+      } else if (button.dataset.choose) {
         await action("choose_character", { gender: button.dataset.choose });
         sceneIndex = 0;
         showScene();
@@ -406,11 +483,13 @@
       else if (button.dataset.task) await handleTask(button.dataset.task);
       else if (button.dataset.buy) { await action("buy", { item_id: button.dataset.buy }); showShop(); toast("사무실에 소품을 설치했어요."); }
       else if (button.dataset.preview) {
-        if (!window.confirm("시연용 DAY 이동입니다. 현재 날짜와 미션이 바뀌고 이전 기록은 보존됩니다. 이동할까요?")) return;
-        await action("preview_day", { day: Number(button.dataset.preview) });
-        closeMail();
-        sceneIndex = 0;
-        showScene();
+        const day = Number(button.dataset.preview);
+        confirmInFrame("DAY 이동 확인", "시연용 DAY 이동입니다. 현재 날짜와 미션이 바뀌고 이전 기록은 보존됩니다. 이동할까요?", async () => {
+          await action("preview_day", { day });
+          closeMail();
+          sceneIndex = 0;
+          showScene();
+        });
       }
     }, button);
   });
@@ -433,7 +512,9 @@
         draft.body = $("mail-body").value;
         const result = await action("send", { mission_id: draft.mission, recipient: draft.recipient, subject: draft.subject, body: draft.body });
         await openMail("inbox", result.reply_id);
-        toast("📨 새 답장이 도착했습니다.");
+        const change = result.stress_change;
+        toast(change ? (change.delta > 0 ? "⚠️ 회사어를 잘못 이해해 지적받았습니다. 스트레스 +1"
+          : "직원의 지적을 확인했어요. 스트레스는 최대 10으로 유지돼요.") : "📨 새 답장이 도착했습니다.");
       } else {
         questionDraft = $("mail-question").value;
         await action("ask", { question: questionDraft });
@@ -449,6 +530,7 @@
     if (event.key === "Escape") {
       if (!overlay.classList.contains("is-hidden")) closeModal();
       else if (!workspace.classList.contains("is-hidden")) closeMail();
+      else if (frameNotes?.open) { frameNotes.open = false; frameNotes.querySelector("summary")?.focus(); }
     }
     const dialog = !overlay.classList.contains("is-hidden") ? overlay : !workspace.classList.contains("is-hidden") ? workspace : null;
     if (event.key !== "Tab" || !dialog) return;

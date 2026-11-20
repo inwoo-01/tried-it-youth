@@ -1,0 +1,150 @@
+/* 지도와 상태는 게임 프레임에 고정하고 메일은 브라우저 전체 화면으로 엽니다. */
+.office-page {
+  box-sizing: border-box; margin: 0; min-height: 100vh; min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0, #31474a, #121d24 70%);
+}
+.office-page-main { box-sizing: border-box; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 16px; display: grid; place-items: center; }
+.office-frame {
+  box-sizing: border-box; position: relative; isolation: isolate; overflow: hidden;
+  width: min(1560px, 100%); height: min(960px, calc(100vh - 32px)); height: min(960px, calc(100dvh - 32px));
+  min-height: min(540px, calc(100vh - 32px)); min-height: min(540px, calc(100dvh - 32px));
+  padding: 0; border: 3px solid #839e99; border-radius: 12px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #162a34; box-shadow: 0 0 0 5px #09151b, 0 22px 60px #0006;
+}
+.office-frame .office-top {
+  position: relative; margin: 0; padding: 14px 18px; gap: 14px; border-bottom: 2px solid #54706d;
+  background: linear-gradient(110deg, #1b3c43, #192f3c); flex-wrap: nowrap;
+}
+.office-frame .office-brand { min-width: 250px; }
+.office-frame .office-brand h1 { font-size: 25px; line-height: 1.2; letter-spacing: -.8px; }
+.office-frame .office-brand h1 > span { display: block; margin: 5px 0 0; font-size: 11px; letter-spacing: 2px; }
+.office-frame .office-brand p { display: none; }
+.office-frame .brand-symbol { width: 43px; height: 43px; flex-shrink: 0; }
+.office-frame .office-top-actions { justify-content: flex-end; gap: 8px; }
+.office-frame .office-btn.small { font-size: 14px; padding: 7px 10px; }
+.office-frame .office-pill { font-size: 14px; padding: 7px 10px; }
+.office-frame .office-wallet { font-size: 14px; }
+.office-frame .office-layout { min-height: 0; gap: 0; grid-template-columns: minmax(0, 1fr) 300px; }
+.office-frame .office-game-panel {
+  position: relative; min-height: 0; align-self: stretch;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+}
+.office-frame .office-panel-head { padding: 12px 18px; border-bottom: 1px solid #405b64; font-size: 14px; }
+.office-frame .office-panel-head > span { font-size: 13px; }
+.office-frame .office-stage { aspect-ratio: auto; width: 100%; height: 100%; min-height: 0; background: #142333; }
+.office-frame .office-stress-panel {
+  position: static; max-width: none; padding: 8px 16px; gap: 10px;
+  border: 0; border-bottom: 1px solid #405b64; border-radius: 0; background: #213a49;
+  box-shadow: none;
+}
+.office-frame .office-stress-panel meter { width: 92px; }
+.office-frame #office-stress-help { font-size: 13px; }
+.office-frame .office-hintbar { min-height: 40px; padding: 10px 16px; gap: 8px; font-size: 13px; border-top: 1px solid #405b64; }
+.office-frame .office-hintbar > span:last-child { display: none; }
+.office-frame .office-sidebar {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
+  align-content: start; min-height: 0; gap: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 0; background: #1a303b; border-left: 2px solid #506d70;
+}
+.office-frame .office-sidecard {
+  padding: 18px; margin: 0; border: 0; border-bottom: 1px solid #405a66;
+  border-radius: 0; background: transparent; min-width: 0;
+}
+.office-frame .office-sidebar .office-sidecard:last-child { grid-column: auto; }
+.office-frame .office-sidecard h2 { font-size: 19px; margin: 8px 0 12px; }
+.office-frame .office-sidecard p,.office-frame .office-goal { font-size: 14px; line-height: 1.65; }
+.office-frame .office-eyebrow { font-size: 11px; letter-spacing: 1.5px; }
+.office-frame .office-week-progress .day-cell { font-size: 12px; padding: 8px 2px; }
+.office-frame .office-npc-row { margin-top: 13px; }
+.office-frame .office-npc-row b { font-size: 14px; }
+.office-frame .office-npc-row small { font-size: 12px; }
+.office-frame .office-log { max-height: 190px; }
+.office-frame .office-log > div { font-size: 13px; }
+.office-frame-footer {
+  position: relative; display: flex; justify-content: space-between; align-items: center;
+  min-height: 46px; gap: 12px; padding: 10px 16px; border-top: 2px solid #54706d; background: #172e38;
+}
+.office-controls { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #c4d8d5; }
+.office-controls > span { display: flex; align-items: center; gap: 4px; }
+.office-controls kbd {
+  padding: 2px 5px; border: 1px solid #597c7a; border-radius: 4px; background: #304d55;
+  color: #f1f5df; font-size: 12px; box-shadow: 0 2px #091b23;
+}
+.office-frame-notes { position: relative; flex-shrink: 0; }
+.office-frame-notes > summary { color: #bdd4cf; cursor: pointer; font-size: 13px; }
+.office-frame-notes-body {
+  position: absolute; right: 0; bottom: calc(100% + 16px); width: min(500px, calc(100vw - 64px));
+  max-height: 45vh; overflow: auto; padding: 16px; z-index: 20;
+  background: #213f4b; border: 1px solid #7aa094; border-radius: 8px; box-shadow: 0 8px 24px #0006;
+}
+.office-frame .office-disclaimer { margin: 0; font-size: 13px; line-height: 1.7; color: #c3d8d5; }
+.office-frame .office-disclaimer + .office-disclaimer { margin-top: 12px; }
+/* fixed를 사용하면 브라우저 전체를 덮으므로 프레임을 기준으로 한 absolute로 제한합니다. */
+.office-frame .office-overlay { position: absolute; inset: 0; padding: 18px; background: #071b27c9; }
+.office-frame .office-modal {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(720px, 100%);
+  max-height: 100%; overflow: hidden; border-radius: 10px;
+}
+.office-frame .office-modal-head { flex-wrap: wrap; gap: 8px; }
+.office-frame .office-modal-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.office-frame.is-mail-open { overflow: visible; }
+.office-page.office-mail-open { overflow: hidden; }
+.office-frame .mail-workspace {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+  max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+}
+.office-frame .mail-header,.office-frame .mail-toolbar { flex-shrink: 0; }
+.office-frame .office-toast { position: absolute; bottom: 58px; max-width: calc(100% - 32px); font-size: 14px; }
+@media (max-width: 1100px) {
+  .office-frame .office-layout { grid-template-columns: minmax(0, 1fr) 265px; }
+  .office-frame .office-brand { min-width: 205px; }
+  .office-frame .office-brand h1 { font-size: 23px; }
+  .office-frame .office-top { padding: 12px; }
+  .office-frame .office-top-actions { gap: 6px; }
+  .office-frame .office-top-actions .office-pill { display: none; }
+  .office-frame .office-sidecard { padding: 14px; }
+}
+@media (max-width: 760px) {
+  .office-page-main { padding: 6px; }
+  .office-frame { height: calc(100vh - 12px); height: calc(100dvh - 12px); min-height: 0; border-width: 2px; border-radius: 8px; }
+  .office-frame .office-top { flex-wrap: wrap; gap: 10px; padding: 10px; }
+  .office-frame .office-brand { min-width: 0; }
+  .office-frame .office-brand h1 { font-size: 20px; }
+  .office-frame .office-brand h1 > span { display: none; }
+  .office-frame .brand-symbol { width: 30px; height: 30px; font-size: 20px; border-width: 2px; }
+  .office-frame .office-top-actions { flex: 1 1 100%; justify-content: flex-start; gap: 6px; }
+  .office-frame .office-top-actions .office-btn.small { min-height: 34px; font-size: 12px; padding: 5px 7px; }
+  .office-frame .office-wallet { position: absolute; top: 10px; right: 10px; margin-left: 0; font-size: 12px; padding: 6px; }
+  .office-frame .office-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 160px; }
+  .office-frame .office-panel-head { padding: 8px 10px; font-size: 12px; }
+  .office-frame .office-panel-head > span { font-size: 11px; }
+  .office-frame .office-stress-panel { padding: 6px 10px; gap: 6px; font-size: 12px; }
+  .office-frame #office-stress-help { display: none; }
+  .office-frame .office-stress-panel meter { width: 68px; }
+  .office-frame .office-hintbar { min-height: 32px; padding: 7px 10px; font-size: 12px; }
+  .office-frame .office-sidebar {
+    display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(310px, 85%);
+    grid-template-rows: minmax(0, 1fr); overflow-x: auto; overflow-y: hidden;
+    border-left: 0; border-top: 2px solid #506d70; scroll-snap-type: x proximity;
+  }
+  .office-frame .office-sidecard { overflow-y: auto; border-bottom: 0; border-right: 1px solid #405a66; scroll-snap-align: start; padding: 12px; }
+  .office-frame .office-sidecard h2 { font-size: 17px; }
+  .office-frame .office-week-progress { margin: 8px 0; }
+  .office-frame .office-frame-footer { padding: 8px 10px; min-height: 38px; }
+  .office-frame .office-controls { gap: 10px; font-size: 11px; }
+  .office-frame .office-controls > span:last-child { display: none; }
+  .office-frame .office-controls kbd { font-size: 10px; padding: 2px 3px; }
+  .office-frame .office-frame-notes > summary { font-size: 12px; }
+  .office-frame .office-overlay { padding: 8px; }
+  .office-frame .office-modal-head { padding: 10px; }
+  .office-frame .office-modal-head h2 { font-size: 16px; }
+  .office-frame .office-modal-stress { font-size: 12px; }
+  .office-frame .office-modal-body { padding: 12px; }
+  .office-frame .mail-workspace { inset: 0; }
+}
+@media (max-width: 760px) and (max-height: 650px) {
+  .office-frame .office-layout { grid-template-rows: minmax(0, 1fr) 110px; }
+  .office-frame .office-brand { display: none; }
+}

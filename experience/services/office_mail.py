@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from experience.services.office_game import GameError, SHOP_ITEMS, clean_text
+from experience.services import office_space
 
 logger = logging.getLogger(__name__)
 SESSION_KEY = "office_mail_game_v1"
@@ -43,6 +44,7 @@ def initial_state():
         "seen_days": [], "day_finished": False, "complete": False, "ending_seen": False,
         "mail": [], "questions": [], "learned_terms": [], "log": [],
         "coins": 0, "rewarded_days": [], "purchased": [],
+        **office_space.defaults(),
     }
 
 
@@ -55,6 +57,17 @@ def load_state(request):
     state = request.session.get(SESSION_KEY)
     if not isinstance(state, dict) or state.get("version") != 1:
         state = initial_state()
+        save_state(request, state)
+    # 기능 추가 전 세션에는 새 항목만 채우고 기존 메일·진도는 보존합니다.
+    map_changed = state.get("map_version") != office_space.office_map()["version"]
+    missing = {key: value for key, value in office_space.defaults().items() if key not in state}
+    if missing or map_changed:
+        state.update(missing)
+        if map_changed:
+            # 이전 복도 좌표에 갇히지 않도록 위치만 옮기고 학습·스트레스 기록은 보존합니다.
+            state["position"] = dict(office_space.office_map()["spawn"])
+            state["map_version"] = office_space.office_map()["version"]
+        state["revision"] += 1
         save_state(request, state)
     return state
 
@@ -166,12 +179,14 @@ def snapshot(state):
             "questions_count": len(state["questions"]),
             "unread_count": sum(not item["read"] for item in state["mail"] if item["folder"] == "inbox"),
             "definitions": definitions,
+            **office_space.public_state(state, mission["id"]),
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.
         "mission": {key: mission[key] for key in ("id", "from", "to", "task", "terms")},
         "mail": state["mail"], "questions": state["questions"], "contacts": list(CONTACTS),
         "shop": list(SHOP_ITEMS), "scenes": scenes(state), "last_attempt": latest_attempt(state),
         "ai": {"mode": backend.mode, "label": backend.label},
+        "office_map": office_space.office_map(),
     }
 
 
@@ -207,9 +222,19 @@ def apply_action(request, data):
         if not state["character"]:
             raise GameError("먼저 주인공을 선택해 주세요.", 409)
         mission = current_mission(state)
-        if action in ("send", "next", "undo") and data.get("mission_id") != mission["id"]:
+        if action in ("send", "next", "undo", "visit", "rest") and data.get("mission_id") != mission["id"]:
             raise GameError("현재 업무가 바뀌었어요. 새 업무 메일을 확인해 주세요.", 409)
-        if action == "finish_intro":
+        if action in ("move", "visit", "rest"):
+            if state["day"] not in state["seen_days"]:
+                raise GameError("먼저 출근 이야기를 확인해 주세요.", 409)
+            if action == "move":
+                office_space.move(state, data.get("path"))
+            elif action == "visit":
+                office_space.visit(state, data.get("place"), mission["id"])
+            else:
+                extra["rest_result"] = office_space.rest(state, data.get("place"), mission["id"])
+                add_log(state, f"휴식 · 스트레스 {extra['rest_result']['delta']:+d} · {extra['rest_result']['message']}")
+        elif action == "finish_intro":
             if state["day"] not in state["seen_days"]:
                 state["seen_days"].append(state["day"])
                 add_log(state, "출근 이야기를 확인했습니다.")
@@ -246,6 +271,13 @@ def apply_action(request, data):
             state["mail"].append({**common, "id": reply_id, "kind": "reply", "folder": "inbox", "from": recipient_id,
                                   "to": "me", "subject": subject if subject.lower().startswith("re:") else "Re: " + subject,
                                   "body": response["reply"], "read": False, "in_reply_to": sent_id})
+            # 정해진 수신인의 실패 판정으로 회신이 실제 저장된 경우만 지적 이벤트입니다.
+            # AI 문구에 특정 단어가 있는지 검색하거나 단순 발송·읽기만으로 올리지 않습니다.
+            reaction = "correction" if right_person and not response["understood"] else "acknowledged"
+            state["mail"][-1]["reaction"] = reaction if right_person else "wrong_recipient"
+            if reaction == "correction":
+                extra["stress_change"] = office_space.event(state, reply_id, "npc_correction", 1, mission["id"])
+                add_log(state, f"직원 지적 · 스트레스 {extra['stress_change']['delta']:+d}")
             add_log(state, f"{PEOPLE[recipient_id]['name']}에게 메일 발송 · {'전달 성공' if common['success'] else '재확인 필요'}")
             extra["reply_id"] = reply_id
         elif action == "ask":

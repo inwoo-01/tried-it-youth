@@ -29,6 +29,10 @@
 
 ## HTTP API
 
+사무실 이동·휴식 확장으로 같은 action API에 `move`, `visit`, `rest`가 추가되었습니다.
+스냅샷은 `office_map`과 위치·방문·휴식·가상 스트레스 상태도 제공합니다.
+요청 검증과 세션 구조는 [공간 시스템 개발 안내](office-space.md)를 참고합니다.
+
 - `GET /office/api/mail/state/`: 공개 스냅샷. 사용자별 응답이므로 `Cache-Control: no-store`.
 - `POST /office/api/mail/action/`: JSON + 기존 CSRF 쿠키/헤더. `action`과 현재 `revision` 필수.
 - `send`, `undo`, `next`에는 현재 `mission_id`도 필수. 오래된 화면에서 다른 업무를 진행시키지 않도록 검사한다.
