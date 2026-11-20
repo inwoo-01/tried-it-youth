@@ -1,6 +1,6 @@
 # 회사어·업무 맥락 학습 AI Agent
 
-사회초년생이 가상 회사의 낯선 표현과 업무 소통을 경험하도록 돕습니다. 하나의 모델이 업무 요청자·동료·상대방을 연기합니다. Django, URL, DB, 프론트에 연결하지 않은 AI 개발 전용 모듈입니다. 시나리오 JSON은 읽기 전용입니다.
+사회초년생이 가상 회사의 낯선 표현과 업무 소통을 경험하도록 돕습니다. 웹 게임에서는 팀장 메신저의 자유 질문을 OfficeAgent가 처리합니다. 서버는 현재 메일 미션과 최근 대화, 발송 기록을 전달합니다. 발송 완료 보고와 다음 미션 진행은 Django가 검증합니다. 독립 실행 모드에서는 업무 요청자·동료·상대방의 대화를 시험할 수 있습니다.
 
 ## 실행
 
@@ -52,7 +52,7 @@ assessments는 provenance=model_interpretation으로 저장해 관찰 사실과 
 
 ## AI 호출 설정
 
-기존 루트 .env의 GMS_KEY/GMS_BASE_URL, 선택 값 GMS_MODEL을 사용합니다. 기본 모델은 gpt-4.1-mini입니다. 키를 출력하거나 Git에 올리지 않습니다. OpenAI로 전환할 때 아래 공통 변수를 설정하면 우선 적용됩니다.
+manage.py 옆 .env의 GMS_KEY를 사용합니다. 기본 모델은 gpt-4.1-mini이며 GMS의 OpenAI Chat Completions API를 호출합니다. GMS_BASE_URL과 GMS_MODEL을 설정하면 기본값을 변경할 수 있습니다. 키를 출력하거나 Git에 올리지 않습니다. 아래 공통 변수에 API 키를 설정하면 우선 적용됩니다.
 
 ```dotenv
 AI_API_KEY=

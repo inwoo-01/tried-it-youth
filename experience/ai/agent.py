@@ -52,9 +52,9 @@ TOOLS = [
 
 
 class OfficeAgent:
-    def __init__(self, client, scenario_path=None, mission_id='mission-01', action_executor=None):
+    def __init__(self, client, scenario_path=None, mission_id='mission-01', action_executor=None, *, mission=None):
         self.client = client
-        self.mission = load_mission(scenario_path or ROOT / 'scenarios/office_language_v1.json', mission_id)
+        self.mission = mission if mission is not None else load_mission(scenario_path or ROOT / 'scenarios/office_language_v1.json', mission_id)
         self.instructions = (Path(__file__).parent / 'prompts/coordinator.txt').read_text(encoding='utf-8')
         self.turns = []
         self.evidence = set()
