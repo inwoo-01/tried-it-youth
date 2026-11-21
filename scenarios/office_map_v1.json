@@ -394,9 +394,9 @@
       "type": "presentation",
       "rect": [
         1110,
-        48,
+        25,
         200,
-        24
+        18
       ],
       "solid": false
     },
@@ -613,10 +613,10 @@
       "id": "office-whiteboard",
       "type": "whiteboard",
       "rect": [
-        100,
-        36,
-        140,
-        40
+        96,
+        25,
+        132,
+        18
       ],
       "solid": false
     },
@@ -624,10 +624,10 @@
       "id": "office-clock",
       "type": "clock",
       "rect": [
-        330,
-        34,
-        22,
-        22
+        334,
+        26,
+        16,
+        16
       ],
       "solid": false
     },
@@ -635,10 +635,10 @@
       "id": "office-frame",
       "type": "frame",
       "rect": [
-        520,
-        36,
-        40,
-        28
+        522,
+        27,
+        30,
+        16
       ],
       "solid": false
     },
@@ -668,10 +668,10 @@
       "id": "meeting-notes",
       "type": "whiteboard",
       "rect": [
-        900,
-        36,
-        110,
-        40
+        896,
+        25,
+        112,
+        18
       ],
       "solid": false
     },
@@ -679,10 +679,10 @@
       "id": "meeting-clock",
       "type": "clock",
       "rect": [
-        1420,
-        34,
-        22,
-        22
+        1424,
+        26,
+        16,
+        16
       ],
       "solid": false
     },
@@ -690,10 +690,10 @@
       "id": "meeting-frame",
       "type": "frame",
       "rect": [
-        1340,
-        36,
-        40,
-        28
+        1346,
+        27,
+        30,
+        16
       ],
       "solid": false
     },
@@ -713,9 +713,9 @@
       "type": "noticeboard",
       "rect": [
         60,
-        392,
+        381,
         120,
-        40
+        18
       ],
       "solid": false
     },
@@ -723,10 +723,10 @@
       "id": "marketing-poster-a",
       "type": "frame",
       "rect": [
-        240,
-        392,
-        40,
-        30
+        242,
+        382,
+        22,
+        17
       ],
       "solid": false
     },
@@ -735,9 +735,9 @@
       "type": "frame",
       "rect": [
         300,
-        392,
-        40,
-        30
+        382,
+        22,
+        17
       ],
       "solid": false
     },
@@ -746,9 +746,9 @@
       "type": "clock",
       "rect": [
         640,
-        392,
-        22,
-        22
+        382,
+        16,
+        16
       ],
       "solid": false
     },
@@ -779,9 +779,9 @@
       "type": "noticeboard",
       "rect": [
         1290,
-        392,
+        381,
         90,
-        40
+        18
       ],
       "solid": false
     },
@@ -790,9 +790,9 @@
       "type": "clock",
       "rect": [
         960,
-        392,
-        22,
-        22
+        382,
+        16,
+        16
       ],
       "solid": false
     },
@@ -801,9 +801,9 @@
       "type": "frame",
       "rect": [
         1200,
-        392,
-        40,
-        28
+        383,
+        30,
+        16
       ],
       "solid": false
     },
@@ -845,9 +845,9 @@
       "type": "wcsign",
       "rect": [
         40,
-        744,
-        40,
-        26
+        738,
+        34,
+        16
       ],
       "solid": false
     },
@@ -889,9 +889,9 @@
       "type": "noticeboard",
       "rect": [
         1500,
-        752,
+        737,
         56,
-        40
+        18
       ],
       "solid": false
     },
@@ -900,9 +900,9 @@
       "type": "clock",
       "rect": [
         660,
-        748,
-        22,
-        22
+        738,
+        16,
+        16
       ],
       "solid": false
     },

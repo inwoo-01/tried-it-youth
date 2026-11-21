@@ -108,6 +108,8 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     fill(x+8,top,w-16,2,shade(room.floor,.6));
     for(let col=x+8+48;col<x+w-8;col+=48) fill(col,top+2,2,face-4,shade(room.floor,.66));
     fill(x+8,top+face-3,w-16,3,shade(room.floor,.52));
+    // 벽 앞면 아래 바닥에 1px 그림자 줄: 벽이 바닥 위에 서 있는 느낌을 준다
+    fill(x+8,top+face,w-16,1,shade(room.floor,.62));
   }
   // 출입문: 벽이 끊긴 자리에 문지방, 양쪽 벽 끝에 문틀, 방 안쪽에 발판 매트를 둡니다.
   function doorway(door) {
@@ -174,8 +176,8 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       box(x+w-70,y+24,44,30,"#9aa3a8","#47616e",3); fill(x+w-64,y+29,32,18,"#cfeef0");
       box(x+18,y+20,12,24,"#bfe3ec","#6f9aa6",2);
     } else if(object.type==="presentation") {
-      box(x,y,w,h,"#f3f1e8","#7a8890",4);
-      fill(x+22,y+7,90,3,"#9aaeb1"); fill(x+22,y+14,130,3,"#bac9c8");
+      box(x,y,w,h,"#f3f1e8","#7a8890",3);
+      fill(x+22,y+5,90,2,"#9aaeb1"); fill(x+22,y+10,130,2,"#bac9c8");
     } else if(object.type==="cabinet") {
       box(x,y,w,h,"#b7c6bd","#7b8e88",4);
       const rows=Math.max(2,Math.floor(h/42)), rowHeight=(h-10)/rows;
@@ -205,8 +207,9 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       fill(x+w*.45-2,y+h-12,4,4,"#e9c46a");
     } else if(object.type==="vanity") {
       // 거울 달린 세면대: 벽에 거울 2개, 아래 상판에 세면볼 2개와 수전
-      box(x+6,y-16,w/2-10,22,"#cfe9ef","#7b98a2",3); box(x+w/2+4,y-16,w/2-10,22,"#cfe9ef","#7b98a2",3);
-      fill(x+12,y-12,10,2,"#f4fbfb"); fill(x+w/2+10,y-12,10,2,"#f4fbfb");
+      // 거울은 세면대 바로 위 벽(벽 앞면 띠)에 건다
+      box(x+6,y-22,w/2-10,16,"#cfe9ef","#7b98a2",2); box(x+w/2+4,y-22,w/2-10,16,"#cfe9ef","#7b98a2",2);
+      fill(x+10,y-19,8,2,"#f4fbfb"); fill(x+w/2+8,y-19,8,2,"#f4fbfb");
       box(x,y+6,w,h-6,"#eef4ed","#8ea9ad",4);
       [x+14,x+w/2+8].forEach((bx)=>{
         box(bx,y+14,w/2-22,22,"#b2d5db","#779da7",3);
@@ -215,25 +218,26 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     } else if(object.type==="dryer") {
       box(x,y,w,h,"#f3efde","#a2b0aa",3);
       fill(x+6,y+h-7,w-12,4,"#68868e");
+    // ── 벽걸이 소품: 벽 윗선+앞면(약 20px 띠) 안에 걸리도록 작게 그린다 ──
     } else if(object.type==="whiteboard") {
-      box(x,y,w,h,"#fbfbf6","#7a8890",4);
-      fill(x+12,y+10,w*.45,3,"#3c8fb0"); fill(x+12,y+17,w*.6,3,"#b5574f"); fill(x+12,y+24,w*.35,3,"#3c8fb0");
-      box(x+w-38,y+8,26,20,"#fbfbf6","#3c8fb0",2);
-      fill(x+8,y+h-2,w-16,4,"#9aa49d");
+      box(x,y,w,h,"#fbfbf6","#7a8890",2);
+      fill(x+6,y+4,w*.42,2,"#3c8fb0"); fill(x+6,y+8,w*.58,2,"#b5574f"); fill(x+6,y+12,w*.3,2,"#3c8fb0");
+      box(x+w-26,y+4,18,9,"#fbfbf6","#3c8fb0",1);
+      fill(x+4,y+h-2,w-8,2,"#9aa49d");
     } else if(object.type==="noticeboard") {
-      box(x,y,w,h,"#c9a46c","#8a6a44",4);
+      box(x,y,w,h,"#c9a46c","#8a6a44",2);
       ["#f7f1c8","#cfe8f0","#f5d0c8","#e0f0cf","#f7f1c8"].forEach((color,i)=>{
-        const px=x+8+i*((w-24)/5), py=y+8+(i%2)*6;
-        if(px+14<x+w-6) { fill(px,py,14,16,color); fill(px+5,py-1,4,3,"#b5574f"); }
+        const px=x+5+i*((w-14)/5), py=y+3+(i%2)*2;
+        if(px+10<x+w-3) { fill(px,py,10,h-8,color); fill(px+4,py-1,3,2,"#b5574f"); }
       });
     } else if(object.type==="clock") {
-      fill(x+4,y,w-8,h,"#2b3440"); fill(x,y+4,w,h-8,"#2b3440");
-      fill(x+5,y+3,w-10,h-6,"#fbfbf6"); fill(x+3,y+5,w-6,h-10,"#fbfbf6");
-      fill(x+w/2-1,y+5,2,h/2-4,"#20303a"); fill(x+w/2,y+h/2-1,w/2-5,2,"#20303a");
+      fill(x+3,y,w-6,h,"#2b3440"); fill(x,y+3,w,h-6,"#2b3440");
+      fill(x+3,y+2,w-6,h-4,"#fbfbf6"); fill(x+2,y+3,w-4,h-6,"#fbfbf6");
+      fill(x+w/2-1,y+3,2,h/2-2,"#20303a"); fill(x+w/2,y+h/2-1,w/2-3,2,"#20303a");
     } else if(object.type==="frame") {
-      box(x,y,w,h,"#9ad0e0","#8a6a44",4);
-      fill(x+4,y+h*.55,w-8,h*.45-4,"#6bb29a");
-      fill(x+w*.3,y+h*.35,w*.25,h*.25,"#4f9a80"); fill(x+w-14,y+6,6,6,"#f5d58a");
+      box(x,y,w,h,"#9ad0e0","#8a6a44",2);
+      fill(x+2,y+h*.55,w-4,h*.45-2,"#6bb29a");
+      fill(x+w*.3,y+h*.35,w*.25,h*.25,"#4f9a80"); fill(x+w-8,y+3,4,4,"#f5d58a");
     } else if(object.type==="printer") {
       box(x,y+10,w,h-10,"#d6dcd9","#6f7f7c",3);
       box(x+6,y,w-12,14,"#eef1ee","#8a9996",2);
@@ -262,10 +266,10 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       fill(x+w/2-2,y+6,4,h-10,"#6b4a34"); fill(x+2,y+h-4,w-4,4,"#4a3424");
       fill(x+2,y+6,w-4,3,"#6b4a34"); box(x,y+10,10,18,"#47616e","#2b3440",2); box(x+w-10,y+8,10,14,"#b5716a","#7a4a44",2);
     } else if(object.type==="wcsign") {
-      box(x,y,w,h,"#fbfbf6","#47616e",3);
-      fill(x+9,y+5,5,5,"#3c8fb0"); fill(x+7,y+11,9,10,"#3c8fb0");
-      fill(x+w/2-1,y+4,2,h-8,"#9aa49d");
-      fill(x+w-14,y+5,5,5,"#c9574f"); fill(x+w-16,y+11,9,10,"#c9574f");
+      box(x,y,w,h,"#fbfbf6","#47616e",2);
+      fill(x+7,y+3,4,4,"#3c8fb0"); fill(x+6,y+7,6,h-9,"#3c8fb0");
+      fill(x+w/2-1,y+3,2,h-6,"#9aa49d");
+      fill(x+w-11,y+3,4,4,"#c9574f"); fill(x+w-12,y+7,6,h-9,"#c9574f");
     } else if(object.type==="cart") {
       box(x,y+10,w,h-14,"#e9c46a","#a8853a",3);
       box(x+6,y,18,18,"#7fb7c8","#4f7f8e",2); fill(x+w-14,y-14,4,26,"#8a6a44"); box(x+w-20,y-18,16,8,"#d9dfdc","#7f8f8c",2);
