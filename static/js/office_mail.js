@@ -195,7 +195,6 @@
     badge.textContent = fresh; badge.hidden = !fresh;
     $("office-drawer-btn").setAttribute("aria-label", `진행·성장 기록 ${drawerOpen() ? "닫기" : "열기"} (Tab·J)${fresh ? ` · 새 기록 ${fresh}개` : ""}`);
     $("office-ai-spot").classList.toggle("senior-gone", s.complete);
-    $("office-ai-label").textContent = data.ai.label;
     const stressFace = s.stress >= 10 ? "😵" : s.stress >= 7 ? "😣" : s.stress >= 3 ? "😐" : "😌";
     const stressLabel = `${stressFace} 스트레스 ${s.stress} / 10`;
     $("office-stress").textContent = stressLabel;
@@ -515,8 +514,8 @@
     if (workspace.classList.contains("is-hidden")) return;
     const s = data.state;
     workspace.dataset.section = section;
-    $("mail-account").textContent = `${s.character.name} · ${s.character.address} · 가상 사내 메일`;
-    $("mail-day").textContent = `DAY ${s.day} / 7 · 외부 전송 없는 사내 메일 시뮬레이션`;
+    $("mail-account").textContent = `${s.character.name} · ${s.character.address}`;
+    $("mail-day").textContent = `DAY ${s.day} / 7`;
     $("mail-status").textContent = s.complete ? "🎓 7일 회사어 적응 수료"
       : s.day_finished ? "✅ 오늘 미션 완료 · 성장 기록과 다음 출근을 확인하세요."
         : `📨 업무 메일 ${s.mission_index + 1} / ${s.missions_in_day} · 직접 내용을 작성해 보내세요.`;
@@ -529,7 +528,7 @@
     });
     const titles = { messenger: "사내 메신저", inbox: "받은편지함", sent: "보낸편지함", compose: "결과물 작성·전달", ai: "AI 선배 상담", contacts: "사내 주소록", logs: "학습 기록" };
     $("mail-list-title").textContent = titles[section];
-    $("mail-list-help").textContent = section === "sent" ? "UNDO 이후에도 보낸 내용이 남습니다." : "업무 지시와 받은 답장을 확인하세요.";
+    $("mail-list-help").textContent = section === "sent" ? "다시 작성해도 보낸 메일은 그대로 남아요." : "업무 지시와 받은 답장을 확인하세요.";
     const items = section === "sent" ? [...sentMail()].reverse()
       : section === "ai" ? [...data.questions].reverse().map((q, i) => ({ id: `question-${i}`, from: "ai", day: q.day, subject: q.question, body: q.reply, read: true }))
         : section === "inbox" ? data.mail.filter((mail) => mail.folder === "inbox").reverse() : [];
@@ -572,12 +571,12 @@
     const to = person(item.to);
     let content = `<h2>${html(item.subject)}</h2><div class="mail-meta"><b>보낸 사람</b> ${html(from.name)} &lt;${html(from.address)}&gt;<br>
       <b>받는 사람</b> ${html(to.name)} &lt;${html(to.address)}&gt;<br>DAY ${item.day} · ${html(item.at)}</div><div class="mail-body">${html(item.body)}</div>`;
-    if (item.kind === "sent") return content + `<p class="mail-helper">결과물 v${html(item.work_version || "이전 기록")} · ${html(workStatus(item.delivery_status || (item.success ? "accepted" : "needs_information")))}</p>${item.feedback ? `<div class="mail-card"><b>${html(to.name)}의 회신</b><p>${html(item.feedback)}</p></div>` : ""}<p>UNDO를 사용해도 보낸 내용과 회신은 삭제되지 않습니다.</p>`;
+    if (item.kind === "sent") return content + `<p class="mail-helper">결과물 v${html(item.work_version || "이전 기록")} · ${html(workStatus(item.delivery_status || (item.success ? "accepted" : "needs_information")))}</p>${item.feedback ? `<div class="mail-card"><b>${html(to.name)}의 회신</b><p>${html(item.feedback)}</p></div>` : ""}<p>다시 작성해도 보낸 메일과 회신은 지워지지 않아요.</p>`;
     if (item.kind === "reply") {
       const latest = currentActive() && item.mission_id === data.mission.id && item.in_reply_to === data.last_attempt?.id;
-      content += `<p class="mail-helper"><span class="mail-result ${item.success ? "" : "retry"}">${item.success ? "✅ 의사소통 성공" : "⚠️ 업무 표현 또는 수신인 재확인"}</span><br>${html(data.ai.label)}</p>`;
+      content += `<p class="mail-helper"><span class="mail-result ${item.success ? "" : "retry"}">${item.success ? "✅ 의사소통 성공" : "⚠️ 업무 표현 또는 수신인 재확인"}</span></p>`;
       content += '<div class="mail-actions">';
-      if (latest) content += item.success ? '<button type="button" class="office-btn" data-mail="messenger">팀장 메신저 열기</button>' : '<button type="button" class="office-btn" data-mail="retry">↩ UNDO · 메일 다시 보내기</button>';
+      if (latest) content += item.success ? '<button type="button" class="office-btn" data-mail="messenger">팀장 메신저 열기</button>' : '<button type="button" class="office-btn" data-mail="retry">↩ 메일 다시 작성하기</button>';
       if (!item.success && !data.state.complete) content += '<button type="button" class="office-btn muted" data-mail="ai">AI 선배에게 물어보기</button>';
       content += '<button type="button" class="office-btn muted" data-mail="sent">보낸 편지 확인</button></div>';
       return content;
@@ -594,7 +593,7 @@
   function workStatus(status) {
     return ({not_started:"결과물 작성 전",draft:"검토 요청 전",approved:"현재 버전 승인",needs_revision:"보완 요청",
       uncertain:"추가 확인 필요",revision_required:"내용 보완 필요",needs_information:"추가 정보 필요",
-      review_error:"검토 응답 오류",error:"응답 오류 · 재시도 가능",accepted:"부서 정상 수신",wrong_recipient:"수신처 오류",
+      review_error:"팀장 답변 지연",error:"부서 회신 지연 · 다시 요청 가능",accepted:"부서 정상 수신",wrong_recipient:"수신처 오류",
       approval_required:"현재 버전 승인 필요",completed:"노티 완료 보고 확인"})[status] || status;
   }
 
@@ -622,10 +621,10 @@
       <form id="mail-compose-form">
       <label for="mail-subject">결과물 제목</label><input id="mail-subject" maxlength="100" required value="${html(draft.subject)}">
       <label for="mail-body">결과물 본문</label><textarea id="mail-body" maxlength="4000" minlength="8" required placeholder="업무 지시를 이해하고 결과물을 작성해 보세요.">${html(draft.body)}</textarea>
-      <p id="work-draft-note" class="mail-helper">편집 기준: v${html(draft.workVersion || 0)} · 검토와 전달은 저장된 버전을 사용합니다.</p>
+      <p id="work-draft-note" class="mail-helper">${draft.workVersion ? `저장한 ${html(josa(`v${draft.workVersion}`, "을/를"))} 고치는 중이에요.` : "아직 저장하지 않은 새 결과물이에요."} 검토와 전달은 마지막으로 저장한 내용으로 진행돼요.</p>
       <div class="mail-actions">${allowed.includes("save_work") ? '<button type="submit" class="office-btn">결과물 저장</button>' : ""}
       ${allowed.includes("request_review") ? '<button type="button" class="office-btn" data-work="request_review">팀장에게 현재 버전 검토 요청</button>' : ""}
-      <button type="button" class="office-btn muted" data-work="restore">서버의 저장본 불러오기</button></div></form>
+      <button type="button" class="office-btn muted" data-work="restore">마지막 저장본 다시 불러오기</button></div></form>
       <section class="mail-card"><h3>부서에 최종 전달</h3><p>업무 지시와 승인 버전을 확인하고 전달 대상을 직접 선택하세요.</p>
       <label for="mail-recipient">받는 사람</label><select id="mail-recipient">${options}</select>
       <div class="mail-actions">${allowed.includes("send") ? '<button type="button" class="office-btn" data-work="send">저장된 버전 전달하기</button>' : ""}
@@ -634,7 +633,7 @@
       ${allowed.includes("report_sent") ? '<button type="button" class="office-btn" data-mail="report-sent">팀장에게 노티 완료 보고</button>' : ""}
       ${allowed.includes("next") ? '<button type="button" class="office-btn" data-mail="next">다음 업무</button>' : ""}</div></section>
       <details><summary>저장된 버전 기록 (${w.versions.length})</summary>${history || "<p>아직 저장된 결과물이 없어요.</p>"}</details>
-      <p class="mail-helper">${html(data.workflow_ai.label)} · 외부 전송 없는 사내 학습입니다.</p>`;
+      `;
   }
 
   async function workAction(name) {
@@ -643,7 +642,7 @@
     }
     const saved = data.workflow.current;
     if (!saved || draft.subject !== saved.subject || draft.body !== saved.body || draft.workVersion !== saved.version)
-      throw new Error("먼저 결과물을 저장해 주세요. 다른 화면에서 수정했다면 저장본을 불러와 비교해 주세요.");
+      throw new Error("먼저 결과물을 저장해 주세요. 저장한 내용은 '마지막 저장본 다시 불러오기'로 확인할 수 있어요.");
     const payload = { work_version: draft.workVersion };
     if (name === "send") {
       if (!draft.recipient) throw new Error("주소록에서 수신 부서를 선택해 주세요.");
@@ -669,7 +668,7 @@
       <div class="mail-chat" id="mail-chat">${messages || '<div class="mail-bubble"><b>🤖 AI 선배</b>오늘 받은 메일에서 헷갈리는 단어를 물어보세요. 예: 펜딩이 무슨 뜻이에요?</div>'}</div>
       ${data.state.complete ? "" : `<form id="mail-question-form"><label for="mail-question">AI 선배에게 보낼 질문</label><input type="text" id="mail-question" maxlength="220" required value="${html(questionDraft)}" placeholder="예: EOD는 몇 시까지인가요?">
       <div class="mail-actions"><button type="submit" class="office-btn">질문 보내기</button><button type="button" class="office-btn muted" data-mail="compose">직원에게 메일 쓰기</button></div></form>`}
-      <p class="mail-helper">${html(data.ai.label)}</p>`;
+      `;
   }
 
   function showShop() {
@@ -699,7 +698,7 @@
   }
 
   function downloadRecord() {
-    const lines = ["해봤음청년 · 문해전자 7일 회사어 학습 기록", data.state.character.name, data.ai.label, ""];
+    const lines = ["해봤음청년 · 문해전자 7일 회사어 학습 기록", data.state.character.name, ""];
     data.mail.forEach((mail) => lines.push(`[DAY ${mail.day}] ${person(mail.from).name} → ${person(mail.to).name}`, mail.subject, mail.body, ""));
     lines.push("[AI 선배 상담]");
     data.questions.forEach((q) => lines.push(`DAY ${q.day} · 질문: ${q.question}`, `답변: ${q.reply}`, ""));
@@ -742,8 +741,10 @@
     }
   }
 
+  // 팀원용 DAY 바로 이동 버튼은 주소에 ?dev 가 있을 때만 보인다(플레이어 화면에는 개발용 기능을 숨김)
+  const DEV_TOOLS = new URLSearchParams(window.location.search).has("dev");
   function showHelp() {
-    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 업무 확인·질문 → 결과물 저장 → 팀장 검토 → 현재 버전 승인 → 부서 전달 → 정상 수신 → 노티 완료 보고 → 다음 업무</p><p>주소록에서 수신인을 고르고 제목과 내용을 직접 작성하세요. 받은 메일과 보낸 메일은 새로고침 후에도 현재 브라우저의 세션에서 복원됩니다.</p><div class="office-note">${html(data.ai.label)}. 현재 시연 판정은 키워드 검사이므로 실제 의미 이해도 평가와 차이가 있습니다.</div><p>팀원용 빠른 체험: 아래 DAY 이동은 학습을 건너뛰는 시연 기능입니다. 현재 날짜와 미션이 바뀌며 이전 기록·구매·지급한 일급은 보존됩니다.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>`);
+    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 업무 확인·질문 → 결과물 저장 → 팀장 검토 → 부서 전달 → 정상 수신 확인 → 노티 완료 보고 → 다음 업무</p><p>메신저에서 업무를 확인하고, 결과물을 직접 작성해 팀장에게 검토받은 뒤 알맞은 부서에 전달하세요. 진행 기록은 이 브라우저에 남아서 다시 접속해도 이어서 할 수 있어요.</p><div class="office-note">모르는 회사어는 AI 선배에게 물어보세요. 답을 대신 써 주지는 않지만 뜻과 문맥을 알려 줘요.</div>${DEV_TOOLS ? `<p>DAY 바로 이동(개발용) · 이전 기록·구매·일급은 남아 있어요.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>` : ""}`);
   }
 
   async function openPlace(place) {
@@ -903,7 +904,7 @@
       else if (button.dataset.buy) { await action("buy", { item_id: button.dataset.buy }); showShop(); toast("사무실에 소품을 설치했어요."); }
       else if (button.dataset.preview) {
         const day = Number(button.dataset.preview);
-        confirmInFrame("DAY 이동 확인", "시연용 DAY 이동입니다. 현재 날짜와 미션이 바뀌고 이전 기록은 보존됩니다. 이동할까요?", async () => {
+        confirmInFrame("DAY 이동 확인", "선택한 DAY로 이동합니다. 현재 날짜와 미션이 바뀌고 이전 기록은 남아 있어요. 이동할까요?", async () => {
           await action("preview_day", { day });
           closeMail();
           sceneIndex = 0;
