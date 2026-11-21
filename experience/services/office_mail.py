@@ -271,12 +271,14 @@ def apply_action(request, data):
         previous_revision = state["revision"]
         state = initial_state()
         state["revision"] = previous_revision
-    elif action == "choose_character":
-        if state["character"]:
+    elif action in ("choose_character", "start_new_game"):
+        if action == "choose_character" and state["character"]:
             raise GameError("이미 주인공을 선택했어요. 새 게임에서 다시 선택할 수 있습니다.", 409)
         gender = data.get("gender")
         if not isinstance(gender, str) or gender not in CHARACTERS:
             raise GameError("영자 또는 영철을 선택해 주세요.")
+        if action == "start_new_game":
+            state = {**initial_state(), "revision": state["revision"]}
         state["character"] = dict(CHARACTERS[gender])
         add_log(state, f"{state['character']['name']}이(가) 문해전자에 입사했습니다.")
     else:

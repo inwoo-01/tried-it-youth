@@ -14,10 +14,10 @@
 {% block body_class %}office-page{% endblock %}
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
+<link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261121-p3">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261121-p3-intro">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-f9b">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-t1c">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-p3">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -61,9 +61,6 @@
     </div>
     <nav class="office-menu is-hidden" id="office-menu" aria-label="게임 메뉴">
       <p class="office-menu-player" id="office-player">입사 전</p>
-      <button type="button" class="office-menu-item" data-place="shop"><canvas data-sprite="shop" aria-hidden="true"></canvas>꾸미기 상점</button>
-      <button type="button" class="office-menu-item" data-place="report"><canvas data-sprite="meeting" aria-hidden="true"></canvas>성장 기록</button>
-      <button type="button" class="office-menu-item" data-place="help"><canvas data-sprite="desk" aria-hidden="true"></canvas>이용 방법</button>
       <button type="button" class="office-menu-item" data-place="guide"><canvas data-sprite="icon-menu" aria-hidden="true"></canvas>조작·게임 안내</button>
       <div class="office-menu-people">
         <div class="office-eyebrow">OFFICE GUIDE · 사무실 사람들</div>
@@ -73,7 +70,9 @@
         <div class="office-npc-row"><canvas data-sprite="marketing" aria-hidden="true"></canvas><div><b>한 주임 · 오 과장</b><small>마케팅팀 · 인사·총무팀 협업</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="desk" aria-hidden="true"></canvas><div><b>내 자리</b><small>메일 읽기 · 결과물 작성</small></div></div>
       </div>
-      <button type="button" class="office-menu-item danger" data-place="reset">처음부터 다시 하기</button>
+      <div class="office-menu-reset">
+        <button type="button" class="office-menu-item danger" data-place="reset">처음부터 다시 하기</button>
+      </div>
     </nav>
   </header>
 
@@ -100,8 +99,8 @@
         {% endcomment %}
         <button type="button" class="office-hotspot manager" data-place="manager"
                 aria-label="김 팀장 만나기"><b>김 팀장</b><span class="spot-sprite"><canvas data-sprite="manager"></canvas></span><small>업무 메시지</small></button>
-        <button type="button" class="office-hotspot director" data-place="director"><b>유 부장</b><span class="spot-sprite"><canvas data-sprite="director"></canvas></span><small>보고·결재</small></button>
-        <button type="button" class="office-hotspot assistant" data-place="assistant"><b>최 대리</b><span class="spot-sprite"><canvas data-sprite="assistant"></canvas></span><small>검토·피드백</small></button>
+        <button type="button" class="office-hotspot director" data-place="director" aria-label="유 부장 만나기"><b>유 부장</b><span class="spot-sprite"><canvas data-sprite="director"></canvas></span><small>보고·결재</small></button>
+        <button type="button" class="office-hotspot assistant" data-place="assistant" aria-label="최 대리 만나기"><b>최 대리</b><span class="spot-sprite"><canvas data-sprite="assistant"></canvas></span><small>검토·피드백</small></button>
         <button type="button" class="office-hotspot marketing" data-place="marketing" aria-label="마케팅팀 한 주임"><b>한 주임</b><span class="spot-sprite"><canvas data-sprite="marketing"></canvas></span><small>부서 협업</small></button>
         <button type="button" class="office-hotspot hr" data-place="hr" aria-label="인사·총무팀 오 과장"><b>오 과장</b><span class="spot-sprite"><canvas data-sprite="hr"></canvas></span><small>사내 절차</small></button>
         <button type="button" class="office-hotspot coworker" data-place="ai" id="office-ai-spot"
@@ -211,10 +210,10 @@
 {% block extra_js %}
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
 <script src="{% static 'js/josa.js' %}?v=20261121-j1" defer></script>
-<script src="{% static 'js/office_scene.js' %}?v=20261121-x5" defer></script>
-<script src="{% static 'js/office_sprites.js' %}?v=20261121-i8" defer></script>
+<script src="{% static 'js/office_scene.js' %}?v=20261121-p3" defer></script>
+<script src="{% static 'js/office_sprites.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-f7" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-f9" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-p3-intro" defer></script>
 {% endblock %}

@@ -78,7 +78,7 @@ def test_home_entry_and_game_load_story_with_movement_assets(client):
     assert response.status_code == 302 and response.url == home_url
     home = client.get(home_url)
     assert home.status_code == 200
-    assert f'href="{game_url}"' in home.content.decode()
+    assert f'href="{game_url}?start=1"' in home.content.decode()
     body = client.get(game_url).content.decode()
     assert f'data-home-url="{home_url}"' in body
     # 시작·스토리 그림과 맵 이동이 함께 동작하도록 의존 파일을 한 번씩 로드합니다.
@@ -88,6 +88,24 @@ def test_home_entry_and_game_load_story_with_movement_assets(client):
     assert body.index("story_scene.js") < body.index("office_mail.js")
     for css in ("office_mail", "office_space", "office_frame"):
         assert f"/static/css/{css}.css?" in body
+
+
+def test_new_game_replaces_saved_character_only_after_explicit_action(client):
+    saved = start(client)
+    revision = saved["state"]["revision"]
+    client.get(reverse("experience:office_page"), {"start": "1"})
+    assert state(client) == saved
+
+    post(client, "choose_character", status=409, gender="male")
+    post(client, "start_new_game", status=400, gender="unknown")
+    post(client, "start_new_game", status=409, gender="male", revision=revision - 1)
+    assert state(client) == saved
+
+    new_game = post(client, "start_new_game", gender="male")
+    assert new_game["state"]["revision"] == revision + 1
+    assert new_game["state"]["character"]["name"] == "영철"
+    assert new_game["state"]["day"] == 1 and new_game["state"]["intro_pending"]
+    assert new_game["mail"] == []
 
 
 @pytest.mark.parametrize("gender,name", [("female", "영자"), ("male", "영철")])
@@ -325,4 +343,4 @@ def test_root_redirects_to_home_and_home_links_to_game(client):
     assert response.status_code == 302 and response["Location"] == reverse("experience:home")
     home = client.get(reverse("experience:home"))
     assert home.status_code == 200
-    assert f'href="{reverse("experience:office_page")}"' in home.content.decode()
+    assert f'href="{reverse("experience:office_page")}?start=1"' in home.content.decode()
