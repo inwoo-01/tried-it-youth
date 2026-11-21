@@ -391,12 +391,12 @@
     },
     {
       "id": "meeting-screen",
-      "type": "presentation",
+      "type": "projscreen",
       "rect": [
         1110,
         25,
         200,
-        18
+        42
       ],
       "solid": false
     },
@@ -993,6 +993,83 @@
         40
       ],
       "solid": true
+    },
+    {
+      "id": "dev-rack",
+      "type": "serverrack",
+      "rect": [
+        36,
+        190,
+        40,
+        66
+      ],
+      "solid": true
+    },
+    {
+      "id": "dev-cables",
+      "type": "cables",
+      "rect": [
+        78,
+        238,
+        44,
+        10
+      ],
+      "solid": false
+    },
+    {
+      "id": "dev-figure",
+      "type": "figure",
+      "rect": [
+        614,
+        98,
+        12,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-moodboard",
+      "type": "moodboard",
+      "rect": [
+        470,
+        381,
+        84,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-samples",
+      "type": "samplebox",
+      "rect": [
+        272,
+        616,
+        36,
+        28
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-binders",
+      "type": "binders",
+      "rect": [
+        1356,
+        538,
+        34,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-approval",
+      "type": "approval",
+      "rect": [
+        1232,
+        482,
+        52,
+        28
+      ],
+      "solid": false
     }
   ],
   "places": {

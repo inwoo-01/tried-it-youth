@@ -58,6 +58,12 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     const top = y - art.rows.length * unit; // 예전 글자 기준선(y) 위로 그립니다.
     art.rows.forEach((row,r) => { for(let k=0;k<row.length;k++) if(art.colors[row[k]]) fill(x+k*unit,top+r*unit,unit,unit,art.colors[row[k]]); });
   };
+  // 기존 그림 규칙(실측): 테두리 = 같은 색을 밝기 약 0.66배로 어둡게, 두께는 짧은 변 기준
+  // ~12px→2, ~20px→3, ~60px→4, 80px 이상→5. 새 소품은 이 규칙으로 그린다.
+  const prop = (x,y,w,h,color) => {
+    const short = Math.min(w,h), p = short < 16 ? 2 : short < 40 ? 3 : short < 75 ? 4 : 5;
+    box(x,y,w,h,color,shade(color,.66),Math.min(p, Math.floor(short/3) || 1));
+  };
   // 소품 id로 정해지는 고정 난수. 같은 종류도 방마다 조금씩 다르게 그리되, 새로고침해도 모양은 같다.
   function rng(id) {
     let s = [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
@@ -199,6 +205,8 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       // 노트북 한 대와 물병
       box(x+w-70,y+24,44,30,"#9aa3a8","#47616e",3); fill(x+w-64,y+29,32,18,"#cfeef0");
       box(x+18,y+20,12,24,"#bfe3ec","#6f9aa6",2);
+      // 빔 프로젝터(스크린을 향함): 테이블 가운데 위쪽
+      prop(x+w/2-17,y+6,34,18,"#d9dfdc"); fill(x+w/2-6,y+4,12,4,"#20303a"); fill(x+w/2+9,y+12,3,3,"#80dbd5");
     } else if(object.type==="presentation") {
       box(x,y,w,h,"#f3f1e8","#7a8890",3);
       fill(x+22,y+5,90,2,"#9aaeb1"); fill(x+22,y+10,130,2,"#bac9c8");
@@ -258,6 +266,50 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       fill(x+3,y,w-6,h,"#2b3440"); fill(x,y+3,w,h-6,"#2b3440");
       fill(x+3,y+2,w-6,h-4,"#fbfbf6"); fill(x+2,y+3,w-4,h-6,"#fbfbf6");
       fill(x+w/2-1,y+3,2,h/2-2,"#20303a"); fill(x+w/2,y+h/2-1,w/2-3,2,"#20303a");
+    // ── 부서별 전용 소품(기존 테두리·팔레트 규칙을 따르는 prop()로 그림) ──
+    } else if(object.type==="serverrack") {
+      // 개발: 서버랙. 칸마다 상태 LED(민트·금색)
+      prop(x,y,w,h,"#47616e");
+      for(let k=0;k<4;k++) {
+        prop(x+5,y+6+k*((h-12)/4),w-10,(h-12)/4-3,"#2b3440");
+        fill(x+9,y+10+k*((h-12)/4),3,3,k%2?"#f5bc65":"#80dbd5"); fill(x+15,y+10+k*((h-12)/4),12,2,"#536a75");
+      }
+    } else if(object.type==="cables") {
+      // 개발: 바닥에 늘어진 케이블 뭉치(통과 가능)
+      [["#20303a",0],["#3c8fb0",3],["#b5574f",6]].forEach(([color,o])=>{
+        fill(x,y+o,w*.45,2,color); fill(x+w*.45,y+o-2,2,4,color); fill(x+w*.45,y+o-2,w*.55,2,color);
+      });
+    } else if(object.type==="figure") {
+      // 개발: 모니터 옆 작은 피규어(금색 로봇)
+      fill(x+2,y+h-3,w-4,3,"#47616e");
+      prop(x+2,y+5,w-4,h-8,"#f5bc65"); fill(x+3,y,w-6,6,"#f5bc65"); fill(x+4,y+2,1,1,"#20303a"); fill(x+w-5,y+2,1,1,"#20303a");
+    } else if(object.type==="moodboard") {
+      // 마케팅: 벽걸이 무드보드(사진·색 견본)
+      prop(x,y,w,h,"#fbfbf6");
+      ["#b5716a","#f5bc65","#6bb29a","#9badd0","#e8bde5"].forEach((color,i)=>fill(x+4+i*((w-8)/5),y+3+(i%2)*3,(w-8)/5-2,h-9,color));
+    } else if(object.type==="samplebox") {
+      // 마케팅: 뚜껑이 열린 샘플 상자 안의 제품들
+      prop(x,y+6,w,h-6,"#d2a874");
+      fill(x+3,y,w-6,6,"#e9d2a5");
+      ["#3c8fb0","#b5716a","#6bb29a"].forEach((color,i)=>fill(x+5+i*((w-10)/3),y+9,(w-10)/3-2,8,color));
+    } else if(object.type==="binders") {
+      // 인사·총무: 서류철 더미(색깔 등 라벨)
+      ["#557f8b","#c9a46c","#7a6aa0","#6bb29a"].forEach((color,i)=>{
+        prop(x+(i%2)*3,y+h-10-i*9,w-3,10,color); fill(x+(i%2)*3+5,y+h-7-i*9,8,3,"#fbfbf6");
+      });
+    } else if(object.type==="approval") {
+      // 인사·총무: 결재판(클립보드+서류) + 도장 + 인주
+      prop(x,y,24,h,"#8a6a44"); fill(x+8,y-1,8,4,"#9aa3a8"); fill(x+3,y+4,18,h-7,"#fbfbf6");
+      fill(x+5,y+8,12,1,"#8fa6a4"); fill(x+5,y+12,10,1,"#8fa6a4"); fill(x+12,y+h-10,6,6,"#c9574f");
+      prop(x+28,y+6,8,16,"#6b4a34"); fill(x+28,y+20,8,4,"#c9574f");
+      prop(x+w-12,y+12,12,10,"#47616e"); fill(x+w-10,y+14,8,5,"#b5574f");
+    } else if(object.type==="projscreen") {
+      // 회의실: 벽 위 케이스에서 내려온 빔프로젝터 스크린 + 비친 발표 화면
+      prop(x-6,y,w+12,8,"#9aa3a8");
+      fill(x,y+8,w,h-12,"#fbfbf6"); fill(x,y+h-4,w,4,"#47616e");
+      fill(x+10,y+12,w-20,h-22,"#d9eef3");
+      fill(x+18,y+16,w*.35,3,"#3c8fb0"); fill(x+18,y+22,w*.5,2,"#9aaeb1");
+      fill(x+w*.62,y+15,w*.22,h-28,"#f5bc65");
     } else if(object.type==="calendar") {
       box(x,y,w,h,"#fbfbf6","#8a9996",2); fill(x+2,y+2,w-4,4,"#c9574f");
       for(let r=0;r<2;r++) for(let k=0;k<4;k++) fill(x+4+k*4,y+8+r*4,2,2,"#9aa49d");
