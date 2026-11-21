@@ -95,7 +95,7 @@ def test_review_requests_do_not_apply_final_delivery_approval_gate(client):
     failed = post(client, "request_review", work_version=1)
     assert failed["workflow"]["review"]["status"] == "needs_revision"
     assert not failed["workflow"]["deliveries"]
-    assert all(m["kind"] == "task" for m in failed["mail"])
+    assert all(item["folder"] == "inbox" for item in failed["mail"])
     assert failed["state"]["stress"] == 1
     duplicate = post(client, "request_review", work_version=1)
     assert duplicate["workflow"]["reviews"] == failed["workflow"]["reviews"]

@@ -15,7 +15,7 @@
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261121-p3">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-time-mail">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-time-mail2">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-f9b">
 <link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-p3">
 {# 메일 앱·공용 모달·상점을 지도 게임 프레임과 같은 디자인으로(마지막에 불러와 위 스타일을 덮음) #}
@@ -48,6 +48,9 @@
         <canvas data-sprite="icon-mail" aria-hidden="true"></canvas>
         <span class="office-badge" id="office-unread" aria-live="polite" hidden>0</span>
       </button>
+      <button type="button" class="office-icon-btn" data-place="messenger" aria-label="사내 메신저 열기">
+        <span aria-hidden="true">💬</span>
+      </button>
       <button type="button" class="office-icon-btn wallet" data-place="shop" aria-label="꾸미기 상점 열기">
         <canvas data-sprite="icon-coin" aria-hidden="true"></canvas>
         <span id="office-wallet" aria-live="polite">0G</span>
@@ -66,7 +69,7 @@
       <button type="button" class="office-menu-item" data-place="guide"><canvas data-sprite="icon-menu" aria-hidden="true"></canvas>조작·게임 안내</button>
       <div class="office-menu-people">
         <div class="office-eyebrow">OFFICE GUIDE · 사무실 사람들</div>
-        <div class="office-npc-row"><canvas data-sprite="manager" aria-hidden="true"></canvas><div><b>김 팀장</b><small>업무 지시 · 메신저 · 발송 보고</small></div></div>
+        <div class="office-npc-row"><canvas data-sprite="manager" aria-hidden="true"></canvas><div><b>김 팀장</b><small>업무 지시 · 검토 · 발송 보고</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="ai" aria-hidden="true"></canvas><div><b>AI 선배</b><small>모르는 회사어 질문</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="director" aria-hidden="true"></canvas><div><b>유 부장 · 최 대리</b><small>보고와 검토 메일</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="marketing" aria-hidden="true"></canvas><div><b>한 주임 · 오 과장</b><small>마케팅팀 · 인사·총무팀 협업</small></div></div>
@@ -130,7 +133,7 @@
       </div>
       <div class="office-hud office-hud-quest" role="status" aria-live="polite">
         <small>업무 단계 · <strong id="office-clock">09:00 / 18:00</strong></small>
-        <b id="office-next-action">메신저에서 업무를 확인하세요.</b>
+        <b id="office-next-action">받은편지함에서 업무를 확인하세요.</b>
         <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">☀️ 다음 날 출근하기</button>
       </div>
       <div class="office-keyguide" id="office-keyguide" aria-label="게임 조작">
@@ -218,5 +221,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-f7" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261122-time-mail" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261122-time-mail2" defer></script>
 {% endblock %}

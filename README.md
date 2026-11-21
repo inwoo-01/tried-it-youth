@@ -220,7 +220,7 @@ ALLOWED_HOSTS=localhost,127.0.0.1
 
 `runserver` 실행 후 http://127.0.0.1:8000/ 에 접속하면 시작 화면(`/home/`)으로 이동하고, '게임 시작'을 누르면 게임 화면(`/office/`)이 열립니다. 새 화면 URL은 기능 담당자가 `experience/urls.py`에 연결합니다. 기능 구현 후에는 `pytest`와 해당 화면의 전체 학습 흐름을 확인합니다.
 
-메일 게임은 **캐릭터 선택 → 출근 이야기 → 내 자리에서 지시 메일 확인 → 선배 질문(선택) → 직원에게 메일 작성 → 회신 확인 → 필요 시 UNDO → 다음 업무** 순으로 확인합니다. 관련 자동 테스트와 JavaScript 문법 검사는 아래 명령으로 실행할 수 있습니다. `node --check`에는 Node.js가 필요합니다.
+출근 이야기가 끝나면 받은편지함에 오늘 업무 세 건이 도착합니다. 궁금한 점은 AI 선배 상담에서 질문하세요. 왼쪽 메일쓰기에서 받는 사람과 제목, 본문을 입력해 검토 요청과 업무 메일, 완료 보고를 보냅니다. 관련 자동 테스트와 JavaScript 문법 검사는 아래 명령으로 실행할 수 있습니다. `node --check`에는 Node.js가 필요합니다.
 
 ```powershell
 python -m pytest experience/tests/test_office_mail.py -q

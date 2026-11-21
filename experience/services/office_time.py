@@ -150,7 +150,7 @@ def interrupted(state, mission, payload, amount):
     record = {"day": state["day"], "mission_id": mission["id"], "action": payload["action"],
               "start": display(start), "end": rules()["end"], "minutes": state["game_minutes"] - start,
               "required_minutes": amount, "status": "incomplete"}
-    if payload["action"] == "save_work":
+    if payload["action"] in ("save_work", "send_mail"):
         record["attempted_work"] = {"subject": payload["subject"].strip(), "body": payload["body"].strip()}
     state["time_events"].append(record)
     return record

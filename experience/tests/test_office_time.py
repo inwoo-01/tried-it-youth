@@ -142,7 +142,7 @@ def test_checkout_counts_incomplete_tasks_and_allows_next_day(client, completed)
     assert post(client, "finish_intro")["daily_tasks"][0]["id"] == "d2-m1"
 
 
-@pytest.mark.parametrize("action", ["save_work", "request_review", "send", "ask", "chat", "rest"])
+@pytest.mark.parametrize("action", ["save_work", "request_review", "send", "send_mail", "ask", "rest"])
 def test_insufficient_time_does_not_finish_action_or_call_ai(client, monkeypatch, action):
     start(client)
     saved = save(client)
@@ -150,12 +150,12 @@ def test_insufficient_time_does_not_finish_action_or_call_ai(client, monkeypatch
         go(client, "pantry")
     set_clock(client, "17:55")
     before = state(client)
-    monkeypatch.setattr(office_mail, "manager_reply", lambda *args: pytest.fail("No time for AI"))
     monkeypatch.setattr(office_mail, "call_ai", lambda *args: pytest.fail("No time for AI"))
     monkeypatch.setattr(DemoWorkflowAI, "review", lambda *args: pytest.fail("No time for AI"))
     monkeypatch.setattr(DemoWorkflowAI, "recipient", lambda *args: pytest.fail("No time for AI"))
     result = post(client, action, work_version=1, subject="새 제목", body=saved["workflow"]["current"]["body"] + " 수정",
-                  recipient="marketing", request_id=uuid4().hex, question="EOD?", text="마감을 확인합니다.", place="pantry")
+                  recipient="manager" if action == "send_mail" else "marketing",
+                  request_id=uuid4().hex, question="EOD?", place="pantry")
     assert result["action_incomplete"]["action"] == action
     assert result["clock"]["now"] == "18:00" and result["state"]["day_finished"]
     assert result["workflow"] ["versions"] == before["workflow"]["versions"]

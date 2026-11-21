@@ -146,7 +146,7 @@ def message(state, mission, sender, text, reply, kind, **fields):
     state.setdefault("messenger", []).append(entry)
 
 
-def handle(state, mission, payload, people, evaluate_fn=None):
+def handle(state, mission, payload, people, *, evaluate_fn=None, report_text=None):
     evaluate_work = evaluate_fn or evaluate
     name = payload["action"]
     w, rules = work(state, mission), mission["workflow"]
@@ -188,7 +188,7 @@ def handle(state, mission, payload, people, evaluate_fn=None):
         for item in state["mail"]:
             if item["id"] == d["id"]:
                 item["reported"] = True
-        message(state, mission, people[rules["reviewer"]], "유관부서 정상 수신·노티 완료 보고",
+        message(state, mission, people[rules["reviewer"]], report_text or "유관부서 정상 수신·노티 완료 보고",
                 "현재 승인 버전의 정상 수신과 완료 보고를 확인했어요.", "report",
                 version=v["version"], delivery_id=d["id"], status="completed")
         return {}
@@ -211,7 +211,7 @@ def handle(state, mission, payload, people, evaluate_fn=None):
         if existing:
             if existing["recipient"] != recipient or existing["version"] != v["version"]:
                 raise GameError("이미 사용한 발송 요청 ID입니다.", 409)
-            return {}
+            return {"sent_id": existing["id"]}
         record = {"id": "delivery-" + uuid4().hex, "request_id": request_id, "version": v["version"],
                   "recipient": recipient, "at": stamp(), "status": "pending",
                   "dispatch_status": "recorded", "feedback_status": "pending"}
@@ -238,7 +238,7 @@ def handle(state, mission, payload, people, evaluate_fn=None):
         if item["id"] == record["id"]:
             item.update(success=status == "accepted", delivery_status=status, feedback=record["reply"])
     if status == "error":
-        return {"operation_error": record["reply"]}
+        return {"operation_error": record["reply"], "sent_id": record["id"]}
     key = "recipient-feedback:" + hashlib.sha256(f"{mission['id']}:{record['id']}:{v['version']}:{record['recipient']}".encode()).hexdigest()[:24]
     record["event_key"] = key
     if not any(m.get("event_key") == key for m in state.get("messenger", [])):
@@ -247,4 +247,4 @@ def handle(state, mission, payload, people, evaluate_fn=None):
                 submission_id=record["id"], version=v["version"], status=status, next_action=record["next_action"])
         if status == "revision_required":
             office_space.event(state, key, "npc_correction", 1, mission["id"])
-    return {}
+    return {"sent_id": record["id"]}

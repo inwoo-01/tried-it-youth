@@ -6,21 +6,21 @@
 
 ## 사용자 흐름
 
-1. 팀장 메신저에서 현재 업무를 읽고 질문합니다.
-2. ‘결과물 작성·전달’에서 제목과 본문을 작성하고 저장합니다.
-3. 저장된 현재 버전을 팀장에게 검토 요청합니다.
-4. 보완 요청이면 내용을 수정·저장하고 새 버전을 검토받습니다.
-5. 현재 버전 승인 후 주소록에서 수신 부서를 직접 선택해 전달합니다.
-6. 발신 부서 이름이 표시된 사내 메신저에서 회신을 확인합니다.
-7. 정상 수신된 현재 버전에 대해 팀장에게 ‘노티 완료 보고’를 합니다.
-8. 서버가 승인·정상 수신·보고의 버전과 발송 ID를 확인한 뒤 ‘다음 업무’를 허용합니다.
+1. 출근 이야기가 끝나면 받은편지함에서 오늘 업무 세 건을 확인합니다. 현재 업무부터 순서대로 진행합니다.
+2. 궁금한 표현은 AI 선배 상담에서 질문합니다.
+3. 왼쪽 메일쓰기에서 검토 담당을 수신인으로 골라 제목과 본문을 작성한 뒤 보냅니다.
+4. 보완 요청을 받으면 메일쓰기에서 내용을 수정해 다시 검토를 요청합니다.
+5. 승인된 제목과 본문으로 업무 메일에 지정된 수신인에게 보냅니다.
+6. 보낸편지함이나 사내 메신저에서 회신을 확인합니다.
+7. 정상 수신 후 메일쓰기로 검토 담당에게 완료 보고를 보냅니다.
+8. 서버에서 완료를 확인하면 다음 업무로 이동합니다.
 
 MVP 결과물은 본문 텍스트입니다. 파일 첨부·텍스트 추출은 구현하지 않았습니다. 외부로 메일을 보내지 않는 학습 시뮬레이션입니다.
 
 | 부서 피드백 | 다음 행동 |
 |---|---|
 | wrong_recipient | 지시의 전달 대상을 확인하고 수신처를 다시 선택해 재발송 |
-| revision_required | 보완 의견에 따라 수정·새 버전 저장·재검토·재발송 |
+| revision_required | 보완 의견에 따라 수정한 내용으로 다시 검토 요청 후 재발송 |
 | approval_required | 현재 버전을 팀장에게 검토받은 뒤 재발송 |
 | needs_information | 필요한 정보를 확인하고 보완 |
 | accepted | 팀장에게 노티 완료 보고 |
@@ -37,8 +37,8 @@ MVP 결과물은 본문 텍스트입니다. 파일 첨부·텍스트 추출은 �
 | `experience/services/office_workflow.py` | 결과물 버전·검토·전달·회신·최종 보고와 완료 조건 |
 | `experience/services/workflow_ai.py` | 시연/실제 AI 검토 어댑터 |
 | `experience/ai/recipient_feedback.py` | 실제 AI의 구조화된 결과물 평가·수신 부서 회신 생성 |
-| `static/js/office_mail.js` | 작성·검토·수신처 선택·부서별 대화·보고·대기·오류·복원 |
-| `templates/experience/mail_workspace.html` | 전체 화면 메일·사내 메신저 메뉴 |
+| `static/js/office_mail.js` | 메일쓰기·받은편지함·보낸편지함·상담·업무 회신 |
+| `templates/experience/mail_workspace.html` | 전체 화면 메일, 업무 카드와 퇴근 정산 메뉴 |
 | `experience/tests/test_office_workflow.py` | 승인·버전·수신·보고, 위조·중복·재시도·오래된 응답 통합 테스트 |
 
 미션의 `workflow`는 `reviewer`, `approval_required`, `recipients`, `requirements`를 가집니다. 평가 기준은 ID·설명을 가진 서버 전용 목록입니다. 현재 기준은 기존 시나리오의 모범 해석에서 가져왔으며, 시연은 기존 동의어 묶음으로 판정합니다. 실제 업무 품질 인증이 아니며, 결과물형 콘텐츠를 늘릴 때는 해당 지시와 평가 기준도 함께 검수합니다.
@@ -56,7 +56,7 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 - `deliveries`: 발송 ID·중복 방지 요청 ID·대상 버전·실제 수신자·회신 상태·후속 행동·이벤트 키.
 - `report`: 최종 보고가 가리키는 버전·정상 수신 발송 ID·시각.
 
-화면의 수정 중 초안과 서버에 저장된 결과물은 구분합니다. 검토·전달은 저장본을 사용합니다. 저장하지 않은 내용이 있으면 먼저 저장하도록 안내합니다. 새로고침 시 서버 저장본·검토·전달·회신을 복원합니다. 아직 서버에 저장하지 않은 초안의 새로고침 복원은 제공하지 않습니다.
+메일을 보내면 서버가 입력한 제목과 본문으로 업무 결과물 버전을 갱신하고 검토 또는 발송을 처리합니다. 완료 보고는 해당 업무의 승인과 정상 수신 기록에 연결됩니다. 새로고침하면 서버에 저장된 메일과 회신을 확인할 수 있습니다.
 
 세션 `revision`은 동시 요청 검사용이고, 결과물 `work_version`은 내용 버전입니다. 둘은 별개입니다. 내용을 수정하면 과거 승인·정상 수신 기록을 삭제하지 않고, 현재 버전의 승인으로 인정하지 않습니다.
 
@@ -77,13 +77,13 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 |---|---|---|
 | select_task | mission_id, target_mission_id | 오늘 배정된 업무 중 선택. 시간 소비 없음 |
 | end_day | mission_id | 남은 시간을 보내 18:00 퇴근 정산. 미완료로도 다음 날 진행 가능 |
+| send_mail | mission_id, work_version, recipient, subject, body, request_id | 메일쓰기에서 검토·부서 전달·완료 보고를 처리하고 sent_id 반환. 새 결과물을 보내면 저장 시간과 검토 또는 전달 시간을 합산 |
 | save_work | mission_id, work_version, subject, body | 결과물 저장. 최초 work_version은 0, 제목 100자·본문 8~4000자 |
 | request_review | mission_id, work_version | 현재 버전 검토. 승인 전 요청 가능. 동일 버전의 완료된 검토는 재사용 |
 | send | mission_id, work_version, recipient, request_id | 저장된 버전을 선택한 주소록 수신자에게 전달하고 부서 메신저 회신 생성 |
 | retry_delivery | mission_id, work_version, delivery_id | 회신 생성에 실패한 동일 발송 건 재시도. 과거 버전·다른 미션은 거절 |
 | report_sent | mission_id, work_version | 현재 승인 버전의 부서 정상 수신 확인 후 팀장에게 노티 완료 보고 |
 | next | mission_id | 현재 업무 완료 확인 후 남은 업무로 전환. 업무 3개 완료 또는 18:00에 퇴근 정산·100G 한 번 지급 |
-| chat | mission_id, text | 현재 업무·버전·검토·수신 상태를 문맥에 넣어 팀장 질문. 승인·완료 상태를 직접 바꾸지 않음 |
 | choose_character / finish_intro | gender / 없음 | 캐릭터 선택·출근 스토리 |
 | read / ask / undo | mail_id / question / mission_id | 읽음·선배 상담·기존 기록을 보존한 재작성 |
 | next_day / graduate | 없음 | 완료 수와 관계없이 퇴근 정산 후 다음 출근·DAY 7 졸업 |
@@ -96,11 +96,11 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 
 검토·부서 AI 실패는 HTTP 200의 저장된 `error` 상태와 `operation_error` 안내로 반환합니다. 실패한 전달은 `dispatch_status=recorded`, `feedback_status=error`로 구분하며 실제 부서 회신은 생성하지 않습니다. 성공 재시도는 같은 발송 건을 갱신하고 `feedback_status=received`로 만듭니다. 상담의 기존 AI 오류는 503을 유지합니다.
 
-실제 부서 회신은 `sender.id/name`, mission_id, submission_id/delivery_id, version, status, next_action, event_key를 포함하는 메신저 기록입니다. 부서 회신을 받은편지함 메일로 중복 저장하지 않습니다. 보낸편지함에는 최종 전달 시도만, 팀장 검토는 별도 검토·메신저 기록으로 남깁니다.
+실제 부서 회신은 `sender.id/name`, mission_id, submission_id/delivery_id, version, status, next_action, event_key를 포함하는 메신저 기록입니다. 부서 회신을 받은편지함 메일로 중복 저장하지 않습니다. 메일쓰기로 보낸 검토 요청·업무 메일·완료 보고와 회신을 보낸편지함에서 볼 수 있습니다.
 
 ## AI 연결
 
-기본 설정은 외부 요청 없는 `DemoWorkflowAI`이며 화면에 시연임을 표시합니다. 실제 모델을 사용할 때는 서버 .env에 다음을 설정하고 재시작합니다.
+기본 설정은 외부 요청 없는 `DemoWorkflowAI`입니다. 실제 모델을 사용할 때는 서버 .env에 다음을 설정하고 재시작합니다.
 
 ```dotenv
 OFFICE_WORKFLOW_AI_BACKEND=experience.services.workflow_ai.ModelWorkflowAI
@@ -116,7 +116,6 @@ OFFICE_WORKFLOW_AI_BACKEND=experience.services.workflow_ai.ModelWorkflowAI
 - 시연 전용 keyword_groups는 어댑터에 전달하지만 실제 모델은 recipient_feedback.prepare()의 허용 필드만 모델에 보냅니다.
 - 서버가 수신처·현재 승인 여부를 재검증하므로 AI가 잘못 accepted를 반환해도 통과하지 못합니다.
 - 독립 모의 도구 `simulation.review_work`를 웹 승인 API로 사용하지 않습니다. 웹 검토는 위 어댑터 계약으로 분리했습니다.
-- 팀장 대화에도 실제 전달 대상·현재 workflow를 넣지만 대사만으로 승인·발송·완료를 기록하지 않습니다.
 
 선배 상담의 `DemoMailAI.coach(context)`와 기존 교체 지점 `OFFICE_MAIL_AI_BACKEND`는 유지합니다. 기존 `reply(context)` 인터페이스는 호환용으로 남아 있으나 새 send 경로의 검토·부서 평가는 workflow 어댑터를 사용합니다.
 
