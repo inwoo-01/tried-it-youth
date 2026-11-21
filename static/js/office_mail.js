@@ -164,7 +164,7 @@
     if (seenLog === null || drawerOpen()) seenLog = s.log.length;
     const fresh = Math.max(0, s.log.length - seenLog), badge = $("office-log-badge");
     badge.textContent = fresh; badge.hidden = !fresh;
-    $("office-drawer-btn").setAttribute("aria-label", `진행·성장 기록 ${drawerOpen() ? "닫기" : "열기"} (Tab)${fresh ? ` · 새 기록 ${fresh}개` : ""}`);
+    $("office-drawer-btn").setAttribute("aria-label", `진행·성장 기록 ${drawerOpen() ? "닫기" : "열기"} (Tab·J)${fresh ? ` · 새 기록 ${fresh}개` : ""}`);
     $("office-ai-spot").classList.toggle("senior-gone", s.complete);
     $("office-ai-label").textContent = data.ai.label;
     const stressFace = s.stress >= 10 ? "😵" : s.stress >= 7 ? "😣" : s.stress >= 3 ? "😐" : "😌";
@@ -258,7 +258,7 @@
   function showGuide() {
     showKeyGuide();
     openModal("🎮 조작·게임 안내", `<div class="office-guide-keys">${$("office-keyguide").innerHTML}</div>
-      <p class="mail-helper">Tab 키는 지도에 초점이 있을 때 진행 기록 드로어를 열고 닫습니다.</p>${$("office-notes").innerHTML}`);
+      <p class="mail-helper">J 키는 어디서든(입력 중 제외), Tab 키는 지도에 초점이 있을 때 진행 기록 드로어를 열고 닫습니다.</p>${$("office-notes").innerHTML}`);
   }
 
   function markQuest() {
@@ -889,6 +889,15 @@
       else if (drawerOpen()) { toggleDrawer(false); stage.focus({ preventScroll: true }); }
     }
     const dialog = !overlay.classList.contains("is-hidden") ? overlay : !workspace.classList.contains("is-hidden") ? workspace : null;
+    // J: 초점 위치와 상관없이 진행 기록 드로어를 열고 닫는다(물리 키 기준이라 한글 입력 상태에서도 같은 키).
+    // 글자를 입력하는 칸이나 대화창·메일·메뉴가 열려 있을 때만 제외한다.
+    if (event.code === "KeyJ" && !event.ctrlKey && !event.altKey && !event.metaKey && !event.repeat && !dialog
+      && menu.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
+      && !event.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) {
+      event.preventDefault();
+      toggleDrawer();
+      return;
+    }
     // Tab: 대화창·메일·메뉴가 없고 지도(또는 페이지 바탕)에 초점이 있으면 진행 기록 드로어를 열고 닫는다.
     // 헤더 버튼·드로어 안 등 다른 곳에 초점이 있으면 원래대로 초점을 옮긴다.
     if (event.key === "Tab" && !dialog && !event.shiftKey && menu.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
