@@ -15,7 +15,7 @@
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261119-fix4">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-story7">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261121-mail-theme">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261120-rooms3">
 <link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261120-rooms3">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
@@ -39,7 +39,7 @@
     </div>
     <div class="office-top-actions">
       <span class="office-pill" id="office-player">👤 입사 전</span>
-      <button type="button" class="office-btn muted small" data-place="messenger">💬 팀장 메신저</button>
+      <button type="button" class="office-btn muted small" data-place="messenger">💬 사내 메신저</button>
       <button type="button" class="office-btn muted small" data-place="desk">📨 문해메일 <span id="office-unread" aria-live="polite">0</span></button>
       <span class="office-wallet" id="office-wallet" aria-live="polite">🪙 0G</span>
       <button type="button" class="office-btn muted small" data-place="shop">🛍️ 꾸미기 상점</button>
@@ -106,7 +106,7 @@
         {% comment %}7개 DAY 칸은 학습 단계의 진행 정도를 표시할 뿐 날짜를 강제하지 않습니다.{% endcomment %}
         <div class="office-week-progress" id="office-week-progress" aria-label="DAY 1부터 DAY 7까지 학습 진행"></div>
         <div class="office-progress" id="office-progress" aria-label="오늘의 세 미션 진행 상황"></div>
-        <div class="office-goal" id="office-next-action">메신저에서 업무를 확인하세요.</div>
+        <div class="office-goal" id="office-next-action">받은편지함에서 업무를 확인하세요.</div>
         <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">
           ☀️ 다음 날 출근하기
         </button>
@@ -124,7 +124,7 @@
         <div class="office-npc-row"><span>👨🏻‍💼</span><div><b>유 부장 · 최 대리</b><small>보고와 검토 메일</small></div></div>
         <div class="office-npc-row"><span>👩🏻‍💻</span><div><b>마케팅 · 인사·총무팀</b><small>부서 협업</small></div></div>
         <div class="office-npc-row"><span>📚</span><div><b>회사어 도감</b><small>7일 동안 배운 표현 복습</small></div></div>
-        <div class="office-npc-row"><span>💻</span><div><b>내 자리</b><small>메일 읽기 · 작성 · UNDO</small></div></div>
+        <div class="office-npc-row"><span>💻</span><div><b>내 자리</b><small>메일 읽기 · 작성</small></div></div>
         <div class="office-npc-row"><span>🛍️</span><div><b>꾸미기 상점</b><small>가상 일급으로 회사 꾸미기</small></div></div>
       </section>
 
@@ -179,5 +179,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-story6" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261120-workflow1" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-mail-theme" defer></script>
 {% endblock %}
