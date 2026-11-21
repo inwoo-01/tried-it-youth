@@ -122,9 +122,9 @@
 | `scenarios/office_map_v1.json` | 맵 버전 5, 방 크기 조정, `route`·`walkways`·`rooms[].team` 추가, 소품 26 → 67개. 서버가 충돌 판정에 같은 파일을 읽으므로, 맵 버전이 바뀌면 예전 저장 위치만 시작점으로 옮깁니다(메일·학습·스트레스 기록은 유지). JSON을 바꾸면 개발 서버를 다시 시작해야 합니다(`lru_cache`). |
 | `experience/services/office_mail.py` | 스냅샷의 회사어 사전(`definitions`)을 제거했습니다(이 브랜치에서 도감 화면을 없앴기 때문). develop 병합 때 develop의 workflow 기반 `day_progress`를 그대로 썼습니다. |
 | `experience/tests/test_office_space.py` | 이동 테스트가 x=800 직선 대신 방별 `route`를 따르도록 수정했습니다. |
-| `.mcp.json`, `.gitignore` | Playwright MCP 설정을 추가했고, `.gitignore`에서 `CLAUDE.md`·`.mcp.json`·`.claude` 제외를 뺐습니다(`c1b3a9a`). 개인 개발 도구 설정이라 develop에 넣을지 확인이 필요합니다. |
+| `.gitignore` | 개인 개발 도구·로컬 작업 파일(`.claude/`, `CLAUDE.md`, `.mcp.json`, `.playwright-mcp/`)을 제외합니다. 한때 커밋했던 Playwright MCP 설정 `.mcp.json`(`c1b3a9a`)은 저장소에서 뺐습니다. 서버 실행에는 필요 없습니다. |
 
-새 파일: `static/js/office_sprites.js`, `static/js/josa.js`, `experience/tests/josa.test.cjs`, `.mcp.json`
+새 파일: `static/js/office_sprites.js`, `static/js/josa.js`, `experience/tests/josa.test.cjs`
 
 ## 작업 중 넣었다가 뺀 기능
 
@@ -169,4 +169,4 @@
 | 9. 상호작용 피드백 | `ccd79a0` |
 | 10. 문구 정리 | `9fb33b2` `ba2ddc1` |
 | develop 병합 | `08ce03e` |
-| 개발 환경 | `c1b3a9a` |
+| 개발 환경(.gitignore) | `c1b3a9a` 이후 이 문서와 같은 커밋에서 정리 |
