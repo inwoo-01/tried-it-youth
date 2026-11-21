@@ -60,8 +60,12 @@ window.createOfficeMovement = function (options) {
     for (const key of held) { const d = keys.get(key); dx += d[0]; dy += d[1]; }
     const length = Math.hypot(dx,dy);
     if (length) {
-      const amount = 200*dt/length;
+      const amount = 200*dt/length, before = { ...position };
       step(dx*amount, dy*amount);
+      // 대각선 입력인데 한쪽이 벽에 막혀 미끄러지면 실제로 움직이는 쪽을 본다
+      const mx = position.x - before.x, my = position.y - before.y;
+      if (dx && dy && mx && !my) face(mx > 0 ? "right" : "left");
+      else if (dx && dy && my && !mx) face(my > 0 ? "down" : "up");
       if (press) press.travel += 200*dt;
     }
     player.classList.toggle("is-walking", Boolean(length));

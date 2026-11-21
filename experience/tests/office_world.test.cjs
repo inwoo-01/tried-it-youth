@@ -116,6 +116,17 @@ test("a short tap still moves one step and facing follows input even against a w
   assert.equal(h.position().y, blocked.y);
 });
 
+test("sliding along a wall with diagonal keys faces the direction actually moved", () => {
+  const h=controller();
+  h.walk("KeyW",200); // 복도 위쪽 끝까지
+  const top=h.position();
+  h.key("KeyD"); h.key("KeyW"); h.advance(10); // 마지막에 W를 눌렀지만 위는 막혀 오른쪽으로만 간다
+  assert.ok(h.position().x>top.x);
+  assert.equal(h.position().y,top.y);
+  assert.equal(h.movement.facing(),"right");
+  h.docEvents.keyup({code:"KeyD"}); h.docEvents.keyup({code:"KeyW"});
+});
+
 test("the whole map stays fixed while the icon moves and reset clears pending movement", () => {
   const h=controller(1000,900);
   const fixedTransform=h.stage.style.transform;
