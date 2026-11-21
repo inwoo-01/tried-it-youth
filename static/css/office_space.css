@@ -56,8 +56,8 @@
 .office-rpg .office-world .office-hotspot:focus-visible > .spot-sprite { filter: drop-shadow(0 2px 0 #13263866) brightness(1.12); }
 .office-rpg .office-world .office-hotspot.senior-gone > .spot-sprite { opacity: .35; }
 
-/* 주인공: 다른 사람보다 크게, 금색 이름표, 발밑에 깜빡이는 민트 고리 → 화면에서 제일 먼저 보이게 */
-.office-rpg .office-world .office-hotspot.player { --spot-h: clamp(44px, 6.2vw, 86px); z-index: 5; }
+/* 주인공: NPC와 같은 크기. 금색 이름표와 발밑에 깜빡이는 고리로만 구분한다 */
+.office-rpg .office-world .office-hotspot.player { z-index: 5; }
 .office-rpg .office-world .office-hotspot.player > b { color: #20303a; background: #f5bc65;
   box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a; }
 .office-rpg .office-world .office-hotspot.player::after {
