@@ -65,6 +65,28 @@
     ? (data.state.character || { name: "신입사원", address: "newbie@munhae.example", emoji: "🙋" })
     : data.contacts.find((item) => item.id === id) || { name: id, address: "", emoji: "👤" };
   const taskMail = () => data.mail.find((item) => item.id === `task-${data.mission.id}`);
+
+  // ── 업무 5단계(develop 흐름). 서버가 계산한 workflow.phase를 '지금 해야 할 단계'로 바꾼다 ──
+  const WORK_STEPS = ["결과물 작성", "팀장 검토", "부서 전달", "정상 수신 확인", "노티 완료 보고"];
+  const PHASE_STEP = {
+    not_started: [1, "결과물 작성"], revision_required: [1, "결과물 보완"], needs_information: [1, "결과물 보완"],
+    draft: [2, "팀장 검토"], review_error: [2, "팀장 검토 재요청"], approval_required: [2, "팀장 재검토"],
+    approved: [3, "부서 전달"], wrong_recipient: [3, "수신처 다시 선택"],
+    error: [4, "부서 회신 재요청"], accepted: [5, "노티 완료 보고"],
+  };
+  // 반환: { index: 1~5 또는 null(단계 밖), done: 오늘 업무 단계를 모두 마침, line: 트래커 한 줄 }
+  function currentStep() {
+    const s = data.state;
+    if (!s.character) return { index: null, done: false, line: "출근 준비" };
+    if (s.complete) return { index: null, done: true, line: "7일 과정 수료" };
+    if (s.day_finished) return { index: null, done: true, line: s.day === 7 ? "7일 업무 완료" : "오늘 업무 완료" };
+    const task = taskMail();
+    if (task && !task.read) return { index: null, done: false, line: "0/5 · 업무 지시 확인" };
+    const phase = data.workflow?.phase;
+    if (phase === "completed") return { index: 5, done: true, line: "5/5 · 완료" };
+    const [index, name] = PHASE_STEP[phase] || PHASE_STEP.not_started;
+    return { index, done: false, line: `${index}/5 · ${name}` };
+  }
   const sentMail = () => data.mail.filter((item) => item.kind === "sent");
   const currentActive = () => !data.state.complete && !data.state.day_finished;
 
@@ -146,10 +168,13 @@
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
         : `김 팀장의 업무 메시지 · ${data.mission.task}`;
-    $("office-next-action").textContent = !s.character ? "주인공을 선택하고 첫 출근을 시작하세요."
-      : s.complete ? "이전 메일·AI 선배 상담 기록은 계속 볼 수 있어요."
-        : s.day_finished ? (s.day === 7 ? "마지막 학습을 마쳤어요. AI 선배와 졸업식에 참여하세요." : "오늘 학습 완료! 다음 날로 출근할 수 있어요.")
-          : "결과물 작성 → 팀장 검토 → 부서 전달 → 정상 수신 확인 → 노티 완료 보고";
+    // 트래커: 지금 단계 한 줄("2/5 · 팀장 검토"), 전체 단계 목록은 드로어
+    const step = currentStep();
+    $("office-next-action").textContent = step.line;
+    $("office-steps").innerHTML = WORK_STEPS.map((name, i) => {
+      const state = step.index === null ? "" : i + 1 < step.index || step.done ? "done" : i + 1 === step.index ? "now" : "";
+      return `<li class="${state}"${state === "now" ? ' aria-current="step"' : ""}><b>${i + 1}</b>${html(name)}</li>`;
+    }).join("");
     $("office-week-progress").innerHTML = s.days.map((day, i) =>
       `<span class="day-cell ${s.complete || s.rewarded_days.includes(i + 1) ? "done" : s.day === i + 1 ? "now" : ""}" title="DAY ${i + 1}: ${html(day.title)}">${i + 1}일</span>`).join("");
     const passed = new Set(sentMail().filter((item) => item.success && item.reported).map((item) => item.mission_id));

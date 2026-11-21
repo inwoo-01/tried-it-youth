@@ -298,3 +298,20 @@
 @media (prefers-reduced-motion: reduce) { .office-frame .office-hud-quest .office-next-day { animation: none; } }
 /* 트래커·스트레스 문구는 어절 단위로만 줄바꿈("마쳤어/요!"처럼 끊기지 않게) */
 .office-frame .office-hud { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 4차: 드로어의 업무 5단계 목록(완료·현재 표시). 트래커에는 지금 단계 한 줄만 둔다 */
+.office-frame .office-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; word-break: keep-all; }
+.office-frame .office-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9fb3ba; }
+.office-frame .office-steps li b {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; font: 400 12px/1 "Galmuri11", sans-serif;
+  color: #c3d6db; background: #24405a; box-shadow: 0 0 0 2px #47616e;
+}
+.office-frame .office-steps li.done { color: #8adbb1; }
+.office-frame .office-steps li.done b { color: #144937; background: #8adbb1; box-shadow: 0 0 0 2px #5fae86; }
+.office-frame .office-steps li.now { color: #fff8e5; font-weight: 700; }
+.office-frame .office-steps li.now b { color: #20303a; background: #f5bc65; box-shadow: 0 0 0 2px #af7c3d; }
+.office-frame .office-hud-quest b { white-space: normal; word-break: keep-all; }
+/* 트래커는 한 줄 고정(혹시 넘치면 말줄임). 단계 문구는 HUD 폭에 맞게 짧게 둔다 */
+.office-frame .office-hud-quest b#office-next-action { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 드로어 글도 어절 단위로만 줄바꿈 */
+.office-frame .office-drawer { word-break: keep-all; overflow-wrap: anywhere; }

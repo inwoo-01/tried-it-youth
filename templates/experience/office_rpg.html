@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-noquest">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-noquest">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-t1c">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -121,7 +121,7 @@
       </div>
       {% comment %}
         지도 위 오버레이 HUD. 지도 크기를 바꾸지 않고 위에 얹는다.
-        - 스트레스 게이지·업무 순서: 지도 바깥 여백(좌우 또는 위아래)에 둔다(fitMap)
+        - 스트레스 게이지·지금 업무 단계(한 줄): 지도 바깥 여백(좌우 또는 위아래)에 둔다(fitMap)
         - 키 가이드: 지도 아래쪽에 들어올 때 잠깐 보였다 사라짐
       {% endcomment %}
       <div class="office-hud office-hud-stress" aria-live="polite">
@@ -130,7 +130,7 @@
         <span class="visually-hidden" id="office-stress-help">지금은 마음이 편안한 상태예요.</span>
       </div>
       <div class="office-hud office-hud-quest" role="status" aria-live="polite">
-        <small>업무 순서</small>
+        <small>업무 단계</small>
         <b id="office-next-action">메신저에서 업무를 확인하세요.</b>
         <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">☀️ 다음 날 출근하기</button>
       </div>
@@ -173,6 +173,12 @@
           <div class="office-progress" id="office-progress" aria-label="오늘의 세 미션 진행 상황"></div>
         </section>
         <section class="office-sidecard">
+          <div class="office-eyebrow">WORK STEPS</div>
+          <h2>지금 업무의 단계</h2>
+          {% comment %}트래커에는 지금 단계 한 줄만, 전체 5단계는 여기에 완료(done)·현재(now)로 표시합니다.{% endcomment %}
+          <ol class="office-steps" id="office-steps" aria-label="업무 5단계"></ol>
+        </section>
+        <section class="office-sidecard">
           <div class="office-eyebrow">MY LEARNING LOG</div>
           <h2>나의 성장 기록</h2>
           <div class="office-log" id="office-logs" aria-live="polite"></div>
@@ -211,5 +217,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-noquest" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-t1b" defer></script>
 {% endblock %}
