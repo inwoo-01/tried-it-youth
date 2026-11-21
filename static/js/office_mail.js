@@ -45,22 +45,29 @@
     onFacing: () => drawPlayer(true),
     onIdle: () => {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => { if (!busy && movement.trail.length) run(async () => {}); }, 200);
+      // 멈춘 뒤 경로 저장은 뒤에서 조용히 한다. 저장하는 동안에도 다시 걸을 수 있다(예전에는 저장이 이동을 멈춰 끊겼다).
+      saveTimer = setTimeout(() => { if (!busy && movement.trail.length) saveMovement().catch((error) => toast(error.message)); }, 200);
     },
   });
 
+  // 매 프레임 요청하지 않고 128점씩 보냅니다. 확인된 경로만 세션에 남습니다.
+  // 저장이 이미 진행 중이면 끝날 때까지 기다렸다가 남은 경로만 이어서 보냅니다(같은 점을 두 번 보내지 않음).
+  let savingNow = null;
   async function saveMovement() {
-    // 매 프레임 요청하지 않고 128점씩 보냅니다. 확인된 경로만 세션에 남습니다.
-    try {
-      while (movement.trail.length) {
-        const path = movement.trail.slice(0,128);
-        await action("move", { path });
-        movement.trail.splice(0,path.length);
+    while (savingNow) await savingNow.catch(() => {});
+    savingNow = (async () => {
+      try {
+        while (movement.trail.length) {
+          const path = movement.trail.slice(0,128);
+          await action("move", { path });
+          movement.trail.splice(0,path.length);
+        }
+      } catch (error) {
+        movement.reset(data.state.position);
+        throw error;
       }
-    } catch (error) {
-      movement.reset(data.state.position);
-      throw error;
-    }
+    })();
+    try { await savingNow; } finally { savingNow = null; }
   }
 
   const person = (id) => id === "me"
