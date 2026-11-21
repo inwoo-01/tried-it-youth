@@ -124,6 +124,7 @@
 
   function openModal(title, body, locked = false) {
     movement.pause();
+    closeDrawer();
     talk.classList.add("is-hidden"); // 대화창이 열린 채 다른 장소를 눌렀으면 대화창은 닫는다
     confirmation = null;
     if (overlay.classList.contains("is-hidden")) previousFocus = document.activeElement;
@@ -250,6 +251,13 @@
     $("office-drawer-btn").setAttribute("aria-expanded", String(open));
     if (open && data) seenLog = data.state.log.length;
     if (data) renderOffice();
+  }
+  // 메일·모달·대화창으로 화면이 바뀌면 드로어는 닫는다. 돌아와도 기본은 닫힘(다시 열려면 Tab·J·버튼)
+  function closeDrawer() {
+    if (!drawerOpen()) return;
+    drawer.classList.remove("is-open");
+    drawer.inert = true;
+    $("office-drawer-btn").setAttribute("aria-expanded", "false");
   }
 
   // 키 가이드: 사무실에 들어오면 잠깐 보였다가 서서히 사라진다. 메뉴의 '조작·게임 안내'로 다시 볼 수 있다.
@@ -458,6 +466,7 @@
     $("office-talk-full").textContent = say(text);
     window.drawStoryPortrait?.($("office-talk-portrait"), "me", s.character?.gender);
     movement.pause();
+    closeDrawer();
     talk.classList.remove("is-hidden");
     talk.querySelector(".story-next").focus({ preventScroll: true });
     typeText($("office-talk-typed"), text);
@@ -483,6 +492,7 @@
 
   async function openMail(targetSection = "inbox", itemId = null, recipient = null) {
     movement.pause();
+    closeDrawer();
     talk.classList.add("is-hidden");
     closeModal(true);
     section = targetSection;
