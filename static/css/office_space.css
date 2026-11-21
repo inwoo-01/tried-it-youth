@@ -60,15 +60,10 @@
 .office-rpg .office-world .office-hotspot:focus-visible > .spot-sprite { filter: drop-shadow(0 2px 0 #13263866) brightness(1.12); }
 .office-rpg .office-world .office-hotspot.senior-gone > .spot-sprite { opacity: .35; }
 
-/* 주인공: NPC와 같은 크기. 금색 이름표와 발밑에 깜빡이는 고리로만 구분한다 */
+/* 주인공: NPC와 같은 크기, 같은 발밑 그림자. 금색 이름표로만 구분한다 */
 .office-rpg .office-world .office-hotspot.player { z-index: 5; }
 .office-rpg .office-world .office-hotspot.player > b { color: #20303a; background: #f5bc65;
   box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a; }
-.office-rpg .office-world .office-hotspot.player::after {
-  bottom: -6px; width: calc(var(--spot-h) * .9); height: calc(var(--spot-h) * .22);
-  background: #80dbd555; box-shadow: 0 0 0 3px #80dbd5; animation: office-player-ring 1s steps(2) infinite;
-}
-@keyframes office-player-ring { 50% { box-shadow: 0 0 0 3px #f5bc65; background: #f5bc6555; } }
 
 
 /* 지금 할 일: 목표 머리 위에 "!" (단계가 넘어가면 다음 목표로 이동) */
@@ -85,6 +80,5 @@
 .office-rpg .office-world .office-hotspot.is-quest.quest-side::before { left: calc(100% + 12px); margin-left: 0; bottom: auto; top: -4px; }
 @keyframes office-quest-bob { 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) {
-  .office-rpg .office-world .office-hotspot.player::after,
   .office-rpg .office-world .office-hotspot.is-quest::before { animation: none; }
 }
