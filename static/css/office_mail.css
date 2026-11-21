@@ -376,3 +376,22 @@
 @media (prefers-reduced-motion: reduce) {
   .office-rpg .select-card canvas, .office-rpg .select-card { animation: none !important; }
 }
+
+/* 6차-10: NPC 대화 선택지(마지막 대사에서만). 대사 아래 왼쪽, 다음/닫기 버튼과 같은 픽셀 버튼 */
+.office-rpg .office-talk-choices { position: absolute; left: 24px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+.office-rpg .office-talk-choices:empty { display: none; }
+.office-rpg .office-talk-choice {
+  padding: 5px 12px; border: 0; font-family: "Galmuri9", sans-serif; font-size: 13px; color: #fff; background: #3c8fb0;
+  box-shadow: 0 -2px #1d3040, 0 2px #1d3040, -2px 0 #1d3040, 2px 0 #1d3040; cursor: pointer;
+}
+.office-rpg .office-talk-choice:hover { background: #4aa3c6; }
+.office-rpg .office-talk-choice:focus-visible { outline: 3px solid #f5bc65; outline-offset: 4px; }
+@media (max-width: 650px) { .office-rpg .office-talk-choices { left: 14px; bottom: 10px; gap: 6px; } .office-rpg .office-talk-choice { font-size: 12px; padding: 4px 8px; } }
+/* 대화창 대사는 어절 단위로만 줄바꿈("쓰였는/지"처럼 끊기지 않게) */
+.office-rpg .office-talk .story-text { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 6차-12: 메신저 가운데 칸 — 지금 업무 카드와 대화 상대 목록(다른 목록과 같은 여백) */
+.office-rpg .mail-list-task { margin: 12px 15px 6px; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: #314c5c; background: #f3f8fa; border: 1px solid #d1e0e6; border-radius: 8px; word-break: keep-all; }
+.office-rpg .mail-list-task b { display: block; margin-bottom: 4px; font-size: 12px; color: #3088b1; }
+.office-rpg .mail-item.mail-thread.selected { border-left: 4px solid #3088b1; padding-left: 11px; }
+.office-rpg .mail-item.mail-thread .mail-sender span { font-size: 12px; color: #68808e; }
