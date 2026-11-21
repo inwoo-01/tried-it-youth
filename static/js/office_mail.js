@@ -14,9 +14,12 @@
   const talk = $("office-talk");
   const reader = $("mail-reader");
   const drawer = $("office-drawer");
-  const html = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  // 화면에 넣는 동적 글은 모두 여기를 거친다: 서버 문구의 "이(가)" 같은 병기를 맞는 조사로 고친 뒤 이스케이프(josa.js)
+  const say = (value) => (window.fixJosa ? window.fixJosa(String(value ?? "")) : String(value ?? ""));
+  const html = (value) => say(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[char]));
+  const josa = (word, pair) => (window.josa ? window.josa(word, pair) : word);
   let data = null;
   let section = "inbox";
   let selection = null;
@@ -91,7 +94,7 @@
   const currentActive = () => !data.state.complete && !data.state.day_finished;
 
   function toast(message) {
-    $("office-toast").textContent = message;
+    $("office-toast").textContent = say(message);
     $("office-toast").classList.add("visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $("office-toast").classList.remove("visible"), 4000);
@@ -164,10 +167,10 @@
     unread.hidden = !s.unread_count;
     $("office-mail-btn").setAttribute("aria-label", `문해메일 열기 · 안 읽은 메일 ${s.unread_count}통`);
     $("office-mission-name").textContent = s.complete ? "🎓 7일 회사어 적응 수료" : `DAY ${s.day} · ${s.day_title}`;
-    $("office-mission-goal").textContent = s.complete
+    $("office-mission-goal").textContent = say(s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
-        : `김 팀장의 업무 메시지 · ${data.mission.task}`;
+        : `김 팀장의 업무 메시지 · ${data.mission.task}`);
     // 트래커: 지금 단계 한 줄("2/5 · 팀장 검토"), 전체 단계 목록은 드로어
     const step = currentStep();
     $("office-next-action").textContent = step.line;
@@ -360,7 +363,7 @@
     const confirm = modalBody.querySelector(".select-confirm");
     confirm.disabled = false;
     confirm.dataset.choose = gender;
-    confirm.textContent = `${CHARACTER_PROFILES[gender].name}로 첫 출근하기 ▶`;
+    confirm.textContent = `${josa(CHARACTER_PROFILES[gender].name, "으로/로")} 첫 출근하기 ▶`;
   }
 
   // ── 출근 스토리: 위쪽은 장면 그림/UI, 아래쪽은 대화창(초상화·이름표·대사) ──
@@ -395,6 +398,7 @@
 
   function typeText(target, text) {
     stopTyping();
+    text = say(text);
     if (reduceMotion) { target.textContent = text; return; }
     let shown = 0;
     const finish = () => { stopTyping(); target.textContent = text; };
@@ -450,7 +454,7 @@
       ? "좋아, 오늘부터 여기가 내 자리야! 모르는 말은 물어보면서 하나씩 해보자. 먼저 팀장님 메신저부터 확인해야지."
       : `DAY ${s.day}, 오늘도 잘해보자! 먼저 팀장님 메신저부터 확인해야지.`;
     $("office-talk-name").textContent = `${s.character?.name || "신입사원"} (속마음)`;
-    $("office-talk-full").textContent = text;
+    $("office-talk-full").textContent = say(text);
     window.drawStoryPortrait?.($("office-talk-portrait"), "me", s.character?.gender);
     movement.pause();
     talk.classList.remove("is-hidden");
@@ -537,7 +541,7 @@
       </button>`).join("") || '<p class="mail-empty">해당 메일이 없습니다.</p>';
     if (section === "messenger") {
       $("mail-list-help").textContent = "현재 업무";
-      $("mail-list-items").textContent = data.mission.task;
+      $("mail-list-items").textContent = say(data.mission.task);
       const messages = data.messenger.filter(m => !messengerPeer || (m.sender?.id || "manager") === messengerPeer);
       const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
       const peers = [`<button class="office-btn muted small" data-thread="all">전체</button>`, ...data.contacts.map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`)].join("");
