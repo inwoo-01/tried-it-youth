@@ -57,6 +57,9 @@ def finish_day(client):
         success_mail(client)
         if "report_sent" in state(client)["workflow"]["allowed_actions"]:
             post(client, "report_sent")
+        current = state(client)
+        if current["state"]["day_finished"]:
+            break
         current = post(client, "next")
     return current
 
@@ -114,14 +117,14 @@ def test_character_intro_task_and_unread_survive_reload(client, gender, name):
     assert data["state"]["character"]["name"] == name
     assert data["state"]["intro_pending"] and not data["mail"]
     data = post(client, "finish_intro")
-    assert len(data["mail"]) == 1 and data["mail"][0]["folder"] == "messenger"
+    assert len(data["mail"]) == 3 and all(m["folder"] == "messenger" for m in data["mail"])
     assert data["state"]["unread_count"] == 0
     assert name in data["mail"][0]["body"]
     assert state(client)["mail"] == data["mail"]
     data = post(client, "read", mail_id=data["mail"][0]["id"])
     assert data["state"]["unread_count"] == 0
     data = post(client, "finish_intro")
-    assert len(data["mail"]) == 1  # 재요청으로 지시 중복 발행 방지
+    assert len(data["mail"]) == 3  # 재요청으로 지시 중복 발행 방지
 
 
 def test_no_answer_rules_are_exposed(client):
@@ -158,7 +161,7 @@ def test_wrong_recipient_and_undo_preserve_both_messages(client):
     post(client, "report_sent", status=409)
     next_state = post(client, "next")
     assert next_state["state"]["mission_index"] == 1
-    assert next_state["mail"][:-1] == reported["mail"]
+    assert next_state["mail"] == reported["mail"]
 
 
 def test_mentor_optional_and_history_is_retained(client):

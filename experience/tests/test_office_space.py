@@ -150,7 +150,10 @@ def test_both_rooms_reduce_stress_once_and_visits_survive_reload(client):
     assert state(client)["state"]["last_place"] == "pantry"
 
 
-def test_zero_and_maximum_stress_and_no_game_over(client):
+def test_zero_and_maximum_stress_and_no_game_over(client, monkeypatch):
+    from experience.services import office_time
+    # 상한의 반복 실패는 시간 한도와 분리합니다. 실제 시간 경계는 test_office_time에서 검증합니다.
+    monkeypatch.setattr(office_time, "cost", lambda *args: 0)
     start(client)
     go(client,"toilet")
     rested = post(client,"rest",place="toilet")
@@ -163,7 +166,10 @@ def test_zero_and_maximum_stress_and_no_game_over(client):
     assert post(client,"next")["state"]["mission_index"] == 1
 
 
-def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client):
+def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client, monkeypatch):
+    from experience.services import office_time
+    # 여러 날의 휴식·스트레스 보존을 시간 한도와 분리해 확인합니다.
+    monkeypatch.setattr(office_time, "cost", lambda *args: 0)
     start(client)
     for _ in range(4):
         send(client)
@@ -175,7 +181,9 @@ def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client):
     assert advanced["state"]["rest_available"]["pantry"]
     assert post(client,"rest",place="pantry")["state"]["stress"] == 0
     for _ in range(2):
-        send(client,True); post(client,"next")
+        send(client,True)
+        if not state(client)["state"]["day_finished"]:
+            post(client,"next")
     # 다음 날에도 스트레스·휴식·방문 기록 자체는 초기화하지 않습니다.
     before = state(client)["state"]
     after = post(client,"next_day")["state"]

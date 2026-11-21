@@ -4,7 +4,8 @@
     <div><h2 id="mail-heading">✉️ 문해메일 <span>MUNHAE MAIL</span></h2><small id="mail-account">문해전자 신입사원</small></div>
     <button type="button" class="office-btn muted small" data-mail="exit">사무실로 돌아가기</button>
   </header>
-  <div class="mail-toolbar"><span id="mail-status" role="status"></span><span id="mail-stress">😌 스트레스 0 / 10</span><span id="mail-day">DAY 1 / 7</span></div>
+  <div class="mail-toolbar"><strong id="mail-clock" aria-live="polite">09:00 / 18:00</strong><span id="mail-status" role="status"></span><span id="mail-stress">😌 스트레스 0 / 10</span><span id="mail-day">DAY 1 / 7</span></div>
+  <div id="daily-tasks" class="daily-task-strip" aria-label="오늘 배정된 업무 3개"></div>
   <div class="mail-layout">
     <nav class="mail-nav" aria-label="메일 폴더">
       <button type="button" data-mail="messenger">💬 사내 메신저</button>
@@ -17,6 +18,7 @@
       <button type="button" data-mail="contacts">👥 사내 주소록</button>
       <h3>학습</h3>
       <button type="button" data-mail="logs">📚 학습 기록</button>
+      <button type="button" data-mail="end-day">🕕 18:00 퇴근 정산</button>
       <button type="button" data-mail="office">🏢 사무실로</button>
     </nav>
     <div class="mail-list"><div class="mail-list-head"><h3 id="mail-list-title">받은편지함</h3><p id="mail-list-help">업무 지시와 받은 답장을 확인하세요.</p></div><div id="mail-list-items"></div></div>

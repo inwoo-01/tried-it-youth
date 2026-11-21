@@ -1,4 +1,8 @@
 /* 기존 사무실·공용 Bootstrap 스타일은 유지하고 메일 화면에만 적용합니다. */
+.office-rpg .daily-task-strip { display: flex; flex: none; gap: 8px; padding: 8px 12px; overflow-x: auto; background: #e5eff2; border-bottom: 1px solid #b6ccd6; }
+.office-rpg .daily-task { flex: 1 0 190px; display: grid; gap: 4px; padding: 9px 12px; text-align: left; color: #294553; border: 2px solid #b6ccd6; border-radius: 8px; background: #fff; font-size: 14px; }
+.office-rpg .daily-task[aria-pressed="true"] { border-color: #245769; background: #d9ede6; }
+.office-rpg .daily-task small { font-size: 13px; }
 .office-rpg .office-hotspot.manager { left: 20%; top: 41%; }
 .office-rpg .office-hotspot.director { left: 40%; top: 34%; }
 .office-rpg .office-hotspot.assistant { left: 58%; top: 43%; }

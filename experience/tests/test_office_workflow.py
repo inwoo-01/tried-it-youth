@@ -20,7 +20,7 @@ def demo(settings):
 def save(client, body=None):
     current = state(client)
     task = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
-    body = body or " / ".join(g.split("|")[0] for g in task["must"])
+    body = body or "안녕하세요. " + " / ".join(g.split("|")[0] for g in task["must"])
     return post(client, "save_work", work_version=(current["workflow"]["current"] or {}).get("version", 0),
                 subject="업무 결과물", body=body)
 
@@ -95,7 +95,7 @@ def test_review_requests_do_not_apply_final_delivery_approval_gate(client):
     failed = post(client, "request_review", work_version=1)
     assert failed["workflow"]["review"]["status"] == "needs_revision"
     assert not failed["workflow"]["deliveries"]
-    assert not failed["mail"][1:]
+    assert all(m["kind"] == "task" for m in failed["mail"])
     assert failed["state"]["stress"] == 1
     duplicate = post(client, "request_review", work_version=1)
     assert duplicate["workflow"]["reviews"] == failed["workflow"]["reviews"]
