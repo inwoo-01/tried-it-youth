@@ -230,10 +230,10 @@
     canvas.style.height = `${canvas.height / dpr}px`;
     canvas.dataset.k = String(mapK);
   }
+  const npcCanvases = () => [...root.querySelectorAll(".office-world .office-hotspot:not(.is-object):not(.player) canvas[data-sprite]")];
   function paintMapSprites() {
-    root.querySelectorAll(".office-world canvas[data-sprite]").forEach((canvas) => {
-      if (canvas.id !== "office-player-sprite") paintSprite(canvas, canvas.dataset.sprite);
-    });
+    root.querySelectorAll(".office-world .office-hotspot.is-object canvas[data-sprite]").forEach((canvas) => paintSprite(canvas, canvas.dataset.sprite));
+    npcCanvases().forEach((canvas) => paintSprite(canvas, canvas.dataset.sprite, "down", { breathe: Number(canvas.dataset.breathe || 0) }));
     $("office-world").style.setProperty("--sprite-px", `${SPRITE_WORLD_PX * mapK}px`);
     drawPlayer(true);
   }
@@ -255,6 +255,10 @@
     paintSprite(canvas, sprite, facing, { step: walkStep, bob: walkStep % 2 === 1 });
   }
 
+  // NPC 숨쉬기: 상체 1칸 위·아래 2프레임, 1.1~1.5초 주기. NPC마다 주기와 시작 시점을 무작위로 해 동시에 움직이지 않는다.
+  // 움직임 줄이기 설정이면 숨쉬기는 하지 않는다.
+  const reduceIdle = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const breath = new Map();
   function animateSprites(now) {
     const walking = $("office-player-sprite").closest(".player")?.classList.contains("is-walking");
     if (walking && walkSince === null) walkSince = now;
@@ -262,6 +266,14 @@
     // 걷기 시작하자마자 첫 발이 나가도록 1(왼발)부터
     walkStep = walking ? (Math.floor((now - walkSince) / (1000 / WALK_FPS)) + 1) % 4 : 0;
     if (mapK) drawPlayer();
+    if (mapK && !reduceIdle) npcCanvases().forEach((canvas) => {
+      if (!breath.has(canvas)) breath.set(canvas, { period: 1100 + Math.random() * 400, offset: Math.random() * 1500 });
+      const { period, offset } = breath.get(canvas);
+      const up = ((now + offset) % period) < period / 2 ? 0 : 1;
+      if (canvas.dataset.breathe === String(up) && canvas.dataset.k === String(mapK)) return;
+      canvas.dataset.breathe = String(up);
+      paintSprite(canvas, canvas.dataset.sprite, "down", { breathe: up });
+    });
     requestAnimationFrame(animateSprites);
   }
   requestAnimationFrame(animateSprites);

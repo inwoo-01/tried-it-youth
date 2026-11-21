@@ -338,14 +338,15 @@
 
   // facing: "down"(기본, 앞모습) | "up" | "left" | "right" — 사람 스프라이트에만 적용된다
   // scale: 도트 1칸당 기기 픽셀 수. 생략하면 원본 크기(1칸=1px)로 그려 CSS가 정수배로 키운다(헤더·메뉴 아이콘).
-  // pose(지도 위 움직이는 사람만): { step: 0~3 걷기 프레임, bob: 몸 전체 1칸 위로 }
+  // pose(지도 위 움직이는 사람만): { step: 0~3 걷기 프레임, bob: 몸 전체 1칸 위로, breathe: 상체(허리 위)만 1칸 위로 }
   //   pose를 주면 캔버스 위쪽에 1칸 여유(16×25)를 두어 위로 움직여도 머리가 잘리지 않는다. 발 위치는 그대로.
   window.drawOfficeSprite = function (canvas, kind, facing = "down", scale = 1, pose = null) {
     if (!canvas) return;
     if (kind === "ai" || PEOPLE[kind]) {
       const base = pen(canvas, 16, pose ? 25 : 24, scale);
-      const top = pose ? 1 - (pose.bob ? 1 : 0) : 0;
-      const fill = pose ? (x, y, w, h, color) => base(x, y + top, w, h, color) : base;
+      // 허리: 사람은 다리가 시작하는 18행, 로봇은 바퀴(발)가 시작하는 21행
+      const top = pose ? 1 - (pose.bob ? 1 : 0) : 0, waist = kind === "ai" ? 21 : 18;
+      const fill = pose ? (x, y, w, h, color) => base(x, y + top - (pose.breathe && y < waist ? 1 : 0), w, h, color) : base;
       if (kind === "ai") robot(fill);
       else person(fill, PEOPLE[kind], facing, pose?.step || 0);
       return;
