@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "width": 1600,
   "height": 1080,
   "radius": 16,
@@ -470,23 +470,12 @@
       "solid": true
     },
     {
-      "id": "wc-sink",
-      "type": "sink",
-      "rect": [
-        630,
-        790,
-        65,
-        100
-      ],
-      "solid": true
-    },
-    {
       "id": "wc-dryer",
       "type": "dryer",
       "rect": [
-        650,
-        1005,
-        40,
+        690,
+        816,
+        30,
         22
       ],
       "solid": true
@@ -567,6 +556,314 @@
         40
       ],
       "solid": false
+    },
+    {
+      "id": "office-whiteboard",
+      "type": "whiteboard",
+      "rect": [
+        100,
+        36,
+        140,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "office-clock",
+      "type": "clock",
+      "rect": [
+        330,
+        34,
+        22,
+        22
+      ],
+      "solid": false
+    },
+    {
+      "id": "office-frame",
+      "type": "frame",
+      "rect": [
+        520,
+        36,
+        40,
+        28
+      ],
+      "solid": false
+    },
+    {
+      "id": "office-printer",
+      "type": "printer",
+      "rect": [
+        36,
+        116,
+        46,
+        52
+      ],
+      "solid": true
+    },
+    {
+      "id": "office-bin",
+      "type": "bin",
+      "rect": [
+        340,
+        190,
+        22,
+        26
+      ],
+      "solid": true
+    },
+    {
+      "id": "meeting-notes",
+      "type": "whiteboard",
+      "rect": [
+        900,
+        36,
+        110,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-clock",
+      "type": "clock",
+      "rect": [
+        1420,
+        34,
+        22,
+        22
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-frame",
+      "type": "frame",
+      "rect": [
+        1340,
+        36,
+        40,
+        28
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-water",
+      "type": "water",
+      "rect": [
+        886,
+        74,
+        30,
+        46
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-notice",
+      "type": "noticeboard",
+      "rect": [
+        60,
+        392,
+        120,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-poster-a",
+      "type": "frame",
+      "rect": [
+        240,
+        392,
+        40,
+        30
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-poster-b",
+      "type": "frame",
+      "rect": [
+        300,
+        392,
+        40,
+        30
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-clock",
+      "type": "clock",
+      "rect": [
+        640,
+        392,
+        22,
+        22
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-boxes",
+      "type": "boxes",
+      "rect": [
+        200,
+        612,
+        62,
+        36
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-banner",
+      "type": "banner",
+      "rect": [
+        662,
+        448,
+        30,
+        60
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-notice",
+      "type": "noticeboard",
+      "rect": [
+        1290,
+        392,
+        90,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "hr-clock",
+      "type": "clock",
+      "rect": [
+        960,
+        392,
+        22,
+        22
+      ],
+      "solid": false
+    },
+    {
+      "id": "hr-frame",
+      "type": "frame",
+      "rect": [
+        1200,
+        392,
+        40,
+        28
+      ],
+      "solid": false
+    },
+    {
+      "id": "hr-sidetable",
+      "type": "sidetable",
+      "rect": [
+        1212,
+        614,
+        40,
+        32
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-coatrack",
+      "type": "coatrack",
+      "rect": [
+        1330,
+        596,
+        24,
+        54
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-vanity",
+      "type": "vanity",
+      "rect": [
+        588,
+        760,
+        124,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-sign",
+      "type": "wcsign",
+      "rect": [
+        40,
+        744,
+        40,
+        26
+      ],
+      "solid": false
+    },
+    {
+      "id": "wc-cart",
+      "type": "cart",
+      "rect": [
+        40,
+        980,
+        56,
+        50
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-bin",
+      "type": "bin",
+      "rect": [
+        612,
+        1010,
+        22,
+        26
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-wet",
+      "type": "wetsign",
+      "rect": [
+        300,
+        960,
+        20,
+        26
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-menu",
+      "type": "noticeboard",
+      "rect": [
+        1500,
+        752,
+        56,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-clock",
+      "type": "clock",
+      "rect": [
+        900,
+        748,
+        22,
+        22
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-recycle",
+      "type": "recycle",
+      "rect": [
+        880,
+        1010,
+        64,
+        36
+      ],
+      "solid": true
     }
   ],
   "places": {

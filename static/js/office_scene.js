@@ -130,10 +130,18 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     const [x,y,w,h]=object.rect;
     if(object.type==="plant") { plant(x,y,w,h); continue; }
     if(object.type==="desk") {
-      table(x,y,w,h); monitor(x+w*.34,y-7,72,45);
-      fill(x+25,y+35,38,20,"#ede9d8");
-      fill(x+30,y+40,23,2,"#8fa6a4"); fill(x+30,y+46,20,2,"#8fa6a4");
-      box(x+w-48,y+23,21,29,"#b8c8a0","#839a86",2);
+      table(x,y,w,h);
+      // 듀얼 모니터 + 키보드·마우스
+      const mx=Math.round(x+w/2-60);
+      monitor(mx,y-10,56,38); monitor(mx+64,y-10,56,38);
+      box(mx+22,y+h-22,76,13,"#d9dfdc","#7f8f8c",2);
+      for(let k=0;k<3;k++) fill(mx+27,y+h-19+k*3,66,1,"#aab6b3");
+      box(mx+104,y+h-21,11,13,"#eef1ee","#7f8f8c",2);
+      // 서류 더미(어긋나게 3장)와 텀블러
+      [[0,"#ede9d8"],[3,"#f6f2e2"],[6,"#e6efe9"]].forEach(([o,color])=>box(x+12+o,y+14-o,40,26,color,"#a9a68f",2));
+      fill(x+20,y+16,24,2,"#8fa6a4"); fill(x+20,y+21,18,2,"#8fa6a4");
+      box(x+w-30,y+16,15,25,"#3c8fb0","#2a5f78",2); fill(x+w-28,y+13,11,4,"#20303a");
+      fill(x+w-26,y+22,3,12,"#80c4dc");
       chair(x+w*.45-18,y+h+7,tier>=2?"#69a99f":"#7f9da7");
     } else if(object.type==="conference") {
       table(x,y,w,h);
@@ -146,6 +154,9 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
         fill(x+50+i*110,y+37,25,2,"#9fb0b1");
         box(x+85+i*110,y+53,14,14,"#bed6cc","#8aa6a1",2);
       }
+      // 노트북 한 대와 물병
+      box(x+w-70,y+24,44,30,"#9aa3a8","#47616e",3); fill(x+w-64,y+29,32,18,"#cfeef0");
+      box(x+18,y+20,12,24,"#bfe3ec","#6f9aa6",2);
     } else if(object.type==="presentation") {
       box(x,y,w,h,"#f3f1e8","#7a8890",4);
       fill(x+22,y+7,90,3,"#9aaeb1"); fill(x+22,y+14,130,3,"#bac9c8");
@@ -167,20 +178,90 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
         box(x+w-74,y+15,34,20,"#dacbe7","#a697b2",3);
       }
     } else if(object.type==="stall") {
-      box(x,y,w,h,"#a4cbd0","#74999f",5);
-      fill(x+7,y+7,w-14,18,"#d9ebea");
-      box(x+w*.25,y+37,w*.5,h*.48,"#f6f7ef","#a6bec0",5);
-      box(x+w*.35,y+47,w*.3,h*.22,"#c7e1e1","#9dbbbd",4);
-      fill(x+w-16,y+27,4,17,"#e9e4c3");
-    } else if(object.type==="sink") {
-      box(x,y,w,h,"#eef4ed","#8ea9ad",4);
-      box(x+8,y+6,w-16,37,"#b2d5db","#779da7",3);
-      fill(x+15,y+11,w-30,3,"#e2f4f1");
-      box(x+8,y+57,w-16,31,"#d7e6e2","#a3bcbf",4);
-      fill(x+w*.45,y+49,8,17,"#7b98a2");
+      // 칸막이 화장실: 양옆 칸막이 벽, 안쪽 변기(물탱크+변좌), 아래쪽 반쯤 열린 문
+      fill(x,y,w,h,"#dcebec");
+      fill(x,y,6,h,"#74999f"); fill(x+w-6,y,6,h,"#74999f"); fill(x,y,w,6,"#74999f");
+      box(x+w/2-20,y+10,40,16,"#f6f7ef","#8eaab0",3);
+      box(x+w/2-16,y+28,32,40,"#f6f7ef","#8eaab0",4);
+      box(x+w/2-10,y+36,20,24,"#c7e1e1","#a6bec0",3);
+      fill(x+w-20,y+52,10,12,"#ece8d6"); fill(x+w-18,y+50,6,3,"#b7b29b");
+      fill(x+6,y+h-10,w*.45,10,"#8fb6bb"); fill(x+6,y+h-10,w*.45,2,"#bcd8da");
+      fill(x+w*.45-2,y+h-12,4,4,"#e9c46a");
+    } else if(object.type==="vanity") {
+      // 거울 달린 세면대: 벽에 거울 2개, 아래 상판에 세면볼 2개와 수전
+      box(x+6,y-16,w/2-10,22,"#cfe9ef","#7b98a2",3); box(x+w/2+4,y-16,w/2-10,22,"#cfe9ef","#7b98a2",3);
+      fill(x+12,y-12,10,2,"#f4fbfb"); fill(x+w/2+10,y-12,10,2,"#f4fbfb");
+      box(x,y+6,w,h-6,"#eef4ed","#8ea9ad",4);
+      [x+14,x+w/2+8].forEach((bx)=>{
+        box(bx,y+14,w/2-22,22,"#b2d5db","#779da7",3);
+        fill(bx+(w/2-22)/2-2,y+8,4,8,"#7b98a2");
+      });
     } else if(object.type==="dryer") {
       box(x,y,w,h,"#f3efde","#a2b0aa",3);
-      fill(x+10,y+h-8,w-20,4,"#68868e");
+      fill(x+6,y+h-7,w-12,4,"#68868e");
+    } else if(object.type==="whiteboard") {
+      box(x,y,w,h,"#fbfbf6","#7a8890",4);
+      fill(x+12,y+10,w*.45,3,"#3c8fb0"); fill(x+12,y+17,w*.6,3,"#b5574f"); fill(x+12,y+24,w*.35,3,"#3c8fb0");
+      box(x+w-38,y+8,26,20,"#fbfbf6","#3c8fb0",2);
+      fill(x+8,y+h-2,w-16,4,"#9aa49d");
+    } else if(object.type==="noticeboard") {
+      box(x,y,w,h,"#c9a46c","#8a6a44",4);
+      ["#f7f1c8","#cfe8f0","#f5d0c8","#e0f0cf","#f7f1c8"].forEach((color,i)=>{
+        const px=x+8+i*((w-24)/5), py=y+8+(i%2)*6;
+        if(px+14<x+w-6) { fill(px,py,14,16,color); fill(px+5,py-1,4,3,"#b5574f"); }
+      });
+    } else if(object.type==="clock") {
+      fill(x+4,y,w-8,h,"#2b3440"); fill(x,y+4,w,h-8,"#2b3440");
+      fill(x+5,y+3,w-10,h-6,"#fbfbf6"); fill(x+3,y+5,w-6,h-10,"#fbfbf6");
+      fill(x+w/2-1,y+5,2,h/2-4,"#20303a"); fill(x+w/2,y+h/2-1,w/2-5,2,"#20303a");
+    } else if(object.type==="frame") {
+      box(x,y,w,h,"#9ad0e0","#8a6a44",4);
+      fill(x+4,y+h*.55,w-8,h*.45-4,"#6bb29a");
+      fill(x+w*.3,y+h*.35,w*.25,h*.25,"#4f9a80"); fill(x+w-14,y+6,6,6,"#f5d58a");
+    } else if(object.type==="printer") {
+      box(x,y+10,w,h-10,"#d6dcd9","#6f7f7c",3);
+      box(x+6,y,w-12,14,"#eef1ee","#8a9996",2);
+      fill(x+8,y+h-14,w-16,6,"#47616e"); fill(x+10,y+h-12,w-20,2,"#fbfbf6");
+      fill(x+w-12,y+18,5,4,"#80dbd5");
+    } else if(object.type==="bin") {
+      box(x,y+4,w,h-4,"#7f9399","#4f6066",2); fill(x-1,y,w+2,6,"#5c6f75");
+      fill(x+4,y+10,w-8,2,"#9fb1b6");
+    } else if(object.type==="water") {
+      box(x+5,y,w-10,18,"#a9dcef","#5c9cb4",3); fill(x+9,y+4,4,10,"#d6f1fa");
+      box(x,y+16,w,h-16,"#f1f4f1","#8a9996",3);
+      fill(x+6,y+24,5,5,"#3c8fb0"); fill(x+w-11,y+24,5,5,"#b5574f"); fill(x+5,y+h-10,w-10,4,"#9aa49d");
+    } else if(object.type==="boxes") {
+      [[0,12,34,24],[30,12,32,24],[12,0,34,16]].forEach(([ox,oy,bw,bh])=>{
+        box(x+ox,y+oy,bw,bh,"#d2a874","#93703f",2); fill(x+ox+bw/2-2,y+oy+2,4,bh-4,"#e9d2a5");
+      });
+    } else if(object.type==="banner") {
+      fill(x+w/2-2,y+h-6,4,6,"#47616e"); fill(x+2,y+h-4,w-4,4,"#47616e");
+      box(x,y,w,h-6,"#f5bc65","#af7c3d",3);
+      fill(x+5,y+8,w-10,4,"#fbfbf6"); fill(x+5,y+16,w-10,14,"#b5716a"); fill(x+5,y+36,w-14,3,"#fbfbf6");
+    } else if(object.type==="sidetable") {
+      box(x,y,w,h,"#c49d73","#826851",3);
+      box(x+10,y+5,12,14,"#c78c65","#805d49",2); fill(x+12,y+1,8,6,"#6bb29a");
+      box(x+w-14,y+16,9,10,"#fbfbf6","#8a9996",2);
+    } else if(object.type==="coatrack") {
+      fill(x+w/2-2,y+6,4,h-10,"#6b4a34"); fill(x+2,y+h-4,w-4,4,"#4a3424");
+      fill(x+2,y+6,w-4,3,"#6b4a34"); box(x,y+10,10,18,"#47616e","#2b3440",2); box(x+w-10,y+8,10,14,"#b5716a","#7a4a44",2);
+    } else if(object.type==="wcsign") {
+      box(x,y,w,h,"#fbfbf6","#47616e",3);
+      fill(x+9,y+5,5,5,"#3c8fb0"); fill(x+7,y+11,9,10,"#3c8fb0");
+      fill(x+w/2-1,y+4,2,h-8,"#9aa49d");
+      fill(x+w-14,y+5,5,5,"#c9574f"); fill(x+w-16,y+11,9,10,"#c9574f");
+    } else if(object.type==="cart") {
+      box(x,y+10,w,h-14,"#e9c46a","#a8853a",3);
+      box(x+6,y,18,18,"#7fb7c8","#4f7f8e",2); fill(x+w-14,y-14,4,26,"#8a6a44"); box(x+w-20,y-18,16,8,"#d9dfdc","#7f8f8c",2);
+      fill(x+4,y+h-4,8,4,"#20303a"); fill(x+w-12,y+h-4,8,4,"#20303a");
+    } else if(object.type==="wetsign") {
+      // 미끄럼 주의 A형 표지판: 위로 좁아지는 노란 판 + 검은 줄무늬("!"는 퀘스트 마커와 헷갈려 쓰지 않음)
+      for(let i=0;i<h;i+=2) { const inset=Math.round((h-i)/h*5); fill(x+inset,y+i,w-inset*2,2,Math.floor(i/6)%2?"#20303a":"#f5d33a"); }
+      fill(x,y+h-2,w,2,"#a8853a");
+    } else if(object.type==="recycle") {
+      [["#3c8fb0","#2a5f78"],["#6bb29a","#3f7a64"],["#e9c46a","#a8853a"]].forEach(([color,edge],i)=>{
+        box(x+i*22,y+4,20,h-4,color,edge,2); fill(x+i*22+3,y,14,5,edge);
+      });
     } else if(object.type==="counter") {
       table(x,y,w,h);
       // 커피 머신, 정수기, 냉장고, 간식 선반을 나란히 놓습니다.
@@ -190,6 +271,8 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       box(x+135,y-8,56,77,"#edf4ee","#91aaaf",4);
       box(x+144,y-4,38,35,"#94c6d6","#6c9ba7",3);
       fill(x+156,y+34,15,5,"#6c9ba7");
+      // 전자레인지(정수기와 냉장고 사이)
+      box(x+196,y+8,40,26,"#d9dfdc","#6f7f7c",3); fill(x+200,y+12,24,18,"#47616e"); fill(x+228,y+14,4,4,"#80dbd5");
       box(x+240,y-14,94,88,"#d7e4dd","#8fa7a3",5);
       fill(x+245,y+18,84,4,"#8fa7a3");fill(x+315,y+32,5,18,"#839b99");
       box(x+390,y-6,130,75,"#d7b68b","#9c7e5b",4);
@@ -204,7 +287,8 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     }
   }
 
-  if(owned.has("monitor")) monitor(555,240,62,43);
+  // 내 자리는 이미 듀얼 모니터라, 구매한 모니터는 오른쪽 끝에 세 번째 화면으로 놓는다
+  if(owned.has("monitor")) monitor(584,236,40,30);
   if(owned.has("lamp")) {
     fill(650,254,7,47,"#8d7c6b"); box(636,240,35,21,"#f3dc9f","#b7a37b",3);
   }
