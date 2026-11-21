@@ -180,6 +180,24 @@
         "..oooooooo..",
       ],
     },
+    // 잠긴 일차 칸의 자물쇠(12×12)
+    "icon-lock": {
+      size: [12, 12], colors: { o: O, g: "#9aa3a8", y: "#f5bc65", d: "#af7c3d" },
+      rows: [
+        "....oooo....",
+        "...ogggo....",
+        "..og..go....",
+        "..og..go....",
+        ".oooooooo...",
+        ".oyyyyyyo...",
+        ".oyyddyyo...",
+        ".oyyddyyo...",
+        ".oyyyyyyo...",
+        ".oooooooo...",
+        "............",
+        "............",
+      ],
+    },
     "icon-menu": {
       size: [12, 12], colors: { w: "#d9edf0" },
       rows: [

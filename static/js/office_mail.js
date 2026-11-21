@@ -212,8 +212,15 @@
       const state = step.index === null ? "" : i + 1 < step.index || step.done ? "done" : i + 1 === step.index ? "now" : "";
       return `<li class="${state}"${state === "now" ? ' aria-current="step"' : ""}><b>${i + 1}</b>${html(name)}</li>`;
     }).join("");
-    $("office-week-progress").innerHTML = s.days.map((day, i) =>
-      `<span class="day-cell ${s.complete || s.rewarded_days.includes(i + 1) ? "done" : s.day === i + 1 ? "now" : ""}" title="DAY ${i + 1}: ${html(day.title)}">${i + 1}일</span>`).join("");
+    // 아직 열리지 않은 날은 자물쇠 + "DAY N 완료 후 열림" 말풍선(마우스·키보드 초점 모두)
+    $("office-week-progress").innerHTML = s.days.map((day, i) => {
+      const n = i + 1, done = s.complete || s.rewarded_days.includes(n), now = s.day === n;
+      const locked = !done && !now && n > s.day;
+      const tip = locked ? `DAY ${n - 1} 완료 후 열림` : `DAY ${n}: ${day.title}`;
+      return `<span class="day-cell ${done ? "done" : now ? "now" : locked ? "locked" : ""}"${locked ? ' tabindex="0"' : ""} data-tip="${html(tip)}">`
+        + `${locked ? '<canvas data-sprite="icon-lock" aria-hidden="true"></canvas>' : ""}${n}일<span class="visually-hidden"> · ${html(locked ? `잠김, ${tip}` : day.title)}</span></span>`;
+    }).join("");
+    window.drawOfficeSprites?.($("office-week-progress"));
     const passed = new Set(sentMail().filter((item) => item.success && item.reported).map((item) => item.mission_id));
     $("office-progress").innerHTML = Array.from({ length: s.missions_in_day }, (_, i) =>
       `<i class="${passed.has(`d${s.day}-m${i + 1}`) ? "done" : i === s.mission_index ? "now" : ""}" title="오늘의 미션 ${i + 1}"></i>`).join("");
@@ -826,8 +833,10 @@
 
   function showShop() {
     openModal("🛍️ 문해전자 꾸미기 상점", `<div class="office-shop-balance">가상 포인트 <b>${data.state.coins}G</b> · 하루 학습을 마치면 100G</div><div class="office-shop-grid">${data.shop.map((item) => {
-      const owned = data.state.purchased.includes(item.id);
-      return `<div class="office-shop-item"><b>${html(item.name)}</b><p>${html(item.description)}</p><button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || data.state.coins < item.price ? "disabled" : ""}>${owned ? "구매 완료" : `${item.price}G 구매`}</button></div>`;
+      // 살 수 없으면 이유를 버튼에 쓴다: 이미 산 소품은 "구매 완료", 일급이 모자라면 "40G 더 필요"
+      const owned = data.state.purchased.includes(item.id), need = item.price - data.state.coins;
+      const label = owned ? "구매 완료" : need > 0 ? `${need}G 더 필요` : `${item.price}G 구매`;
+      return `<div class="office-shop-item${owned ? " is-owned" : need > 0 ? " is-short" : ""}"><b>${html(item.name)}</b><span class="office-shop-price">가격 ${item.price}G</span><p>${html(item.description)}</p><button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || need > 0 ? "disabled" : ""} aria-label="${html(`${item.name} · ${label}`)}">${label}</button></div>`;
     }).join("")}</div>`);
   }
 
