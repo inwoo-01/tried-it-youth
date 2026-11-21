@@ -18,7 +18,6 @@
 .office-rpg .office-world .office-hotspot.keyboard-near::after,
 .office-rpg .office-world .office-hotspot:focus-visible::after { box-shadow: 0 0 0 2px #a8ffdf; background: #80dbd56b; }
 .office-rpg .office-world .player { z-index: 3; pointer-events: auto; }
-.office-rpg .office-world .player.is-walking > span { animation: office-space-walk .22s ease-in-out infinite alternate; }
 .office-rpg .office-stress-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: #213a49; font-size: 14px; }
 .office-rpg .office-stress-panel label { font-weight: 800; margin: 0; }
 .office-rpg .office-stress-panel meter { width: 130px; height: 20px; }
@@ -27,10 +26,9 @@
 .office-rpg .office-rest-icon { display: block; font-size: 64px; margin: 10px; animation: office-space-rest .8s ease-in-out 2; }
 .office-rpg .office-rest-note { font-size: 14px; color: #476170; }
 .office-rpg .office-modal-stress { font-size: 14px; color: #356562; white-space: nowrap; margin-left: auto; }
-@keyframes office-space-walk { from { transform: translateY(-2px) rotate(-5deg); } to { transform: translateY(2px) rotate(5deg); } }
 @keyframes office-space-rest { 50% { transform: translateY(-6px); } }
 @media (max-width: 650px) { .office-rpg .office-stage { aspect-ratio: 640/480; } }
-@media (prefers-reduced-motion: reduce) { .office-rpg .office-rest-icon,.office-rpg .office-world .player.is-walking > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .office-rpg .office-rest-icon { animation: none; } }
 
 /* ── 지도 위 사람·소품: 도트 스프라이트 + 머리 위 이름표(배경판) ──
    이름표는 그림을 가리지 않게 머리 위에 두고, 소품(.is-object) 이름표는 가까이·마우스·지금 목표일 때만 보인다. */
