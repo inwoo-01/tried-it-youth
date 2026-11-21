@@ -175,7 +175,9 @@
     $("office-stress-gauge").value = s.stress;
     $("office-stress-help").textContent = s.stress === 0 ? "지금은 마음이 편안한 상태예요."
       : s.stress === 10 ? "많이 긴장했네요. 잠깐 휴식을 취해보세요." : "업무 사이 화장실·탕비실에서 잠깐 쉬어가도 좋아요.";
-    drawOfficeScene($("office-canvas"), s, data.office_map);
+    // 처음 배치는 fitMap이 그리고, 이후에는 상태(구매 소품·DAY 등)가 바뀔 때 지도만 다시 그린다
+    if (mapFit === null) fitMap();
+    else drawOfficeScene($("office-canvas"), s, data.office_map);
     movement.sync(data.office_map, s.position);
     markQuest();
   }
@@ -258,11 +260,27 @@
     });
   }
   window.addEventListener("resize", () => { if (data) markQuest(); });
-  // 지도 캔버스는 표시 크기로 그리므로, 지도 칸 크기가 바뀌면 그 크기로 다시 그린다.
+  // ── 지도 배치: 원본 비율을 지키며 가로·세로 같은 배율(k)로 무대 가운데에 놓고, 남는 여백은 바깥 타일로 ──
+  const mapBox = $("office-map");
+  let mapK = null, mapFit = null;
+  function fitMap() {
+    if (!data) return;
+    const W = stage.clientWidth, H = stage.clientHeight, MW = data.office_map.width, MH = data.office_map.height;
+    if (!W || !H) return;
+    const k = Math.min(W / MW, H / MH);
+    const w = Math.round(MW * k), h = Math.round(MH * k), left = Math.floor((W - w) / 2), top = Math.floor((H - h) / 2);
+    const key = [W, H, w, h].join();
+    if (key === mapFit) return;
+    mapFit = key; mapK = k;
+    Object.assign(mapBox.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
+    drawOfficeScene($("office-canvas"), data.state, data.office_map);
+    window.drawOfficeExterior?.($("office-exterior"), { left, top, width: w, height: h }, k);
+  }
+  // 지도 칸 크기가 바뀌면 배율을 다시 계산해 지도·바깥 타일을 그 크기로 다시 그린다.
   let sceneFrame = null;
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {
     if (!data || sceneFrame) return;
-    sceneFrame = requestAnimationFrame(() => { sceneFrame = null; drawOfficeScene($("office-canvas"), data.state, data.office_map); });
+    sceneFrame = requestAnimationFrame(() => { sceneFrame = null; fitMap(); if (data) markQuest(); });
   }).observe(stage);
 
   // ── 캐릭터 선택: 사옥 앞 배경 + 전신 도트 캐릭터 카드. 고른 뒤 '첫 출근하기'로 확정합니다. ──

@@ -16,7 +16,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
-<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-r7">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-s1">
 <link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-r7">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
@@ -82,6 +82,12 @@
       <div class="office-stage" id="office-stage" tabindex="0" role="group"
            aria-label="사무실 지도. WASD로 이동하고 가까운 장소에서 Enter를 누르세요."
            aria-keyshortcuts="w a s d Enter" aria-describedby="office-movement-hint">
+        {% comment %}
+          지도는 원본 비율(1600×1080)을 지킨 채 가로·세로 같은 배율로 가운데 놓고(office-map),
+          남는 여백은 건물 바깥 타일(office-exterior)로 채웁니다. 크기·위치는 office_mail.js의 fitMap()이 정합니다.
+        {% endcomment %}
+        <canvas class="office-exterior" id="office-exterior" aria-hidden="true"></canvas>
+        <div class="office-map" id="office-map">
         <div class="office-world" id="office-world">
         <canvas id="office-canvas" width="1600" height="1080"
                 aria-label="문해전자 고정 지도. 왼쪽 위 업무 공간, 오른쪽 위 회의실, 가운데 마케팅팀과 인사총무팀, 아래 화장실과 탕비실"></canvas>
@@ -108,6 +114,7 @@
         <button type="button" class="office-hotspot is-object" data-place="meeting" aria-label="회의실 살펴보기"><span class="spot-sprite"><canvas data-sprite="meeting"></canvas></span></button>
         <button type="button" class="office-hotspot is-object" data-place="toilet" aria-label="화장실 이용"><span class="spot-sprite"><canvas data-sprite="toilet"></canvas></span></button>
         <button type="button" class="office-hotspot is-object" data-place="pantry" aria-label="탕비실 이용"><span class="spot-sprite"><canvas data-sprite="pantry"></canvas></span></button>
+        </div>
         </div>
       </div>
       {% comment %}
@@ -196,10 +203,10 @@
 
 {% block extra_js %}
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
-<script src="{% static 'js/office_scene.js' %}?v=20261121-r5" defer></script>
+<script src="{% static 'js/office_scene.js' %}?v=20261121-s1b" defer></script>
 <script src="{% static 'js/office_sprites.js' %}?v=20261121-r6" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-r6c" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-s1" defer></script>
 {% endblock %}

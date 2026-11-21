@@ -420,3 +420,61 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   fill(0,0,map.width,8,"#727e79");fill(0,map.height-8,map.width,8,"#727e79");
   fill(0,0,8,map.height,"#727e79");fill(map.width-8,0,8,map.height,"#727e79");
 };
+
+/**
+ * 지도 바깥 여백(장식 영역): 채도를 낮춘 보도블록 + 화단, 지도를 둘러싼 건물 외벽과 창문.
+ * 마지막에 어두운 막을 한 겹 덮어 걸어갈 수 있는 바닥으로 보이지 않게 합니다. 상호작용은 없습니다.
+ * box: 무대 안에서 지도가 차지하는 {left, top, width, height}(CSS px), k: 지도 배율(월드 1px당 CSS px)
+ */
+window.drawOfficeExterior = function (canvas, box, k) {
+  const c = canvas.getContext("2d");
+  if (!c || !canvas.clientWidth) return;
+  const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  const W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== W) canvas.width = W;
+  if (canvas.height !== H) canvas.height = H;
+  c.imageSmoothingEnabled = false;
+  const s = dpr; // CSS px → 기기 픽셀
+  const fill = (x, y, w, h, color) => {
+    const X0 = Math.round(x * s), Y0 = Math.round(y * s), X1 = Math.max(X0 + 1, Math.round((x + w) * s)), Y1 = Math.max(Y0 + 1, Math.round((y + h) * s));
+    c.fillStyle = color; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  };
+  const cw = W / s, ch = H / s, tile = Math.max(12, 40 * k);
+  // 보도블록: 지도 타일과 같은 크기로, 지도 가장자리에서 시작해 이어지게
+  fill(0, 0, cw, ch, "#7d8784");
+  for (let y = box.top % tile - tile; y < ch; y += tile) {
+    fill(0, y, cw, 1, "#717a77");
+    for (let x = box.left % (tile * 2) - tile * 2; x < cw; x += tile * 2) fill(x + (Math.round((y - box.top) / tile) % 2 ? tile : 0), y, 1, tile, "#727b78");
+  }
+  // 화단: 지도에서 한 칸 떨어진 여백에 일정 간격으로(여백이 좁으면 생략)
+  // 화단: 흙 상자 안에 관목을 긴 쪽 방향으로 늘어놓는다(세로 화단도 위아래로 채움)
+  const bed = (x, y, w, h) => {
+    fill(x, y, w, h, "#5f5b52"); fill(x + 2, y + 2, w - 4, h - 4, "#6b6457");
+    const along = Math.max(w, h), across = Math.min(w, h), r = across * .3, step = r * 2.3;
+    for (let i = 0; i < Math.floor((along - 6) / step); i++) {
+      const p = 4 + i * step, bx = w >= h ? x + p : x + across / 2 - r, by = w >= h ? y + h / 2 - r : y + p;
+      fill(bx, by, r * 2, r * 2, i % 2 ? "#6f8a74" : "#7a9480");
+      fill(bx + r * .5, by + r * .3, r, r * .6, "#8aa28e");
+    }
+  };
+  const gap = tile * .9, bw = tile * 2.6, bh = tile * .8;
+  const left = box.left, right = cw - box.left - box.width, top = box.top, bottom = ch - box.top - box.height;
+  if (left > bh + gap * 2) for (let y = box.top; y + bw < box.top + box.height; y += bw + tile * 1.4) {
+    bed(left - gap - bh, y, bh, bw); bed(box.left + box.width + gap, y + tile * .7, bh, bw);
+  }
+  if (top > bh + gap * 2) for (let x = box.left; x + bw < box.left + box.width; x += bw + tile * 1.4) {
+    bed(x, top - gap - bh, bw, bh); bed(x + tile * .7, box.top + box.height + gap, bw, bh);
+  }
+  // 건물 외벽: 지도를 두른 콘크리트 띠 + 일정 간격 창문
+  const wall = Math.max(6, 14 * k), win = Math.max(10, 70 * k);
+  fill(box.left - wall, box.top - wall, box.width + wall * 2, box.height + wall * 2, "#5d6664");
+  fill(box.left - wall, box.top - wall, box.width + wall * 2, 2, "#848d8a");
+  for (let x = box.left + win * .4; x + win * .6 < box.left + box.width; x += win * 1.6) {
+    fill(x, box.top - wall + wall * .25, win * .6, wall * .5, "#7d97a1"); fill(x, box.top + box.height + wall * .25, win * .6, wall * .5, "#7d97a1");
+  }
+  for (let y = box.top + win * .4; y + win * .6 < box.top + box.height; y += win * 1.6) {
+    fill(box.left - wall + wall * .25, y, wall * .5, win * .6, "#7d97a1"); fill(box.left + box.width + wall * .25, y, wall * .5, win * .6, "#7d97a1");
+  }
+  // 어두운 막: 바깥은 이동·상호작용 영역이 아님을 분명히
+  fill(0, 0, cw, ch, "#0f1c2459");
+};
