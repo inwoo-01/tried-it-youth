@@ -16,8 +16,8 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
-<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-s2">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-s5b">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-s6">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-s6">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -98,6 +98,8 @@
           사람 이름표는 항상, 소품 이름표(.is-object)는 가까이 가거나 마우스를 올렸을 때·지금 목표일 때만 보입니다.
           클릭하면 주인공이 그 앞까지 걸어간 뒤 열립니다(office_movement.js walkTo).
         {% endcomment %}
+        {# 주인공 팀 방의 팀 이름표: 마케팅팀·인사·총무팀 이름표와 같은 형식. 월드 좌표 (260, 280), 방 아래쪽 빈 바닥 #}
+        <b class="office-room-label" style="left: 16.25%; top: 25.926%;">개발팀</b>
         <button type="button" class="office-hotspot manager" data-place="manager"
                 aria-label="김 팀장 만나기"><b>김 팀장</b><span class="spot-sprite"><canvas data-sprite="manager"></canvas></span><small>업무 메시지</small></button>
         <button type="button" class="office-hotspot director" data-place="director"><b>유 부장</b><span class="spot-sprite"><canvas data-sprite="director"></canvas></span><small>보고·결재</small></button>
@@ -208,5 +210,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-s5" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-s6b" defer></script>
 {% endblock %}

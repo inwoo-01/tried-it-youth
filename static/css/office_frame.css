@@ -299,3 +299,5 @@
 .office-frame .office-hud-quest .office-next-day:focus-visible { background: #ffd38a; outline: 3px solid #80dbd5; outline-offset: 4px; }
 @keyframes office-next-day { 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .office-frame .office-hud-quest .office-next-day { animation: none; } }
+/* 트래커·스트레스 문구는 어절 단위로만 줄바꿈("마쳤어/요!"처럼 끊기지 않게) */
+.office-frame .office-hud { word-break: keep-all; overflow-wrap: anywhere; }

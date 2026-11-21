@@ -237,7 +237,8 @@
     if (s.day_finished) return s.day === 7 ? "7일 업무를 모두 마쳤어요!" : "오늘 업무를 모두 마쳤어요!";
     const task = taskMail(), last = data.last_attempt;
     if (task && !task.read) return "김 팀장 메신저에서 업무 확인하기";
-    if (!last || !last.success) return "내 자리에서 메일 작성·발송하기";
+    // "작성·발송하기"가 가운뎃점에서 줄바꿈되지 않게 단어 결합 문자(U+2060)로 묶는다
+    if (!last || !last.success) return "내 자리에서 메일 작성⁠·⁠발송하기";
     if (!last.reported) return "김 팀장에게 발송 보고하기";
     return "김 팀장 메신저에서 다음 업무 받기";
   }
