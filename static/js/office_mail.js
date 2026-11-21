@@ -688,7 +688,14 @@
     });
     const titles = { messenger: "사내 메신저", inbox: "받은편지함", sent: "보낸편지함", compose: "결과물 작성·전달", ai: "AI 선배 상담", contacts: "사내 주소록", logs: "학습 기록" };
     $("mail-list-title").textContent = titles[section];
-    $("mail-list-help").textContent = section === "sent" ? "다시 작성해도 보낸 메일은 그대로 남아요." : "업무 지시와 받은 답장을 확인하세요.";
+    // 가운데 칸: 탭마다 안내·목록·빈 목록 문구를 따로 둔다(결과물 작성·주소록·학습 기록 탭은 가운데 칸을 숨김)
+    const LIST = {
+      inbox: ["업무 지시와 받은 답장을 확인하세요.", "받은 메일이 없어요."],
+      sent: ["다시 작성해도 보낸 메일은 그대로 남아요.", "아직 보낸 메일이 없어요."],
+      ai: ["지금까지 AI 선배에게 물어본 질문이에요.", "아직 물어본 질문이 없어요. 오른쪽에서 궁금한 회사어를 물어보세요."],
+      messenger: ["대화 상대를 고르면 그 사람과 나눈 대화만 보여요.", ""],
+    }[section] || ["", ""];
+    $("mail-list-help").textContent = LIST[0];
     const items = section === "sent" ? [...sentMail()].reverse()
       : section === "ai" ? [...data.questions].reverse().map((q, i) => ({ id: `question-${i}`, from: "ai", day: q.day, subject: q.question, body: q.reply, read: true }))
         : section === "inbox" ? data.mail.filter((mail) => mail.folder === "inbox").reverse() : [];
@@ -697,14 +704,28 @@
         ${section === "ai" ? 'data-mail="ai"' : `data-mail-item="${html(item.id)}"`}>
         <span class="mail-sender"><b>${html(item.from === "ai" ? "AI 선배" : person(item.from).name)}</b><span>DAY ${item.day}</span></span>
         <span class="mail-subject">${html(item.subject)}</span><span class="mail-snippet">${html(item.body.slice(0, 80))}</span>
-      </button>`).join("") || '<p class="mail-empty">해당 메일이 없습니다.</p>';
+      </button>`).join("") || `<p class="mail-empty">${html(LIST[1])}</p>`;
     if (section === "messenger") {
-      $("mail-list-help").textContent = "현재 업무";
-      $("mail-list-items").textContent = say(data.mission.task);
+      // 메신저 가운데 칸: 지금 업무 카드 + 대화 상대 목록(사람별 마지막 메시지). 누르면 그 사람과의 대화만 보인다
+      const threadOf = (id) => data.messenger.filter((m) => (m.sender?.id || "manager") === id);
+      const peerItem = (id, name, team, snippet) => `
+        <button type="button" class="mail-item mail-thread ${(messengerPeer || "all") === id ? "selected" : ""}" data-thread="${html(id)}"${(messengerPeer || "all") === id ? ' aria-current="true"' : ""}>
+          <span class="mail-sender"><b>${html(name)}</b>${team ? `<span>${html(team)}</span>` : ""}</span>
+          <span class="mail-snippet">${html(snippet)}</span>
+        </button>`;
+      $("mail-list-items").innerHTML = `<div class="mail-list-task"><b>지금 업무</b>${html(data.mission.task)}</div>`
+        + peerItem("all", "전체 대화", "", "모든 사람과 나눈 대화")
+        + data.contacts.map((p) => {
+          const last = threadOf(p.id).at(-1);
+          const mapName = root.querySelector(`.office-world [data-place="${p.id}"] > b`)?.textContent || p.name;
+          const snippet = last ? last.reply : p.id === "manager" ? (taskMail()?.body || data.mission.task) : "아직 나눈 대화가 없어요.";
+          return peerItem(p.id, mapName, mapName === p.name ? p.description : p.name, String(snippet).slice(0, 60));
+        }).join("");
       const messages = data.messenger.filter(m => !messengerPeer || (m.sender?.id || "manager") === messengerPeer);
       const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
       const peers = [`<button class="office-btn muted small" data-thread="all">전체</button>`, ...data.contacts.map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`)].join("");
-      reader.innerHTML = `<h2>💬 ${html(messengerPeer ? person(messengerPeer).name : "사내 메신저")}</h2><div class="mail-actions">${peers}</div>
+      const peerTitle = messengerPeer ? (root.querySelector(`.office-world [data-place="${messengerPeer}"] > b`)?.textContent || person(messengerPeer).name) : "사내 메신저";
+      reader.innerHTML = `<h2>💬 ${html(peerTitle)}</h2><div class="mail-actions">${peers}</div>
         ${renderWorkStatus()}<div class="mail-chat"><div class="mail-bubble"><b>김 팀장 · 업무 요청</b>${html(taskMail()?.body || data.mission.task)}</div>${chat}</div>`;
       if (currentActive()) reader.insertAdjacentHTML("beforeend", `
         ${!messengerPeer || messengerPeer === data.mission.reviewer ? '<form id="manager-chat-form"><label for="manager-text">팀장에게 질문</label><input id="manager-text" required maxlength="220"><button class="office-btn" type="submit">질문 보내기</button></form>' : '<p>부서 회신은 결과물을 전달한 뒤 이 대화에서 확인할 수 있어요.</p>'}
