@@ -1,3 +1,22 @@
+/**
+ * 방마다 복도 쪽 세로 벽의 빈틈(출입문)을 맵 JSON의 벽 데이터에서 찾습니다.
+ * 그림과 충돌 판정이 같은 벽 rect를 쓰므로, 문을 그리는 위치와 실제로 지나갈 수 있는 위치가 같습니다.
+ * 반환: [{room, x, y0, y1}] — x는 벽의 왼쪽 끝, y0~y1이 비어 있는 구간.
+ */
+window.officeDoorways = function (map) {
+  return map.rooms.map((room) => {
+    const [rx, ry, rw, rh] = room.rect;
+    const x = room.side === "left" ? rx + rw - 8 : rx;
+    const parts = map.walls.filter(([wx, wy, ww, wh]) => wx === x && ww === 8 && wy >= ry && wy + wh <= ry + rh)
+      .sort((a, b) => a[1] - b[1]);
+    for (let i = 0; i + 1 < parts.length; i++) {
+      const y0 = parts[i][1] + parts[i][3], y1 = parts[i + 1][1];
+      if (y1 > y0) return { room: room.id, side: room.side, x, y0, y1 };
+    }
+    return null;
+  }).filter(Boolean);
+};
+
 /** 한 장의 고정 지도에 여섯 공간을 그립니다. 같은 가구 rect로 서버 충돌도 판정합니다. */
 window.drawOfficeScene = function (canvas, state = {}, map = null) {
   const c = canvas.getContext("2d");
@@ -61,8 +80,30 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
         }
       }
     }
-    // 벽 쪽 띠와 출입구 색으로 방을 구분하며 지도 위에 공간명 텍스트는 쓰지 않습니다.
-    fill(x+8,y+8,w-16,8,room.line);
+  }
+  // #rrggbb 색을 어둡게(ratio<1)·밝게(ratio>1) 만듭니다.
+  const shade = (hex, ratio) => "#" + [1,3,5].map((i) =>
+    Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i,i+2),16)*ratio))).toString(16).padStart(2,"0")).join("");
+  // 윗벽 앞면: 위에서 내려다본 지도에서 벽이 서 있는 것처럼 보이게, 윗벽 바로 아래에 바닥보다 어두운 띠를 깝니다.
+  // 앞면은 걷는 영역 위쪽 끝(벽 + 캐릭터 반경)보다 위에 있어 충돌 판정과 어긋나지 않습니다.
+  function wallFace(room) {
+    const [x,y,w]=room.rect, top=y+8, face=12;
+    fill(x+8,top,w-16,face,shade(room.floor,.72));
+    fill(x+8,top,w-16,2,shade(room.floor,.6));
+    for(let col=x+8+48;col<x+w-8;col+=48) fill(col,top+2,2,face-4,shade(room.floor,.66));
+    fill(x+8,top+face-3,w-16,3,shade(room.floor,.52));
+  }
+  // 출입문: 벽이 끊긴 자리에 문지방, 양쪽 벽 끝에 문틀, 방 안쪽에 발판 매트를 둡니다.
+  function doorway(door) {
+    const {x,y0,y1,side}=door, inward = side==="left" ? -1 : 1;
+    fill(x,y0,8,y1-y0,"#cdbb98");
+    for(let y=y0+6;y<y1;y+=12) fill(x+2,y,4,2,"#b29c76");
+    // 문틀은 양쪽 벽 rect 끝 10px 안에만 그려 충돌 영역 밖으로 나가지 않습니다.
+    fill(x,y0-10,8,10,"#4f5a57"); fill(x+2,y0-8,4,6,"#9aa49d");
+    fill(x,y1,8,10,"#4f5a57"); fill(x+2,y1+2,4,6,"#9aa49d");
+    const matW=26, matX = inward<0 ? x-matW-2 : x+10;
+    box(matX,y0+14,matW,y1-y0-28,"#7d9c8e","#58766b",3);
+    for(let y=y0+22;y<y1-22;y+=8) fill(matX+6,y,matW-12,2,"#6a897c");
   }
 
   // 아래나 위에 빈 여백을 만들지 않고 지도 전체를 바닥·방·가구로 채웁니다.
@@ -76,12 +117,14 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   fill(782,20,36,map.height-40,"#d4d7cc");
   if(owned.has("rug")) box(360,220,300,96,"#a2c5b7","#789d92",5);
 
+  map.rooms.forEach(wallFace);
   for(const wall of map.walls) {
     const [x,y,w,h]=wall;
     fill(x,y,w,h,"#77817c");
     if(w>h)fill(x+2,y+1,w-4,3,"#d8ddd1");
     else fill(x+1,y+2,3,h-4,"#d8ddd1");
   }
+  window.officeDoorways(map).forEach(doorway);
 
   for(const object of map.objects) {
     const [x,y,w,h]=object.rect;

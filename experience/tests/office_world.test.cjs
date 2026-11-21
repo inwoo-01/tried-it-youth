@@ -123,6 +123,19 @@ test("room walls, furniture and the outer boundary block movement", () => {
   assert.equal(world.clearLine(map,{x:780,y:400},{x:755,y:400}),false);
 });
 
+test("drawn doorways match the collision gaps in every room wall", () => {
+  const window={};
+  vm.runInNewContext(readFileSync(join(__dirname,"../../static/js/office_scene.js"),"utf8"),{window});
+  const doors=window.officeDoorways(map);
+  assert.deepEqual(doors.map(d=>d.room).sort(),map.rooms.map(r=>r.id).sort());
+  for(const d of doors) {
+    const mid=(d.y0+d.y1)/2, inside=d.side==="left"?d.x-30:d.x+38, outside=d.side==="left"?d.x+40:d.x-32;
+    assert.ok(world.clearLine(map,{x:outside,y:mid},{x:inside,y:mid}),`${d.room} door is passable`);
+    assert.equal(world.canStand(map,d.x+4,d.y0-2),false,`${d.room} upper frame blocks`);
+    assert.equal(world.canStand(map,d.x+4,d.y1+2),false,`${d.room} lower frame blocks`);
+  }
+});
+
 test("canvas does not draw room titles, corridor names or directions", () => {
   const labels=[];
   const context = {fillRect(){},save(){},restore(){},translate(){},fillText(text){labels.push(text);}};
