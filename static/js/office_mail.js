@@ -212,8 +212,15 @@
       const state = step.index === null ? "" : i + 1 < step.index || step.done ? "done" : i + 1 === step.index ? "now" : "";
       return `<li class="${state}"${state === "now" ? ' aria-current="step"' : ""}><b>${i + 1}</b>${html(name)}</li>`;
     }).join("");
-    $("office-week-progress").innerHTML = s.days.map((day, i) =>
-      `<span class="day-cell ${s.complete || s.rewarded_days.includes(i + 1) ? "done" : s.day === i + 1 ? "now" : ""}" title="DAY ${i + 1}: ${html(day.title)}">${i + 1}일</span>`).join("");
+    // 아직 열리지 않은 날은 자물쇠 + "DAY N 완료 후 열림" 말풍선(마우스·키보드 초점 모두)
+    $("office-week-progress").innerHTML = s.days.map((day, i) => {
+      const n = i + 1, done = s.complete || s.rewarded_days.includes(n), now = s.day === n;
+      const locked = !done && !now && n > s.day;
+      const tip = locked ? `DAY ${n - 1} 완료 후 열림` : `DAY ${n}: ${day.title}`;
+      return `<span class="day-cell ${done ? "done" : now ? "now" : locked ? "locked" : ""}"${locked ? ' tabindex="0"' : ""} data-tip="${html(tip)}">`
+        + `${locked ? '<canvas data-sprite="icon-lock" aria-hidden="true"></canvas>' : ""}${n}일<span class="visually-hidden"> · ${html(locked ? `잠김, ${tip}` : day.title)}</span></span>`;
+    }).join("");
+    window.drawOfficeSprites?.($("office-week-progress"));
     const passed = new Set(sentMail().filter((item) => item.success && item.reported).map((item) => item.mission_id));
     $("office-progress").innerHTML = Array.from({ length: s.missions_in_day }, (_, i) =>
       `<i class="${passed.has(`d${s.day}-m${i + 1}`) ? "done" : i === s.mission_index ? "now" : ""}" title="오늘의 미션 ${i + 1}"></i>`).join("");
@@ -518,28 +525,108 @@
   }
 
   // ── 인트로 직후: 사무실 지도 위 아래쪽 대화창에서 주인공이 각오를 말하고, 닫으면 바로 이동 ──
+  // ── 지도 위 대화창: 초상화(지도 스프라이트 기반) + 이름 + 대사 1~3줄 + 다음/닫기, 마지막 줄에 선택지 ──
+  // script = { name, portrait(스프라이트 종류), lines: [...], choices: [{ label, action }], last: 마지막 버튼 글자, intro }
+  let talkScript = null;
+  function openTalk(script) {
+    talkScript = { choices: [], last: "닫기", ...script, index: 0 };
+    $("office-talk-name").textContent = say(script.name);
+    window.drawOfficePortrait?.($("office-talk-portrait"), script.portrait, 10);
+    movement.pause();
+    closeDrawer();
+    talk.classList.remove("is-hidden");
+    showTalkLine();
+  }
+  function showTalkLine() {
+    const { lines, index, choices } = talkScript;
+    const last = index + 1 >= lines.length;
+    const next = talk.querySelector(".story-next");
+    next.textContent = `${last ? talkScript.last : "다음"} ▶`;
+    $("office-talk-full").textContent = say(lines[index]);
+    $("office-talk-choices").innerHTML = last ? choices.map((choice, i) =>
+      `<button type="button" class="office-talk-choice" data-talk-choice="${i}">${html(choice.label)}</button>`).join("") : "";
+    (last && choices.length ? $("office-talk-choices").querySelector("button") : next).focus({ preventScroll: true });
+    typeText($("office-talk-typed"), lines[index]);
+  }
+  // 다음 ▶: 대사가 나오는 중이면 끝까지 보여 주고, 다음 줄이 있으면 넘기고, 마지막이면 닫는다
+  function talkNext() {
+    if (typing) return typing.finish();
+    if (talkScript && talkScript.index + 1 < talkScript.lines.length) { talkScript.index++; showTalkLine(); return; }
+    closeTalk();
+  }
+
   function showTalk() {
     const s = data.state;
     const text = s.day === 1
       ? "좋아, 오늘부터 여기가 내 자리야! 모르는 말은 물어보면서 하나씩 해보자. 먼저 팀장님 메신저부터 확인해야지."
       : `DAY ${s.day}, 오늘도 잘해보자! 먼저 팀장님 메신저부터 확인해야지.`;
-    $("office-talk-name").textContent = `${s.character?.name || "신입사원"} (속마음)`;
-    $("office-talk-full").textContent = say(text);
-    window.drawStoryPortrait?.($("office-talk-portrait"), "me", s.character?.gender);
-    movement.pause();
-    closeDrawer();
-    talk.classList.remove("is-hidden");
-    talk.querySelector(".story-next").focus({ preventScroll: true });
-    typeText($("office-talk-typed"), text);
+    openTalk({ name: `${s.character?.name || "신입사원"} (속마음)`, portrait: s.character?.gender === "male" ? "player-male" : "player-female",
+      lines: [text], last: "업무 시작", intro: true });
   }
 
   function closeTalk() {
     stopTyping();
     talk.classList.add("is-hidden");
+    $("office-talk-choices").innerHTML = "";
     stage.focus({ preventScroll: true });
+    const intro = talkScript?.intro;
+    talkScript = null;
+    if (!intro) return;
     showKeyGuide(); // 첫 출근 인트로가 끝나 지도에 처음 들어온 순간 조작법을 잠깐 보여 준다
     // 인트로 동안 쌓인 기록(입사·출근 이야기)은 본 것으로 치고 배지를 띄우지 않는다
     if (data) { seenLog = data.state.log.length; renderOffice(); }
+  }
+
+  // NPC 대화: 지금 업무 단계에 맞는 대사를 고르고, 업무 확인이 필요할 때만 마지막에 선택지를 붙인다.
+  // 정답(누구에게 보낼지)을 대사로 알려 주지 않는다. 승인 뒤에는 어느 직원에게 가도 "이 사람에게 전달하기"를 고를 수 있다.
+  const NPC_CHAT = {
+    director: [["보고는 결론부터, 짧게.", "그게 회사 말의 기본이에요."], ["결재 올릴 때는 무엇을, 언제까지 해 달라는 건지 먼저 써 주세요."]],
+    assistant: [["저도 처음엔 회사어가 외계어 같았어요.", "모르는 건 AI 선배한테 물어보면 금방 알려 줘요."], ["메일은 보내기 전에 받는 사람을 한 번 더 확인해요."]],
+    marketing: [["마케팅팀은 오늘도 캠페인 준비로 바빠요!", "협업할 일이 생기면 메일로 알려 주세요."], ["유관부서라는 말, 우리처럼 같이 일하는 부서를 말하는 거예요."]],
+    hr: [["휴가·비품 신청 같은 사내 절차는 저희 팀 담당이에요.", "회사 생활 적응은 잘 되고 있어요?"], ["사내 규정이 헷갈리면 언제든 물어보세요."]],
+  };
+  const MANAGER_LINES = {
+    not_started: ["업무 지시는 확인했죠?", "결과물을 내 말로 정리해서 저장한 다음 검토 요청해 줘요."],
+    revision_required: ["검토 의견 봤어요?", "부족한 부분을 보완해서 다시 저장해 줘요."],
+    needs_information: ["검토 의견 봤어요?", "빠진 정보를 채워서 다시 저장해 줘요."],
+    draft: ["저장했으면 검토 요청을 보내요.", "메신저에서 확인할게요."],
+    review_error: ["지금 버전은 아직 내가 못 봤어요.", "검토 요청을 다시 보내 줘요."],
+    approval_required: ["고친 버전은 아직 승인 전이에요.", "검토를 다시 받고 전달해 줘요."],
+    approved: ["승인했어요. 이제 맞는 부서에 전달해요.", "누구에게 보내야 하는지는 업무 지시에 답이 있어요."],
+    wrong_recipient: ["다른 곳으로 갔다던데요?", "업무 지시에서 받을 사람을 다시 확인해 봐요."],
+    error: ["부서 회신이 아직 없어요?", "메신저에서 다시 요청해 봐요."],
+    accepted: ["부서에서 잘 받았대요?", "그럼 나한테 노티 완료 보고해 줘요."],
+    completed: ["보고 잘 받았어요.", "다음 업무로 넘어가요."],
+  };
+  function npcName(place) {
+    return root.querySelector(`.office-world [data-place="${place}"] > b`)?.textContent || person(place).name;
+  }
+  function npcTalk(place) {
+    const s = data.state, name = npcName(place), me = s.character?.name || "신입";
+    const messenger = { label: "메신저 열기", action: () => openMail("messenger", null, place === "manager" ? null : place) };
+    let lines, choices = [];
+    if (place === "ai") {
+      if (s.complete) { lines = ["7일 동안 정말 수고했어요.", "마지막 편지는 AI 선배 상담에 남겨 뒀어요."]; choices = [{ label: "마지막 편지 보기", action: () => openMail("ai") }]; }
+      else { lines = ["모르는 회사어가 있으면 물어봐요.", "뜻이랑 지금 메일에서 어떻게 쓰였는지 같이 알려 줄게요."]; choices = [{ label: "AI 선배에게 질문하기", action: () => openMail("ai") }]; }
+    } else if (s.complete) {
+      lines = ["7일 동안 수고했어요!", "앞으로도 낯선 표현을 만나면 꼭 확인해 보세요."];
+    } else if (s.day_finished) {
+      lines = place === "manager" ? ["오늘 업무 다 끝났네요. 수고했어요!", "일급으로 사무실도 꾸며 보고, 내일 또 봐요."] : ["오늘도 고생 많았어요. 내일 봐요!"];
+      if (place === "manager") choices = [{ label: "오늘 마무리 보기", action: () => showDayEnd() }];
+    } else if (place === "manager") {
+      const task = taskMail();
+      lines = task && !task.read ? [`${me} 씨, 출근했어요?`, "오늘 할 일은 메신저로 보냈어요. 먼저 확인해 줘요."]
+        : MANAGER_LINES[data.workflow?.phase] || MANAGER_LINES.not_started;
+      choices = [messenger];
+    } else {
+      const delivered = data.workflow?.delivery?.recipient === place;
+      const canDeliver = ["approved", "wrong_recipient"].includes(data.workflow?.phase);
+      const chat = NPC_CHAT[place] || [["안녕하세요!"]];
+      lines = delivered ? ["보내 준 결과물 받았어요.", "회신은 메신저에 남겨 뒀어요."] : chat[(s.day - 1) % chat.length];
+      if (delivered) choices = [messenger];
+      if (canDeliver) choices.push({ label: `${name}에게 결과물 전달하기`, action: () => openMail("compose", null, place) });
+    }
+    openTalk({ name, portrait: place, lines, choices });
   }
 
   function ensureDraft(recipient) {
@@ -601,7 +688,14 @@
     });
     const titles = { messenger: "사내 메신저", inbox: "받은편지함", sent: "보낸편지함", compose: "결과물 작성·전달", ai: "AI 선배 상담", contacts: "사내 주소록", logs: "학습 기록" };
     $("mail-list-title").textContent = titles[section];
-    $("mail-list-help").textContent = section === "sent" ? "다시 작성해도 보낸 메일은 그대로 남아요." : "업무 지시와 받은 답장을 확인하세요.";
+    // 가운데 칸: 탭마다 안내·목록·빈 목록 문구를 따로 둔다(결과물 작성·주소록·학습 기록 탭은 가운데 칸을 숨김)
+    const LIST = {
+      inbox: ["업무 지시와 받은 답장을 확인하세요.", "받은 메일이 없어요."],
+      sent: ["다시 작성해도 보낸 메일은 그대로 남아요.", "아직 보낸 메일이 없어요."],
+      ai: ["지금까지 AI 선배에게 물어본 질문이에요.", "아직 물어본 질문이 없어요. 오른쪽에서 궁금한 회사어를 물어보세요."],
+      messenger: ["대화 상대를 고르면 그 사람과 나눈 대화만 보여요.", ""],
+    }[section] || ["", ""];
+    $("mail-list-help").textContent = LIST[0];
     const items = section === "sent" ? [...sentMail()].reverse()
       : section === "ai" ? [...data.questions].reverse().map((q, i) => ({ id: `question-${i}`, from: "ai", day: q.day, subject: q.question, body: q.reply, read: true }))
         : section === "inbox" ? data.mail.filter((mail) => mail.folder === "inbox").reverse() : [];
@@ -610,14 +704,28 @@
         ${section === "ai" ? 'data-mail="ai"' : `data-mail-item="${html(item.id)}"`}>
         <span class="mail-sender"><b>${html(item.from === "ai" ? "AI 선배" : person(item.from).name)}</b><span>DAY ${item.day}</span></span>
         <span class="mail-subject">${html(item.subject)}</span><span class="mail-snippet">${html(item.body.slice(0, 80))}</span>
-      </button>`).join("") || '<p class="mail-empty">해당 메일이 없습니다.</p>';
+      </button>`).join("") || `<p class="mail-empty">${html(LIST[1])}</p>`;
     if (section === "messenger") {
-      $("mail-list-help").textContent = "현재 업무";
-      $("mail-list-items").textContent = say(data.mission.task);
+      // 메신저 가운데 칸: 지금 업무 카드 + 대화 상대 목록(사람별 마지막 메시지). 누르면 그 사람과의 대화만 보인다
+      const threadOf = (id) => data.messenger.filter((m) => (m.sender?.id || "manager") === id);
+      const peerItem = (id, name, team, snippet) => `
+        <button type="button" class="mail-item mail-thread ${(messengerPeer || "all") === id ? "selected" : ""}" data-thread="${html(id)}"${(messengerPeer || "all") === id ? ' aria-current="true"' : ""}>
+          <span class="mail-sender"><b>${html(name)}</b>${team ? `<span>${html(team)}</span>` : ""}</span>
+          <span class="mail-snippet">${html(snippet)}</span>
+        </button>`;
+      $("mail-list-items").innerHTML = `<div class="mail-list-task"><b>지금 업무</b>${html(data.mission.task)}</div>`
+        + peerItem("all", "전체 대화", "", "모든 사람과 나눈 대화")
+        + data.contacts.map((p) => {
+          const last = threadOf(p.id).at(-1);
+          const mapName = root.querySelector(`.office-world [data-place="${p.id}"] > b`)?.textContent || p.name;
+          const snippet = last ? last.reply : p.id === "manager" ? (taskMail()?.body || data.mission.task) : "아직 나눈 대화가 없어요.";
+          return peerItem(p.id, mapName, mapName === p.name ? p.description : p.name, String(snippet).slice(0, 60));
+        }).join("");
       const messages = data.messenger.filter(m => !messengerPeer || (m.sender?.id || "manager") === messengerPeer);
       const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
       const peers = [`<button class="office-btn muted small" data-thread="all">전체</button>`, ...data.contacts.map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`)].join("");
-      reader.innerHTML = `<h2>💬 ${html(messengerPeer ? person(messengerPeer).name : "사내 메신저")}</h2><div class="mail-actions">${peers}</div>
+      const peerTitle = messengerPeer ? (root.querySelector(`.office-world [data-place="${messengerPeer}"] > b`)?.textContent || person(messengerPeer).name) : "사내 메신저";
+      reader.innerHTML = `<h2>💬 ${html(peerTitle)}</h2><div class="mail-actions">${peers}</div>
         ${renderWorkStatus()}<div class="mail-chat"><div class="mail-bubble"><b>김 팀장 · 업무 요청</b>${html(taskMail()?.body || data.mission.task)}</div>${chat}</div>`;
       if (currentActive()) reader.insertAdjacentHTML("beforeend", `
         ${!messengerPeer || messengerPeer === data.mission.reviewer ? '<form id="manager-chat-form"><label for="manager-text">팀장에게 질문</label><input id="manager-text" required maxlength="220"><button class="office-btn" type="submit">질문 보내기</button></form>' : '<p>부서 회신은 결과물을 전달한 뒤 이 대화에서 확인할 수 있어요.</p>'}
@@ -746,8 +854,10 @@
 
   function showShop() {
     openModal("🛍️ 문해전자 꾸미기 상점", `<div class="office-shop-balance">가상 포인트 <b>${data.state.coins}G</b> · 하루 학습을 마치면 100G</div><div class="office-shop-grid">${data.shop.map((item) => {
-      const owned = data.state.purchased.includes(item.id);
-      return `<div class="office-shop-item"><b>${html(item.name)}</b><p>${html(item.description)}</p><button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || data.state.coins < item.price ? "disabled" : ""}>${owned ? "구매 완료" : `${item.price}G 구매`}</button></div>`;
+      // 살 수 없으면 이유를 버튼에 쓴다: 이미 산 소품은 "구매 완료", 일급이 모자라면 "40G 더 필요"
+      const owned = data.state.purchased.includes(item.id), need = item.price - data.state.coins;
+      const label = owned ? "구매 완료" : need > 0 ? `${need}G 더 필요` : `${item.price}G 구매`;
+      return `<div class="office-shop-item${owned ? " is-owned" : need > 0 ? " is-short" : ""}"><b>${html(item.name)}</b><span class="office-shop-price">가격 ${item.price}G</span><p>${html(item.description)}</p><button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || need > 0 ? "disabled" : ""} aria-label="${html(`${item.name} · ${label}`)}">${label}</button></div>`;
     }).join("")}</div>`);
   }
 
@@ -824,7 +934,8 @@
     if (!data.state.character) return chooseCharacter();
     if (data.state.intro_pending) { sceneIndex = 0; showScene(); return; }
     if (place === "messenger") return openMail("messenger");
-    if (data.contacts.some(p => p.id === place)) return openMail("messenger", null, place);
+    // 사람(직원·AI 선배)은 지도 위 대화창부터 연다. 메신저는 대화 끝 선택지로만
+    if (place === "ai" || data.contacts.some(p => p.id === place)) return npcTalk(place);
     if (["toilet", "pantry"].includes(place)) {
       if (!movement.isNear(place)) { toast("해당 장소까지 걸어가 주세요."); return; }
       await action("visit", { place });
@@ -839,7 +950,6 @@
     }
     if (place === "desk") return openMail();
     if (place === "meeting") return openModal("🪑 회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="meeting-look">회의 자료 훑어보기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>');
-    if (place === "ai") return openMail("ai");
     if (place === "shop") return showShop();
     if (place === "report") return showReport();
     if (place === "help") return showHelp();
@@ -862,11 +972,6 @@
         });
       return;
     }
-    if (data.state.complete) return openModal(`${person(place).emoji} ${person(place).name}`, '<p>7일 동안 수고했어요! 앞으로도 낯선 표현을 만나면 확인해 보세요.</p>');
-    if (data.state.day_finished) return showDayEnd();
-    if (place === data.mission.to) return openMail("compose", null, place);
-    if (place === data.mission.from) return openMail();
-    openModal(`${person(place).emoji} ${person(place).name}`, `<p>처음에는 낯설어도 한 표현씩 알아가면 됩니다. 현재 업무 메일을 확인해 보세요.</p><p>이번 업무에서 소통할 상대는 <b>${html(person(data.mission.to).name)}</b>입니다.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="compose">현재 상대에게 메일 쓰기</button><button type="button" class="office-btn muted" data-task="ai">AI 선배에게 질문</button></div>`);
   }
 
   async function handleMail(name) {
@@ -902,8 +1007,7 @@
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
       else { await action("finish_intro"); closeModal(true); showTalk(); }
     } else if (name === "close-talk") {
-      if (typing) return typing.finish();
-      closeTalk();
+      talkNext();
     } else if (name === "next-day") await nextDay();
     else if (name === "shop") showShop();
     else if (name === "report") showReport();
@@ -966,6 +1070,11 @@
       return pickCharacter(button.dataset.pick);
     }
     run(async () => {
+      if (button.dataset.talkChoice) {
+        const choice = talkScript?.choices[Number(button.dataset.talkChoice)];
+        closeTalk();
+        return choice?.action();
+      }
       if (button.dataset.work) return workAction(button.dataset.work);
       if (button.dataset.thread) return openMail("messenger", null, button.dataset.thread === "all" ? null : button.dataset.thread);
       if (button.dataset.rest) {
