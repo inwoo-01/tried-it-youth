@@ -215,9 +215,10 @@
   // 도트 1칸 = 월드 80/24px(사람 24칸 → 월드 80px, 소품 16칸 → 약 53px). 화면에서는 여기에 지도 배율 k를 곱한다.
   // 그래서 해상도가 달라도 캐릭터·소품·가구의 상대 크기가 같다. 기기 픽셀 크기로 직접 그려 번지지 않는다.
   const SPRITE_WORLD_PX = 80 / 24;
-  function paintSprite(canvas, kind, facing = "down") {
+  // pose는 사람(주인공·NPC)에게만 준다: 걷기 프레임·숨쉬기 때문에 위쪽 1칸 여유가 있는 16×25 캔버스가 된다.
+  function paintSprite(canvas, kind, facing = "down", pose = null) {
     const dpr = window.devicePixelRatio || 1;
-    window.drawOfficeSprite?.(canvas, kind, facing, SPRITE_WORLD_PX * (mapK || 1) * dpr);
+    window.drawOfficeSprite?.(canvas, kind, facing, SPRITE_WORLD_PX * (mapK || 1) * dpr, pose);
     canvas.style.width = `${canvas.width / dpr}px`;
     canvas.style.height = `${canvas.height / dpr}px`;
     canvas.dataset.k = String(mapK);
@@ -230,16 +231,33 @@
     drawPlayer(true);
   }
 
-  // 주인공 스프라이트: 고른 캐릭터와 지금 바라보는 방향(WASD·자동 이동)에 맞춰 그린다.
+  // 주인공 스프라이트: 고른 캐릭터, 바라보는 방향(WASD), 걷기 프레임에 맞춰 그린다.
+  // 걷기: 서기 → 왼발 → 서기 → 오른발을 초당 9장(이동 속도 200px/s에 맞춘 보폭), 왼발·오른발 장면에서 몸 전체 1칸 위로.
+  // 멈추면 서기 프레임으로 돌아온다. 좌/우는 같은 옆모습을 좌우 반전해 쓴다(office_sprites.js).
+  const WALK_FPS = 9;
+  let walkStep = 0, walkSince = null;
   function drawPlayer(force = false) {
     const canvas = $("office-player-sprite");
     const sprite = data?.state.character?.gender === "male" ? "player-male" : "player-female";
     const facing = movement.facing();
-    if (!force && canvas.dataset.sprite === sprite && canvas.dataset.facing === facing && canvas.dataset.k === String(mapK)) return;
+    if (!force && canvas.dataset.sprite === sprite && canvas.dataset.facing === facing && canvas.dataset.k === String(mapK)
+      && canvas.dataset.step === String(walkStep)) return;
     canvas.dataset.sprite = sprite;
     canvas.dataset.facing = facing;
-    paintSprite(canvas, sprite, facing);
+    canvas.dataset.step = String(walkStep);
+    paintSprite(canvas, sprite, facing, { step: walkStep, bob: walkStep % 2 === 1 });
   }
+
+  function animateSprites(now) {
+    const walking = $("office-player-sprite").closest(".player")?.classList.contains("is-walking");
+    if (walking && walkSince === null) walkSince = now;
+    if (!walking) walkSince = null;
+    // 걷기 시작하자마자 첫 발이 나가도록 1(왼발)부터
+    walkStep = walking ? (Math.floor((now - walkSince) / (1000 / WALK_FPS)) + 1) % 4 : 0;
+    if (mapK) drawPlayer();
+    requestAnimationFrame(animateSprites);
+  }
+  requestAnimationFrame(animateSprites);
 
   // ── 진행·성장 기록 드로어(기본 닫힘). 지도 위에 겹쳐 열리고 지도 크기는 그대로 ──
   let seenLog = null;

@@ -214,20 +214,40 @@
     };
   }
 
-  // 뒷모습(위쪽으로 걸을 때): 얼굴 대신 뒷머리, 셔츠·넥타이 없는 재킷 등판
-  function personBack(fill, look) {
+  // ── 걷기 프레임(step): 0 서기 → 1 왼발 → 2 서기 → 3 오른발 ──
+  // 앞·뒷모습 다리: 화면 왼쪽(a, x4~7)·오른쪽(b, x8~11) 반쪽씩 그린다. 뒤로 간 발은 1칸 들려 짧아진다.
+  // raise = { a: 0|1, b: 0|1 }. 둘 다 0이면 기존 서 있는 그림과 픽셀 단위로 같다.
+  function legsFront(fill, look, raise) {
     if (look.skirt) {
       fill(4, 18, 8, 3, O); fill(5, 18, 6, 2, look.skirt);
-      fill(5, 21, 2, 2, SKIN); fill(9, 21, 2, 2, SKIN);
-      fill(4, 23, 3, 1, O); fill(9, 23, 3, 1, O);
-    } else {
-      fill(4, 18, 8, 6, O); fill(5, 18, 2, 4, "#20303a"); fill(9, 18, 2, 4, "#20303a");
-      fill(4, 22, 3, 2, "#121d28"); fill(9, 22, 3, 2, "#121d28");
+      fill(5, 21, 2, 2 - raise.a, SKIN); fill(9, 21, 2, 2 - raise.b, SKIN);
+      fill(4, 23 - raise.a, 3, 1, O); fill(9, 23 - raise.b, 3, 1, O);
+      return;
     }
+    fill(4, 18, 4, 6 - raise.a, O); fill(8, 18, 4, 6 - raise.b, O);
+    fill(5, 18, 2, 4 - raise.a, "#20303a"); fill(9, 18, 2, 4 - raise.b, "#20303a");
+    fill(4, 22 - raise.a, 3, 2, "#121d28"); fill(9, 22 - raise.b, 3, 2, "#121d28");
+  }
+  // 손: 발과 반대쪽 팔이 앞으로 나오며 1칸 내려온다(앞으로 간 발 쪽 손은 그대로)
+  function handsFront(fill, raise) {
+    fill(3, 16 - raise.b, 1, 2, SKIN); fill(12, 16 - raise.a, 1, 2, SKIN);
+  }
+  // 걷기 프레임 → 들리는 발. 앞모습은 캐릭터의 오른발이 화면 왼쪽(a), 뒷모습은 화면 오른쪽(b)
+  function raiseFor(step, facing) {
+    if (step !== 1 && step !== 3) return { a: 0, b: 0 };
+    const rightFootBack = step === 1; // 왼발이 나가면 오른발이 뒤에서 들린다
+    const sideA = facing === "up" ? !rightFootBack : rightFootBack;
+    return sideA ? { a: 1, b: 0 } : { a: 0, b: 1 };
+  }
+
+  // 뒷모습(위쪽으로 걸을 때): 얼굴 대신 뒷머리, 셔츠·넥타이 없는 재킷 등판
+  function personBack(fill, look, step = 0) {
+    const raise = raiseFor(step, "up");
+    legsFront(fill, look, raise);
     fill(2, 10, 12, 9, O);
     fill(3, 11, 10, 7, look.jacket);
     fill(7, 12, 2, 5, O);
-    fill(3, 16, 1, 2, SKIN); fill(12, 16, 1, 2, SKIN);
+    handsFront(fill, raise);
     fill(4, 0, 8, 10, O);
     fill(5, 1, 6, 8, look.hair);
     if (look.long) { fill(4, 9, 8, 5, O); fill(5, 9, 6, 4, look.hair); }
@@ -235,18 +255,26 @@
   }
 
   // 옆모습(오른쪽): 왼쪽을 볼 때는 이 그림을 좌우로 뒤집어 그린다
-  function personSide(fill, look) {
+  // 걸을 때(step 1·3)는 두 다리를 앞뒤로 벌리고, 팔은 1칸 앞(1)·뒤(3)로 흔든다
+  function personSide(fill, look, step = 0) {
+    const stride = step === 1 || step === 3;
     if (look.long) { fill(3, 2, 5, 11, O); fill(4, 3, 3, 10, look.hair); }
     if (look.skirt) {
       fill(5, 18, 6, 3, O); fill(6, 18, 4, 2, look.skirt);
-      fill(7, 21, 2, 2, SKIN); fill(6, 23, 4, 1, O);
+      if (stride) { fill(5, 21, 1, 2, SKIN); fill(10, 21, 1, 2, SKIN); fill(4, 23, 3, 1, O); fill(9, 23, 3, 1, O); }
+      else { fill(7, 21, 2, 2, SKIN); fill(6, 23, 4, 1, O); }
+    } else if (stride) {
+      fill(5, 18, 6, 2, O); fill(6, 18, 4, 2, "#20303a");
+      fill(4, 20, 3, 2, O); fill(9, 20, 3, 2, O); // 뒷다리·앞다리(사이 2칸은 비움)
+      fill(3, 22, 4, 2, "#121d28"); fill(9, 22, 4, 2, "#121d28");
     } else {
       fill(5, 18, 6, 6, O); fill(6, 18, 4, 4, "#20303a"); fill(6, 22, 6, 2, "#121d28");
     }
+    const arm = step === 1 ? 8 : step === 3 ? 6 : 7;
     fill(4, 10, 8, 9, O);
     fill(5, 11, 6, 7, look.jacket);
     fill(10, 10, 1, 4, look.shirt);
-    fill(7, 12, 2, 5, O); fill(7, 17, 2, 1, SKIN);
+    fill(arm, 12, 2, 5, O); fill(arm, 17, 2, 1, SKIN);
     if (look.lanyard || look.badge) fill(10, 11, 1, 3, "#80dbd5");
     fill(4, 1, 8, 9, O);
     fill(5, 2, 6, 7, SKIN);
@@ -260,27 +288,21 @@
     if (look.glasses) { fill(8, 5, 3, 1, O); }
   }
 
-  function person(fill, look, facing = "down") {
-    if (facing === "up") return personBack(fill, look);
-    if (facing === "right") return personSide(fill, look);
-    if (facing === "left") return personSide((x, y, w, h, color) => fill(16 - x - w, y, w, h, color), look);
+  function person(fill, look, facing = "down", step = 0) {
+    if (facing === "up") return personBack(fill, look, step);
+    if (facing === "right") return personSide(fill, look, step);
+    if (facing === "left") return personSide((x, y, w, h, color) => fill(16 - x - w, y, w, h, color), look, step);
+    const raise = raiseFor(step, "down");
     // 긴 머리는 몸·얼굴 뒤에 먼저
     if (look.long) { fill(3, 2, 10, 11, O); fill(4, 3, 8, 10, look.hair); }
     // 다리·하의
-    if (look.skirt) {
-      fill(4, 18, 8, 3, O); fill(5, 18, 6, 2, look.skirt);
-      fill(5, 21, 2, 2, SKIN); fill(9, 21, 2, 2, SKIN);
-      fill(4, 23, 3, 1, O); fill(9, 23, 3, 1, O);
-    } else {
-      fill(4, 18, 8, 6, O); fill(5, 18, 2, 4, "#20303a"); fill(9, 18, 2, 4, "#20303a");
-      fill(4, 22, 3, 2, "#121d28"); fill(9, 22, 3, 2, "#121d28");
-    }
+    legsFront(fill, look, raise);
     // 몸통·팔
     fill(2, 10, 12, 9, O);
     fill(3, 11, 10, 7, look.jacket);
     fill(7, 10, 2, 5, look.shirt);
     if (look.tie) fill(7, 11, 2, 4, look.tie);
-    fill(3, 16, 1, 2, SKIN); fill(12, 16, 1, 2, SKIN);
+    handsFront(fill, raise);
     if (look.lanyard || look.badge) {
       fill(6, 11, 1, 3, "#80dbd5"); fill(9, 11, 1, 3, "#80dbd5");
       fill(6, 14, 4, 3, O); fill(7, 15, 2, 1, "#ffffff");
@@ -316,10 +338,18 @@
 
   // facing: "down"(기본, 앞모습) | "up" | "left" | "right" — 사람 스프라이트에만 적용된다
   // scale: 도트 1칸당 기기 픽셀 수. 생략하면 원본 크기(1칸=1px)로 그려 CSS가 정수배로 키운다(헤더·메뉴 아이콘).
-  window.drawOfficeSprite = function (canvas, kind, facing = "down", scale = 1) {
+  // pose(지도 위 움직이는 사람만): { step: 0~3 걷기 프레임, bob: 몸 전체 1칸 위로 }
+  //   pose를 주면 캔버스 위쪽에 1칸 여유(16×25)를 두어 위로 움직여도 머리가 잘리지 않는다. 발 위치는 그대로.
+  window.drawOfficeSprite = function (canvas, kind, facing = "down", scale = 1, pose = null) {
     if (!canvas) return;
-    if (kind === "ai") { robot(pen(canvas, 16, 24, scale)); return; }
-    if (PEOPLE[kind]) { person(pen(canvas, 16, 24, scale), PEOPLE[kind], facing); return; }
+    if (kind === "ai" || PEOPLE[kind]) {
+      const base = pen(canvas, 16, pose ? 25 : 24, scale);
+      const top = pose ? 1 - (pose.bob ? 1 : 0) : 0;
+      const fill = pose ? (x, y, w, h, color) => base(x, y + top, w, h, color) : base;
+      if (kind === "ai") robot(fill);
+      else person(fill, PEOPLE[kind], facing, pose?.step || 0);
+      return;
+    }
     const art = ART[kind];
     if (!art) return;
     const fill = pen(canvas, art.size[0], art.size[1], scale);
