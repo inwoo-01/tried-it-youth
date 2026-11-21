@@ -197,3 +197,72 @@
 .office-frame .office-menu .office-npc-row canvas[data-sprite="desk"] { height: 32px; }
 .office-frame .office-menu .office-npc-row b { display: block; font-size: 13px; font-weight: 400; }
 .office-frame .office-menu .office-npc-row small { font-size: 11px; color: #a9c4cc; }
+
+/* ── 2차: 얇은 헤더 + 지도 위 오버레이 HUD + 접이식 드로어 ──
+   사이드바 열과 하단 키 가이드 행을 없애 지도가 프레임을 가득 쓰고, 정보는 지도 위에 겹쳐 띄운다. */
+.office-frame { grid-template-rows: auto minmax(0, 1fr); }
+.office-frame .office-top { padding: 6px 12px; gap: 10px; }
+.office-frame .office-brand { min-width: 0; gap: 10px; }
+.office-frame .brand-symbol { width: 30px; height: 30px; font-size: 18px; border-width: 2px; box-shadow: 2px 2px #080d12; }
+.office-frame .office-brand h1 { font-size: 18px; line-height: 1.1; letter-spacing: -.4px; }
+.office-frame .office-heading { display: block; margin-top: 2px; font-size: 12px; color: #bed8df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.office-frame .office-icon-btn { height: 34px; padding: 0 8px; }
+.office-frame .office-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.office-frame .office-game-panel { grid-template-rows: minmax(0, 1fr); }
+.office-frame .office-toast { bottom: 16px; }
+
+/* HUD: 픽셀 테두리의 반투명 판. 지도 클릭을 막지 않도록 버튼만 누를 수 있다 */
+.office-frame .office-hud {
+  position: absolute; z-index: 6; pointer-events: none; padding: 6px 10px;
+  font-family: "Galmuri11", system-ui, sans-serif; font-size: 12px; line-height: 16px; color: #fff8e5;
+  background: #121d28d0; box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-hud-stress { top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; }
+.office-frame .office-hud-stress label { margin: 0; font-weight: 400; }
+.office-frame .office-hud-stress meter { width: 72px; height: 10px; }
+.office-frame .office-hud-quest { top: 10px; right: 10px; max-width: min(340px, 55%); display: grid; gap: 2px; }
+.office-frame .office-hud-quest small { font-size: 12px; color: #80dbd5; }
+.office-frame .office-hud-quest b { font-weight: 400; }
+.office-frame .office-hud-quest .office-next-day { pointer-events: auto; margin: 4px 0 0; padding: 4px 8px; font-size: 12px; }
+.office-frame .office-hud-quest.is-updated { animation: office-hud-flash .9s steps(3); }
+@keyframes office-hud-flash { 0%, 66% { box-shadow: 0 -2px #f5bc65, 0 2px #f5bc65, -2px 0 #f5bc65, 2px 0 #f5bc65; } }
+
+/* 키 가이드: 들어올 때 잠깐 보였다가 사라진다(is-shown을 다시 붙이면 다시 재생) */
+.office-frame .office-keyguide {
+  position: absolute; z-index: 6; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 14px; padding: 8px 14px; white-space: nowrap; pointer-events: none; opacity: 0;
+  font-family: "Galmuri11", system-ui, sans-serif; font-size: 12px; color: #d9edf0; background: #121d28e6;
+  box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-keyguide.is-shown { animation: office-keyguide 6s forwards; }
+@keyframes office-keyguide { 0% { opacity: 0; } 6%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.office-frame .office-keyguide kbd, .office-frame .office-guide-keys kbd {
+  padding: 1px 5px; border: 1px solid #597c7a; border-radius: 0; background: #304d55; color: #f1f5df; font-size: 12px; box-shadow: 0 2px #091b23;
+}
+.office-frame .office-guide-keys { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; font-size: 14px; }
+
+/* 드로어: 기본 닫힘(화면 밖), 지도 오른쪽 위에 겹쳐 열림. 지도 크기는 바뀌지 않는다 */
+.office-frame .office-drawer {
+  position: absolute; z-index: 8; top: 0; right: 0; bottom: 0; width: min(340px, 88%); overflow: auto; overscroll-behavior: contain;
+  background: #1a303bf5; border-left: 2px solid #506d70; box-shadow: -8px 0 24px #0006;
+  transform: translateX(102%); visibility: hidden; transition: transform .2s steps(4), visibility 0s .2s;
+}
+.office-frame .office-drawer.is-open { transform: none; visibility: visible; transition: transform .2s steps(4); }
+.office-frame .office-notes .office-disclaimer { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .office-frame .office-drawer, .office-frame .office-drawer.is-open { transition: none; }
+  .office-frame .office-hud-quest.is-updated { animation: none; }
+  .office-frame .office-keyguide.is-shown { animation: office-keyguide-static 6s forwards; }
+  @keyframes office-keyguide-static { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+}
+@media (max-width: 760px) {
+  .office-frame .office-layout, .office-frame .office-game-panel { grid-template-rows: minmax(0, 1fr); }
+  .office-frame .office-top { padding: 6px 8px; }
+  .office-frame .office-heading { display: none; }
+  .office-frame .office-hud-quest { max-width: 52%; }
+  .office-frame .office-keyguide { gap: 8px; padding: 6px 8px; font-size: 11px; }
+  .office-frame .office-keyguide > span:nth-child(4) { display: none; }
+}
+@media (max-width: 760px) and (max-height: 650px) {
+  .office-frame .office-layout { grid-template-rows: minmax(0, 1fr); }
+}

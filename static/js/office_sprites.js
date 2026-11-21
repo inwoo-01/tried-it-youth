@@ -163,6 +163,23 @@
         "............",
       ],
     },
+    "icon-log": {
+      size: [12, 12], colors: { o: O, p: "#fbfbf6", l: "#80dbd5", y: "#f5bc65" },
+      rows: [
+        "..oooooooo..",
+        "..oppppppo..",
+        "..opllllpo..",
+        "..oppppppo..",
+        "..opllllpo..",
+        "..oppppppo..",
+        "..opllllpo..",
+        "..oppppppo..",
+        "..opllyypo..",
+        "..oppyyppo..",
+        "..oppppppo..",
+        "..oooooooo..",
+      ],
+    },
     "icon-menu": {
       size: [12, 12], colors: { w: "#d9edf0" },
       rows: [

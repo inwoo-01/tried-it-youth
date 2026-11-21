@@ -13,7 +13,7 @@
   const modalBody = $("office-modal-body");
   const talk = $("office-talk");
   const reader = $("mail-reader");
-  const frameNotes = root.querySelector(".office-frame-notes");
+  const drawer = $("office-drawer");
   const html = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[char]));
@@ -33,7 +33,7 @@
   const movement = createOfficeMovement({
     viewport: stage, world: $("office-world"), player: root.querySelector(".office-hotspot.player"),
     hint: $("office-movement-hint"),
-    canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !busy && !document.hidden && !frameNotes?.open
+    canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !busy && !document.hidden
       && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
       && $("office-menu").classList.contains("is-hidden")),
     onInteract: (place) => run(() => openPlace(place)),
@@ -99,7 +99,6 @@
     movement.pause();
     talk.classList.add("is-hidden"); // 대화창이 열린 채 다른 장소를 눌렀으면 대화창은 닫는다
     confirmation = null;
-    if (frameNotes) frameNotes.open = false;
     if (overlay.classList.contains("is-hidden")) previousFocus = document.activeElement;
     lockedModal = locked;
     stopTyping();
@@ -145,10 +144,13 @@
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
         : `김 팀장의 업무 메시지 · ${data.mission.task}`;
-    $("office-next-action").textContent = !s.character ? "주인공을 선택하고 첫 출근을 시작하세요."
-      : s.complete ? "이전 메일·AI 선배 상담 기록은 계속 볼 수 있어요."
-        : s.day_finished ? (s.day === 7 ? "마지막 학습을 마쳤어요. AI 선배와 졸업식에 참여하세요." : "오늘 학습 완료! 다음 날로 출근할 수 있어요.")
-          : "메신저에서 업무 확인 → 팀장에게 자료 메일 → 메신저로 발송 보고";
+    const step = questText();
+    const tracker = $("office-next-action");
+    if (tracker.textContent !== step) {
+      tracker.textContent = step;
+      // 단계가 넘어가면 트래커를 한 번 반짝여 바뀐 것을 알린다
+      tracker.parentElement.classList.remove("is-updated"); void tracker.offsetWidth; tracker.parentElement.classList.add("is-updated");
+    }
     $("office-week-progress").innerHTML = s.days.map((day, i) =>
       `<span class="day-cell ${s.complete || s.rewarded_days.includes(i + 1) ? "done" : s.day === i + 1 ? "now" : ""}" title="DAY ${i + 1}: ${html(day.title)}">${i + 1}일</span>`).join("");
     const passed = new Set(sentMail().filter((item) => item.success).map((item) => item.mission_id));
@@ -158,6 +160,11 @@
     next.classList.toggle("is-hidden", !s.day_finished || s.complete);
     next.textContent = s.day === 7 ? "🎓 AI 선배와 졸업식" : "☀️ 다음 날 출근하기";
     $("office-logs").innerHTML = s.log.slice(-7).reverse().map((line) => `<div>${html(line)}</div>`).join("");
+    // 드로어가 닫혀 있는 동안 새 기록(메일 도착 포함)이 쌓이면 드로어 버튼에 개수 배지
+    if (seenLog === null || drawerOpen()) seenLog = s.log.length;
+    const fresh = Math.max(0, s.log.length - seenLog), badge = $("office-log-badge");
+    badge.textContent = fresh; badge.hidden = !fresh;
+    $("office-drawer-btn").setAttribute("aria-label", `진행·성장 기록 ${drawerOpen() ? "닫기" : "열기"} (Tab)${fresh ? ` · 새 기록 ${fresh}개` : ""}`);
     $("office-ai-spot").classList.toggle("senior-gone", s.complete);
     $("office-ai-label").textContent = data.ai.label;
     const stressFace = s.stress >= 10 ? "😵" : s.stress >= 7 ? "😣" : s.stress >= 3 ? "😐" : "😌";
@@ -198,14 +205,54 @@
     return "manager";
   }
 
+  // 오른쪽 위 트래커에 보이는 지금 단계 한 줄. "!" 마커(questPlace)와 같은 기준으로 나눈다.
+  function questText() {
+    const s = data.state;
+    if (!s.character) return "주인공을 선택하고 첫 출근하기";
+    if (s.complete) return "7일 수료 · 성장 기록 돌아보기";
+    if (s.day_finished) return s.day === 7 ? "AI 선배와 졸업식 참여하기" : "오늘 업무 완료 · 다음 날 출근하기";
+    const task = taskMail(), last = data.last_attempt;
+    if (task && !task.read) return "김 팀장 메신저에서 업무 확인하기";
+    if (!last || !last.success) return "내 자리에서 메일 작성·발송하기";
+    if (!last.reported) return "김 팀장에게 발송 보고하기";
+    return "김 팀장 메신저에서 다음 업무 받기";
+  }
+
+  // ── 진행·성장 기록 드로어(기본 닫힘). 지도 위에 겹쳐 열리고 지도 크기는 그대로 ──
+  let seenLog = null;
+  const drawerOpen = () => drawer.classList.contains("is-open");
+  function toggleDrawer(open = !drawerOpen()) {
+    drawer.classList.toggle("is-open", open);
+    drawer.inert = !open;
+    $("office-drawer-btn").setAttribute("aria-expanded", String(open));
+    if (open && data) seenLog = data.state.log.length;
+    if (data) renderOffice();
+  }
+
+  // 키 가이드: 사무실에 들어오면 잠깐 보였다가 서서히 사라진다. 메뉴의 '조작·게임 안내'로 다시 볼 수 있다.
+  function showKeyGuide() {
+    const guide = $("office-keyguide");
+    guide.classList.remove("is-shown"); void guide.offsetWidth; guide.classList.add("is-shown");
+  }
+  function showGuide() {
+    showKeyGuide();
+    openModal("🎮 조작·게임 안내", `<div class="office-guide-keys">${$("office-keyguide").innerHTML}</div>
+      <p class="mail-helper">Tab 키는 지도에 초점이 있을 때 진행 기록 드로어를 열고 닫습니다.</p>${$("office-notes").innerHTML}`);
+  }
+
   function markQuest() {
     const target = questPlace();
     const stageTop = stage.getBoundingClientRect().top;
+    const huds = [...root.querySelectorAll(".office-hud")].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
     root.querySelectorAll(".office-world .office-hotspot").forEach((spot) => {
       const on = spot.dataset.place === target;
       spot.classList.toggle("is-quest", on);
-      // "!"는 이름표 위에 띄우되, 지도 위쪽 끝이라 그 자리가 잘리면 이름표 오른쪽으로 비켜 둔다(마커 높이+간격 ≈ 40px)
-      spot.classList.toggle("quest-side", on && spot.getBoundingClientRect().top - stageTop < 40);
+      // "!"는 이름표 위에 띄우되, 지도 위쪽 끝이라 잘리거나 지도 위 HUD(스트레스·지금 할 일)에 가리면
+      // 이름표 오른쪽으로 비켜 둔다(마커 높이+간격 ≈ 40px, 폭 ≈ 28px)
+      const r = spot.getBoundingClientRect(), cx = r.left + r.width / 2;
+      const above = { left: cx - 14, right: cx + 14, top: r.top - 40, bottom: r.top };
+      const hidden = huds.some((h) => above.left < h.right && above.right > h.left && above.top < h.bottom && above.bottom > h.top);
+      spot.classList.toggle("quest-side", on && (r.top - stageTop < 40 || hidden));
       if (on) spot.setAttribute("aria-description", "지금 할 일");
       else spot.removeAttribute("aria-description");
     });
@@ -372,6 +419,9 @@
     stopTyping();
     talk.classList.add("is-hidden");
     stage.focus({ preventScroll: true });
+    showKeyGuide(); // 첫 출근 인트로가 끝나 지도에 처음 들어온 순간 조작법을 잠깐 보여 준다
+    // 인트로 동안 쌓인 기록(입사·출근 이야기)은 본 것으로 치고 배지를 띄우지 않는다
+    if (data) { seenLog = data.state.log.length; renderOffice(); }
   }
 
   function ensureDraft(recipient) {
@@ -384,7 +434,6 @@
   async function openMail(targetSection = "inbox", itemId = null, recipient = null) {
     movement.pause();
     talk.classList.add("is-hidden");
-    if (frameNotes) frameNotes.open = false;
     closeModal(true);
     section = targetSection;
     ensureDraft(recipient);
@@ -602,6 +651,7 @@
     if (place === "shop") return showShop();
     if (place === "report") return showReport();
     if (place === "help") return showHelp();
+    if (place === "guide") return showGuide();
     if (place === "nextday") return nextDay();
     if (place === "reset") {
       // 가장 파괴적인 동작이라 메뉴 맨 아래에 두고, 게임 안 확인창을 반드시 거칩니다.
@@ -699,6 +749,7 @@
     const button = event.target.closest("button");
     if (!button || button.disabled || button.type === "submit") return;
     if (button === menuButton) return toggleMenu();
+    if (button.id === "office-drawer-btn") return toggleDrawer();
     if (menu.contains(button)) toggleMenu(false);
     if (button.id === "office-modal-close") return closeModal();
     // 지도 위 장소를 누르면 주인공이 그 앞까지 걸어간 뒤 엽니다(주인공 자신은 바로 성장 기록).
@@ -792,9 +843,17 @@
       else if (!talk.classList.contains("is-hidden")) closeTalk();
       else if (!overlay.classList.contains("is-hidden")) closeModal();
       else if (!workspace.classList.contains("is-hidden")) closeMail();
-      else if (frameNotes?.open) { frameNotes.open = false; frameNotes.querySelector("summary")?.focus(); }
+      else if (drawerOpen()) { toggleDrawer(false); stage.focus({ preventScroll: true }); }
     }
     const dialog = !overlay.classList.contains("is-hidden") ? overlay : !workspace.classList.contains("is-hidden") ? workspace : null;
+    // Tab: 대화창·메일·메뉴가 없고 지도(또는 페이지 바탕)에 초점이 있으면 진행 기록 드로어를 열고 닫는다.
+    // 헤더 버튼·드로어 안 등 다른 곳에 초점이 있으면 원래대로 초점을 옮긴다.
+    if (event.key === "Tab" && !dialog && !event.shiftKey && menu.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
+      && [stage, document.body, null].includes(document.activeElement)) {
+      event.preventDefault();
+      toggleDrawer();
+      return;
+    }
     if (event.key !== "Tab" || !dialog) return;
     const focusable = [...dialog.querySelectorAll('button:not([disabled]), input, textarea, select, summary, a[href]')].filter((el) => el.getClientRects().length);
     if (!focusable.length) return;
@@ -809,6 +868,7 @@
     if (!data.state.character) chooseCharacter();
     else if (data.state.intro_pending) showScene();
     else if (data.state.day_finished && !data.state.complete) showDayEnd();
+    else showKeyGuide();
   }).catch((error) => {
     toast(`게임을 불러오지 못했습니다: ${error.message}`);
     $("office-mission-goal").textContent = "연결에 실패했습니다. 페이지를 새로고침해 다시 시도해 주세요.";
