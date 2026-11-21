@@ -624,7 +624,7 @@
       "id": "office-clock",
       "type": "clock",
       "rect": [
-        334,
+        318,
         26,
         16,
         16
@@ -635,10 +635,10 @@
       "id": "office-frame",
       "type": "frame",
       "rect": [
-        522,
-        27,
+        548,
+        28,
         30,
-        16
+        15
       ],
       "solid": false
     },
@@ -668,21 +668,21 @@
       "id": "meeting-notes",
       "type": "whiteboard",
       "rect": [
-        896,
+        904,
         25,
-        112,
+        104,
         18
       ],
       "solid": false
     },
     {
-      "id": "meeting-clock",
-      "type": "clock",
+      "id": "meeting-calendar",
+      "type": "calendar",
       "rect": [
-        1424,
-        26,
-        16,
-        16
+        1406,
+        25,
+        22,
+        18
       ],
       "solid": false
     },
@@ -690,9 +690,9 @@
       "id": "meeting-frame",
       "type": "frame",
       "rect": [
-        1346,
+        1318,
         27,
-        30,
+        26,
         16
       ],
       "solid": false
@@ -723,7 +723,7 @@
       "id": "marketing-poster-a",
       "type": "frame",
       "rect": [
-        242,
+        236,
         382,
         22,
         17
@@ -734,20 +734,9 @@
       "id": "marketing-poster-b",
       "type": "frame",
       "rect": [
-        300,
-        382,
-        22,
-        17
-      ],
-      "solid": false
-    },
-    {
-      "id": "marketing-clock",
-      "type": "clock",
-      "rect": [
-        640,
-        382,
-        16,
+        282,
+        383,
+        20,
         16
       ],
       "solid": false
@@ -778,21 +767,21 @@
       "id": "hr-notice",
       "type": "noticeboard",
       "rect": [
-        1290,
+        1304,
         381,
-        90,
+        82,
         18
       ],
       "solid": false
     },
     {
-      "id": "hr-clock",
-      "type": "clock",
+      "id": "hr-aircon",
+      "type": "aircon",
       "rect": [
-        960,
-        382,
-        16,
-        16
+        918,
+        383,
+        44,
+        14
       ],
       "solid": false
     },
@@ -800,7 +789,7 @@
       "id": "hr-frame",
       "type": "frame",
       "rect": [
-        1200,
+        1166,
         383,
         30,
         16
@@ -899,7 +888,7 @@
       "id": "pantry-clock",
       "type": "clock",
       "rect": [
-        660,
+        694,
         738,
         16,
         16

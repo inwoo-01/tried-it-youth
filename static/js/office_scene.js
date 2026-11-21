@@ -58,10 +58,17 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     const top = y - art.rows.length * unit; // 예전 글자 기준선(y) 위로 그립니다.
     art.rows.forEach((row,r) => { for(let k=0;k<row.length;k++) if(art.colors[row[k]]) fill(x+k*unit,top+r*unit,unit,unit,art.colors[row[k]]); });
   };
-  function plant(x,y,w=32,h=40) {
-    box(x+w*.2,y+h*.6,w*.6,h*.4,"#c78c65","#805d49",3);
+  // 소품 id로 정해지는 고정 난수. 같은 종류도 방마다 조금씩 다르게 그리되, 새로고침해도 모양은 같다.
+  function rng(id) {
+    let s = [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    return (n) => { s = (s * 1103515245 + 12345) >>> 0; return (s >>> 16) % n; };
+  }
+  function plant(x,y,w=32,h=40,variant=0) {
+    box(x+w*.2,y+h*.6,w*.6,h*.4,["#c78c65","#d9d4c7","#7f9399"][variant%3],["#805d49","#9a9586","#4f6066"][variant%3],3);
     fill(x+w*.4,y,7,h*.7,"#3c9477");
-    fill(x,y+9,w*.65,14,"#6bb29a"); fill(x+w*.4,y+3,w*.6,17,"#80bea0");
+    if(variant%3===1) { fill(x+w*.15,y+4,w*.3,12,"#6bb29a"); fill(x+w*.55,y+8,w*.35,12,"#80bea0"); fill(x+w*.3,y-2,w*.35,10,"#80bea0"); }
+    else if(variant%3===2) { fill(x+w*.1,y+12,w*.8,10,"#4f9a80"); fill(x+w*.25,y+2,w*.5,12,"#6bb29a"); }
+    else { fill(x,y+9,w*.65,14,"#6bb29a"); fill(x+w*.4,y+3,w*.6,17,"#80bea0"); }
   }
   function monitor(x,y,w=70,h=48) {
     box(x,y,w,h,"#a4d8df","#496773",4);
@@ -154,21 +161,30 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
 
   for(const object of map.objects) {
     const [x,y,w,h]=object.rect;
-    if(object.type==="plant") { plant(x,y,w,h); continue; }
+    if(object.type==="plant") { plant(x,y,w,h,rng(object.id)(3)); continue; }
     if(object.type==="desk") {
+      // 책상마다 모니터 구성·서류 위치·컵·의자 위치가 조금씩 다르다(id 기반 고정 난수)
+      const r = rng(object.id), flip = r(2) === 1, single = r(3) === 0;
       table(x,y,w,h);
-      // 듀얼 모니터 + 키보드·마우스
-      const mx=Math.round(x+w/2-60);
-      monitor(mx,y-10,56,38); monitor(mx+64,y-10,56,38);
+      const mx=Math.round(x+w/2-60+(r(3)-1)*10);
+      if(single) {
+        monitor(mx+12,y-10,64,40);
+        box(mx+84,y+8,34,22,"#9aa3a8","#47616e",2); fill(mx+88,y+11,26,14,"#cfeef0");
+      } else { monitor(mx,y-10,56,38); monitor(mx+64,y-10,56,38); }
+      if(r(2)) { fill(mx+(single?60:44),y-6,7,7,"#f7f1c8"); fill(mx+(single?68:52),y-4,6,6,"#f5d0c8"); }
       box(mx+22,y+h-22,76,13,"#d9dfdc","#7f8f8c",2);
       for(let k=0;k<3;k++) fill(mx+27,y+h-19+k*3,66,1,"#aab6b3");
       box(mx+104,y+h-21,11,13,"#eef1ee","#7f8f8c",2);
-      // 서류 더미(어긋나게 3장)와 텀블러
-      [[0,"#ede9d8"],[3,"#f6f2e2"],[6,"#e6efe9"]].forEach(([o,color])=>box(x+12+o,y+14-o,40,26,color,"#a9a68f",2));
-      fill(x+20,y+16,24,2,"#8fa6a4"); fill(x+20,y+21,18,2,"#8fa6a4");
-      box(x+w-30,y+16,15,25,"#3c8fb0","#2a5f78",2); fill(x+w-28,y+13,11,4,"#20303a");
-      fill(x+w-26,y+22,3,12,"#80c4dc");
-      chair(x+w*.45-18,y+h+7,tier>=2?"#69a99f":"#7f9da7");
+      // 서류 더미(1~3장, 왼쪽 또는 오른쪽)와 컵(텀블러 또는 머그, 반대편)
+      const sheets = 1 + r(3), px = flip ? x+w-58 : x+12, cx = flip ? x+16 : x+w-30;
+      [[0,"#ede9d8"],[3,"#f6f2e2"],[6,"#e6efe9"]].slice(0,sheets).forEach(([o,color])=>box(px+(flip?-o:o),y+14-o,40,26,color,"#a9a68f",2));
+      fill(px+8,y+16,24,2,"#8fa6a4"); fill(px+8,y+21,18,2,"#8fa6a4");
+      if(r(2)) { box(cx,y+16,15,25,"#3c8fb0","#2a5f78",2); fill(cx+2,y+13,11,4,"#20303a"); fill(cx+4,y+22,3,12,"#80c4dc"); }
+      else { box(cx,y+24,16,16,["#fbfbf6","#f5bc65","#b5716a"][r(3)],"#8a9996",2); fill(flip?cx-4:cx+16,y+28,4,7,"#8a9996"); }
+      // 의자: 좌우 위치를 흔들고, 가끔은 옆으로 돌아간 의자
+      const chx = x+w*.45-18+(r(5)-2)*9, chairColor = tier>=2?"#69a99f":"#7f9da7";
+      if(r(3)===0) { box(chx+4,y+h+5,26,32,chairColor,"#536a75",3); fill(chx+8,y+h+37,5,6,"#536a75"); }
+      else chair(chx,y+h+7,chairColor);
     } else if(object.type==="conference") {
       table(x,y,w,h);
       for(let i=0;i<4;i++) {
@@ -242,6 +258,13 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       fill(x+3,y,w-6,h,"#2b3440"); fill(x,y+3,w,h-6,"#2b3440");
       fill(x+3,y+2,w-6,h-4,"#fbfbf6"); fill(x+2,y+3,w-4,h-6,"#fbfbf6");
       fill(x+w/2-1,y+3,2,h/2-2,"#20303a"); fill(x+w/2,y+h/2-1,w/2-3,2,"#20303a");
+    } else if(object.type==="calendar") {
+      box(x,y,w,h,"#fbfbf6","#8a9996",2); fill(x+2,y+2,w-4,4,"#c9574f");
+      for(let r=0;r<2;r++) for(let k=0;k<4;k++) fill(x+4+k*4,y+8+r*4,2,2,"#9aa49d");
+    } else if(object.type==="aircon") {
+      box(x,y,w,h,"#eef1ee","#8a9996",2);
+      for(let k=0;k<3;k++) fill(x+4,y+h-6+k*1.5,w-8,1,"#aab6b3");
+      fill(x+w-8,y+3,3,2,"#80dbd5");
     } else if(object.type==="frame") {
       box(x,y,w,h,"#9ad0e0","#8a6a44",2);
       fill(x+2,y+h*.55,w-4,h*.45-2,"#6bb29a");
