@@ -263,17 +263,12 @@
 
   function markQuest() {
     const target = questPlace();
-    const stageTop = stage.getBoundingClientRect().top;
-    const huds = [...root.querySelectorAll(".office-hud")].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+    const mapTop = mapBox.getBoundingClientRect().top;
     root.querySelectorAll(".office-world .office-hotspot").forEach((spot) => {
       const on = spot.dataset.place === target;
       spot.classList.toggle("is-quest", on);
-      // "!"는 이름표 위에 띄우되, 지도 위쪽 끝이라 잘리거나 지도 위 HUD(스트레스·지금 할 일)에 가리면
-      // 이름표 오른쪽으로 비켜 둔다(마커 높이+간격 ≈ 40px, 폭 ≈ 28px)
-      const r = spot.getBoundingClientRect(), cx = r.left + r.width / 2;
-      const above = { left: cx - 14, right: cx + 14, top: r.top - 40, bottom: r.top };
-      const hidden = huds.some((h) => above.left < h.right && above.right > h.left && above.top < h.bottom && above.bottom > h.top);
-      spot.classList.toggle("quest-side", on && (r.top - stageTop < 40 || hidden));
+      // "!"는 이름표 위에 띄우되, 지도 위쪽 끝이라 그 자리가 지도 밖으로 나가면 이름표 오른쪽으로 비켜 둔다(마커 높이+간격 ≈ 40px)
+      spot.classList.toggle("quest-side", on && spot.getBoundingClientRect().top - mapTop < 40);
       if (on) spot.setAttribute("aria-description", "지금 할 일");
       else spot.removeAttribute("aria-description");
     });
@@ -286,13 +281,22 @@
     if (!data) return;
     const W = stage.clientWidth, H = stage.clientHeight, MW = data.office_map.width, MH = data.office_map.height;
     if (!W || !H) return;
-    const k = Math.min(W / MW, H / MH);
-    const w = Math.round(MW * k), h = Math.round(MH * k), left = Math.floor((W - w) / 2), top = Math.floor((H - h) / 2);
+    // 여백이 좌우로 생기면(무대가 지도보다 납작) HUD를 좌우에, 위아래로 생기면 위아래에 둔다.
+    // 여백이 HUD 자리보다 좁으면 그만큼만 지도를 줄여 HUD가 지도를 가리지 않게 한다.
+    const sides = W / H >= MW / MH;
+    const HUD_SIDE = 186, HUD_TOP = 48, HUD_BOTTOM = 72;
+    const k = sides ? Math.min((W - HUD_SIDE * 2) / MW, H / MH) : Math.min(W / MW, (H - HUD_TOP - HUD_BOTTOM) / MH);
+    const w = Math.round(MW * k), h = Math.round(MH * k);
+    const left = Math.floor((W - w) / 2), top = sides ? Math.floor((H - h) / 2) : HUD_TOP + Math.floor((H - HUD_TOP - HUD_BOTTOM - h) / 2);
     const key = [W, H, w, h].join();
     if (key === mapFit) return;
     const scaleChanged = k !== mapK;
     mapFit = key; mapK = k;
     Object.assign(mapBox.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
+    const panel = stage.parentElement, wall = Math.max(6, 14 * k);
+    panel.dataset.layout = sides ? "sides" : "stack";
+    [["--map-l", left], ["--map-t", top], ["--map-w", w], ["--map-h", h], ["--map-wall", Math.ceil(wall)]]
+      .forEach(([name, value]) => panel.style.setProperty(name, `${value}px`));
     drawOfficeScene($("office-canvas"), data.state, data.office_map);
     if (scaleChanged) paintMapSprites();
     window.drawOfficeExterior?.($("office-exterior"), { left, top, width: w, height: h }, k);

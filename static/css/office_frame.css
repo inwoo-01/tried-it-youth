@@ -268,3 +268,21 @@
 }
 /* 12×12 아이콘을 메뉴 항목(16×16용 32px 칸)에 넣을 때는 2배(24px)로 맞춘다 */
 .office-frame .office-menu-item canvas[data-sprite^="icon-"] { width: 24px; height: 24px; margin: 4px; }
+
+/* 3차: HUD는 지도 위가 아니라 장식 여백에 둔다(fitMap()이 --map-l/t/w/h/wall과 data-layout을 정함)
+   좌우 여백: 스트레스 왼쪽 · 트래커 오른쪽(지도 위쪽 높이에 맞춤) / 위아래 여백: 스트레스 지도 위 · 트래커 지도 아래 */
+.office-frame .office-game-panel[data-layout] .office-hud { max-width: none; box-sizing: border-box; }
+.office-frame .office-game-panel[data-layout="sides"] .office-hud-stress {
+  left: 10px; top: var(--map-t); width: calc(var(--map-l) - var(--map-wall) - 20px);
+  flex-direction: column; align-items: stretch; gap: 4px;
+}
+.office-frame .office-game-panel[data-layout="sides"] .office-hud-stress meter { width: 100%; }
+.office-frame .office-game-panel[data-layout="sides"] .office-hud-quest {
+  right: 10px; top: var(--map-t); width: calc(var(--map-l) - var(--map-wall) - 20px);
+}
+.office-frame .office-game-panel[data-layout="stack"] .office-hud-stress {
+  left: var(--map-l); top: auto; bottom: calc(100% - var(--map-t) + var(--map-wall) + 6px);
+}
+.office-frame .office-game-panel[data-layout="stack"] .office-hud-quest {
+  left: var(--map-l); right: auto; width: var(--map-w); top: calc(var(--map-t) + var(--map-h) + var(--map-wall) + 6px);
+}
