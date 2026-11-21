@@ -96,7 +96,7 @@
           Canvas 그림 위에 별도 HTML 버튼을 겹쳐 놓은 이유는 터치·키보드 Tab 접근성입니다.
           그림은 office_sprites.js의 도트 스프라이트([data-sprite])이고, 이름표는 머리 위 배경판에 둡니다.
           사람 이름표는 항상, 소품 이름표(.is-object)는 가까이 가거나 마우스를 올렸을 때·지금 목표일 때만 보입니다.
-          클릭하면 주인공이 그 앞까지 걸어간 뒤 열립니다(office_movement.js walkTo).
+          클릭은 상호작용 범위 안에 있을 때만 열리고, 멀면 "가까이 가서 Enter" 안내가 뜹니다.
         {% endcomment %}
         <button type="button" class="office-hotspot manager" data-place="manager"
                 aria-label="김 팀장 만나기"><b>김 팀장</b><span class="spot-sprite"><canvas data-sprite="manager"></canvas></span><small>업무 메시지</small></button>
@@ -214,7 +214,7 @@
 <script src="{% static 'js/office_scene.js' %}?v=20261121-x5" defer></script>
 <script src="{% static 'js/office_sprites.js' %}?v=20261121-s2" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
-<script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
+<script src="{% static 'js/office_movement.js' %}?v=20261121-c5" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-j4" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-c5" defer></script>
 {% endblock %}

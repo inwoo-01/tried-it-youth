@@ -45,8 +45,7 @@
     onFacing: () => drawPlayer(true),
     onIdle: () => {
       clearTimeout(saveTimer);
-      // 클릭 자동 이동 중에는 저장하지 않습니다(저장 중엔 이동이 멈춤). 도착하면 장소를 열면서 함께 저장됩니다.
-      saveTimer = setTimeout(() => { if (!busy && movement.trail.length && !movement.isWalking()) run(async () => {}); }, 200);
+      saveTimer = setTimeout(() => { if (!busy && movement.trail.length) run(async () => {}); }, 200);
     },
   });
 
@@ -885,10 +884,14 @@
     if (button.id === "office-drawer-btn") return toggleDrawer();
     if (menu.contains(button)) toggleMenu(false);
     if (button.id === "office-modal-close") return closeModal();
-    // 지도 위 장소를 누르면 주인공이 그 앞까지 걸어간 뒤 엽니다(주인공 자신은 바로 성장 기록).
+    // 지도 위 장소는 상호작용 범위 안에 있을 때만 클릭으로 연다. 멀면 걸어가서 Enter를 누르라고 알려 준다
+    // (주인공 자신을 누르면 바로 성장 기록).
     const place = button.dataset.place;
     if (place && place !== "report" && button.closest(".office-world") && data?.state.character && !data.state.intro_pending) {
-      movement.walkTo(place, () => run(() => openPlace(place), button));
+      if (movement.isNear(place)) { run(() => openPlace(place), button); return; }
+      const name = data.office_map.places[place]?.name || button.querySelector("b")?.textContent || button.getAttribute("aria-label");
+      toast(`${name} 가까이 가서 Enter를 눌러 주세요.`);
+      stage.focus({ preventScroll: true });
       return;
     }
     if (button.dataset.pick) {
