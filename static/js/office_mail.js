@@ -201,13 +201,17 @@
 
   function markQuest() {
     const target = questPlace();
+    const stageTop = stage.getBoundingClientRect().top;
     root.querySelectorAll(".office-world .office-hotspot").forEach((spot) => {
       const on = spot.dataset.place === target;
       spot.classList.toggle("is-quest", on);
+      // "!"는 이름표 위에 띄우되, 지도 위쪽 끝이라 그 자리가 잘리면 이름표 오른쪽으로 비켜 둔다(마커 높이+간격 ≈ 40px)
+      spot.classList.toggle("quest-side", on && spot.getBoundingClientRect().top - stageTop < 40);
       if (on) spot.setAttribute("aria-description", "지금 할 일");
       else spot.removeAttribute("aria-description");
     });
   }
+  window.addEventListener("resize", () => { if (data) markQuest(); });
 
   // ── 캐릭터 선택: 사옥 앞 배경 + 전신 도트 캐릭터 카드. 고른 뒤 '첫 출근하기'로 확정합니다. ──
   const CHARACTER_PROFILES = {

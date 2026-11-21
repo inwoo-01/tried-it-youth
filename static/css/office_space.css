@@ -76,12 +76,13 @@
 .office-rpg .office-world .office-hotspot.is-quest > b { color: #20303a; background: #a6f0ea;
   box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a; }
 .office-rpg .office-world .office-hotspot.is-quest::before {
-  /* 지도 위쪽 끝에 선 사람(김 팀장)도 잘리지 않게 머리 위가 아니라 이름표 오른쪽에 띄운다 */
-  content: "!"; position: absolute; left: calc(100% + 6px); top: -6px; width: 22px; height: 24px;
+  /* 이름표와 붙지 않게 이름표 위 가운데에 띄운다. 위쪽 공간이 모자라면(.quest-side) 오른쪽으로 비켜 둔다 */
+  content: "!"; position: absolute; left: 50%; margin-left: -11px; bottom: calc(100% + 10px); width: 22px; height: 24px;
   display: grid; place-items: center; font: 700 18px/1 "Galmuri11", sans-serif; color: #20303a; background: #f5bc65;
   box-shadow: 0 -3px #20303a, 0 3px #20303a, -3px 0 #20303a, 3px 0 #20303a, 3px 6px #13263855;
   animation: office-quest-bob .8s steps(2) infinite;
 }
+.office-rpg .office-world .office-hotspot.is-quest.quest-side::before { left: calc(100% + 12px); margin-left: 0; bottom: auto; top: -4px; }
 @keyframes office-quest-bob { 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) {
   .office-rpg .office-world .office-hotspot.player::after,
