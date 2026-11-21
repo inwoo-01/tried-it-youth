@@ -258,6 +258,16 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
       // 미끄럼 주의 A형 표지판: 위로 좁아지는 노란 판 + 검은 줄무늬("!"는 퀘스트 마커와 헷갈려 쓰지 않음)
       for(let i=0;i<h;i+=2) { const inset=Math.round((h-i)/h*5); fill(x+inset,y+i,w-inset*2,2,Math.floor(i/6)%2?"#20303a":"#f5d33a"); }
       fill(x,y+h-2,w,2,"#a8853a");
+    } else if(object.type==="standboard") {
+      // 복도의 세워 두는 안내 게시판: 다리 둘 + 코르크판 + 메모
+      fill(x+5,y+h-12,3,12,"#47616e"); fill(x+w-8,y+h-12,3,12,"#47616e");
+      box(x,y,w,h-12,"#c9a46c","#8a6a44",3);
+      fill(x+5,y+6,8,10,"#f7f1c8"); fill(x+15,y+9,8,9,"#cfe8f0"); fill(x+7,y+20,12,8,"#f5d0c8");
+    } else if(object.type==="vending") {
+      box(x,y,w,h,"#c9574f","#7a3430",3);
+      box(x+4,y+5,w-8,h*.55,"#cfe9ef","#7b98a2",2);
+      for(let r=0;r<3;r++) for(let k=0;k<2;k++) fill(x+7+k*8,y+9+r*9,6,6,["#f5bc65","#6bb29a","#9badd0"][(r+k)%3]);
+      fill(x+5,y+h-12,w-10,6,"#20303a");
     } else if(object.type==="recycle") {
       [["#3c8fb0","#2a5f78"],["#6bb29a","#3f7a64"],["#e9c46a","#a8853a"]].forEach(([color,edge],i)=>{
         box(x+i*22,y+4,20,h-4,color,edge,2); fill(x+i*22+3,y,14,5,edge);

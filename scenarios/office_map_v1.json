@@ -864,6 +864,72 @@
         36
       ],
       "solid": true
+    },
+    {
+      "id": "aisle-water",
+      "type": "water",
+      "rect": [
+        744,
+        330,
+        28,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-board",
+      "type": "standboard",
+      "rect": [
+        828,
+        330,
+        28,
+        50
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-vending",
+      "type": "vending",
+      "rect": [
+        828,
+        1002,
+        28,
+        54
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-plant-a",
+      "type": "plant",
+      "rect": [
+        746,
+        288,
+        28,
+        36
+      ],
+      "solid": false
+    },
+    {
+      "id": "aisle-plant-b",
+      "type": "plant",
+      "rect": [
+        826,
+        692,
+        28,
+        36
+      ],
+      "solid": false
+    },
+    {
+      "id": "aisle-plant-c",
+      "type": "plant",
+      "rect": [
+        746,
+        1012,
+        28,
+        40
+      ],
+      "solid": false
     }
   ],
   "places": {
@@ -931,5 +997,12 @@
       "icon": "☕",
       "radius": 65
     }
+  },
+  "patrol": {
+    "sprite": "staff",
+    "x": 800,
+    "y0": 470,
+    "y1": 985,
+    "speed": 70
   }
 }
