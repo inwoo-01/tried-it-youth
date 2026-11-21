@@ -172,6 +172,10 @@
 
   function closeModal(force = false) {
     if (lockedModal && !force) return;
+    if (confirmation && !force) {
+      if (modalBody.querySelector('[data-task="confirm-frame"]').disabled) return;
+      if (confirmation.onCancel) return confirmation.onCancel();
+    }
     stopTyping();
     overlay.classList.add("is-hidden");
     lockedModal = false;
@@ -181,9 +185,12 @@
     else stage.focus({ preventScroll: true });
   }
 
-  function confirmInFrame(title, message, work) {
-    openModal(title, `<p>${html(message)}</p><div class="office-action-row"><button type="button" class="office-btn" data-task="confirm-frame">진행하기</button><button type="button" class="office-btn muted" data-task="close">취소</button></div>`);
-    confirmation = work;
+  function confirmInFrame(title, message, work, {
+    destructive = false, confirmLabel = destructive ? "초기화하기" : "진행하기", onCancel,
+  } = {}) {
+    openModal(title, `<p>${html(message)}</p><div class="office-action-row"><button type="button" class="office-btn ${destructive ? "danger" : ""}" data-task="confirm-frame">${html(confirmLabel)}</button><button type="button" class="office-btn muted" data-task="close">취소</button></div>`);
+    confirmation = { work, onCancel };
+    if (destructive) modalBody.querySelector('[data-task="close"]').focus();
   }
 
   function renderOffice() {
@@ -333,10 +340,19 @@
     const guide = $("office-keyguide");
     guide.classList.remove("is-shown"); void guide.offsetWidth; guide.classList.add("is-shown");
   }
+  // 팀원용 DAY 바로 이동 버튼은 주소에 ?dev 가 있을 때만 보입니다.
+  const DEV_TOOLS = new URLSearchParams(window.location.search).has("dev");
   function showGuide() {
     showKeyGuide();
     openModal("🎮 조작·게임 안내", `<div class="office-guide-keys">${$("office-keyguide").innerHTML}</div>
-      <p class="mail-helper">J 키는 어디서든(입력 중 제외), Tab 키는 지도에 초점이 있을 때 진행 기록 드로어를 열고 닫습니다.</p>${$("office-notes").innerHTML}`);
+      <p class="mail-helper">입력 중이 아닐 때는 J 키로, 지도에 초점이 있을 때는 Tab 키로 진행 기록을 열고 닫을 수 있어요.</p>
+      <h3>업무 진행 방법</h3>
+      <p>캐릭터 선택 → 출근 이야기 → 업무 확인·질문 → 결과물 저장 → 팀장 검토 → 부서 전달 → 정상 수신 확인 → 노티 완료 보고 → 다음 업무</p>
+      <p>메신저에서 업무를 확인하고 결과물을 작성하세요. 팀장 검토를 받은 뒤 알맞은 부서에 전달하면 됩니다.</p>
+      <div class="office-note">모르는 회사어는 AI 선배에게 물어보세요. 뜻과 업무 문맥을 알려 줘요.</div>
+      ${$("office-notes").innerHTML}
+      ${DEV_TOOLS ? `<p>DAY 바로 이동(개발용) · 이전 기록·구매·일급은 남아 있어요.</p>
+        <div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>` : ""}`);
   }
 
   // ── 지도 배치: 원본 비율을 지키며 가로·세로 같은 배율(k)로 무대 가운데에 놓고, 남는 여백은 바깥 타일로 ──
@@ -395,7 +411,7 @@
   };
   let pickedCharacter = null;
 
-  function chooseCharacter() {
+  function chooseCharacter(selected = null) {
     pickedCharacter = null;
     const cards = Object.entries(CHARACTER_PROFILES).map(([gender, p]) => `
       <button type="button" class="select-card" role="radio" aria-checked="false" data-pick="${gender}"
@@ -415,7 +431,10 @@
         </div>
         <div class="select-cards" role="radiogroup" aria-label="주인공 선택" tabindex="-1">${cards}</div>
         <div class="select-foot">
-          <button type="button" class="select-confirm" disabled>캐릭터를 선택하세요</button>
+          <div class="select-actions">
+            <button type="button" class="select-confirm" disabled>캐릭터를 선택하세요</button>
+            ${data.state.character ? '<button type="button" class="office-btn muted small" data-task="continue-game">이어하기</button>' : ""}
+          </div>
           <span class="select-hint">카드를 눌러 함께할 신입사원을 고르세요<span class="keys"> · ← → 로 고르고 Enter로 결정</span></span>
         </div>
       </div>`, true);
@@ -426,7 +445,10 @@
     const bg = modalBody.querySelector(".select-bg");
     if (window.drawStoryBuilding) drawStoryBuilding(bg);
     // 첫 카드에 포커스를 주면 고르기 전인데 이미 고른 것처럼 강조되므로, 카드 묶음에 포커스를 둔다(← → 는 그대로 동작).
-    modalBody.querySelector(".select-cards")?.focus();
+    if (selected) {
+      pickCharacter(selected);
+      modalBody.querySelector(".select-confirm").focus();
+    } else modalBody.querySelector(".select-cards")?.focus();
   }
 
   function pickCharacter(gender) {
@@ -441,6 +463,37 @@
     confirm.disabled = false;
     confirm.dataset.choose = gender;
     confirm.textContent = `${josa(CHARACTER_PROFILES[gender].name, "으로/로")} 첫 출근하기 ▶`;
+  }
+
+  function clearStartEntry() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("start") !== "1") return;
+    url.searchParams.delete("start");
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  function enterGame() {
+    sceneIndex = 0;
+    if (data.state.intro_pending) showScene();
+    else if (data.state.day_finished && !data.state.complete) showDayEnd();
+    else showKeyGuide();
+  }
+
+  async function startWithCharacter(gender) {
+    if (!data.state.character) {
+      await action("choose_character", { gender });
+      clearStartEntry();
+      enterGame();
+      return;
+    }
+    confirmInFrame("새 게임 시작",
+      "새 캐릭터로 첫 출근하면 이전 진행과 메일, 골드와 구매 기록이 지워집니다. 새 게임을 시작할까요?",
+      async () => {
+        await action("start_new_game", { gender });
+        clearStartEntry();
+        enterGame();
+      },
+      { destructive: true, confirmLabel: "새 게임 시작", onCancel: () => chooseCharacter(gender) });
   }
 
   // ── 출근 스토리: 위쪽은 장면 그림/UI, 아래쪽은 대화창(초상화·이름표·대사) ──
@@ -723,9 +776,12 @@
         }).join("");
       const messages = data.messenger.filter(m => !messengerPeer || (m.sender?.id || "manager") === messengerPeer);
       const chat = messages.map(m => `<div class="mail-bubble mine"><b>나 · ${html(({review:"검토 요청",recipient_feedback:"부서 전달",report:"노티 완료 보고",chat:"질문"})[m.kind] || "질문")}${m.version ? " · v" + html(m.version) : ""}</b>${html(m.text)}</div><div class="mail-bubble"><b>${html(m.sender?.name || person("manager").name)}${m.status ? " · " + html(workStatus(m.status)) : ""}</b>${html(m.reply)}</div>`).join("");
-      const peers = [`<button class="office-btn muted small" data-thread="all">전체</button>`, ...data.contacts.map(p => `<button class="office-btn muted small" data-thread="${html(p.id)}">${html(p.name)}</button>`)].join("");
-      const peerTitle = messengerPeer ? (root.querySelector(`.office-world [data-place="${messengerPeer}"] > b`)?.textContent || person(messengerPeer).name) : "사내 메신저";
-      reader.innerHTML = `<h2>💬 ${html(peerTitle)}</h2><div class="mail-actions">${peers}</div>
+      const peers = [{ id: "all", name: "전체" }, ...data.contacts].map(({ id, name }) => `
+        <button type="button" class="office-btn muted small" data-thread="${html(id)}" aria-pressed="${id === (messengerPeer ?? "all")}">${html(name)}</button>`).join("");
+      const peerTitle = messengerPeer
+        ? (root.querySelector(`.office-world [data-place="${messengerPeer}"] > b`)?.textContent || person(messengerPeer).name)
+        : "사내 메신저";
+      reader.innerHTML = `<h2>💬 ${html(peerTitle)}</h2><div class="mail-actions mail-thread-filters" role="group" aria-label="대화 상대 필터">${peers}</div>
         ${renderWorkStatus()}<div class="mail-chat"><div class="mail-bubble"><b>김 팀장 · 업무 요청</b>${html(taskMail()?.body || data.mission.task)}</div>${chat}</div>`;
       if (currentActive()) reader.insertAdjacentHTML("beforeend", `
         ${!messengerPeer || messengerPeer === data.mission.reviewer ? '<form id="manager-chat-form"><label for="manager-text">팀장에게 질문</label><input id="manager-text" required maxlength="220"><button class="office-btn" type="submit">질문 보내기</button></form>' : '<p>부서 회신은 결과물을 전달한 뒤 이 대화에서 확인할 수 있어요.</p>'}
@@ -838,7 +894,14 @@
   }
 
   function renderContacts() {
-    return `<h2>회사 직원 주소록</h2><p>수신인을 선택하면 새 메일을 작성할 수 있어요.</p>${data.contacts.map((item) => `<div class="mail-card"><b>${html(item.emoji)} ${html(item.name)}</b><p>${html(item.description)}<br>${html(item.address)}</p><button type="button" class="office-btn muted small" data-mail-to="${html(item.id)}">메일 쓰기</button></div>`).join("")}`;
+    return `<h2>회사 직원 주소록</h2>
+      <ul class="mail-contact-list" role="list">${data.contacts.map((item) => `
+        <li class="mail-contact">
+          <b><span aria-hidden="true">${html(item.emoji)}</span> ${html(item.name)}</b>
+          <span class="mail-contact-role">${html(item.description)}</span>
+          <span class="mail-contact-address" title="${html(item.address)}">${html(item.address)}</span>
+          <button type="button" class="office-btn muted small" data-mail-to="${html(item.id)}" aria-label="${html(item.name)}에게 메일 쓰기">메일 쓰기</button>
+        </li>`).join("")}</ul>`;
   }
 
   function renderAI() {
@@ -854,11 +917,21 @@
 
   function showShop() {
     openModal("🛍️ 문해전자 꾸미기 상점", `<div class="office-shop-balance">가상 포인트 <b>${data.state.coins}G</b> · 하루 학습을 마치면 100G</div><div class="office-shop-grid">${data.shop.map((item) => {
-      // 살 수 없으면 이유를 버튼에 쓴다: 이미 산 소품은 "구매 완료", 일급이 모자라면 "40G 더 필요"
-      const owned = data.state.purchased.includes(item.id), need = item.price - data.state.coins;
+      const owned = data.state.purchased.includes(item.id);
+      const need = item.price - data.state.coins;
       const label = owned ? "구매 완료" : need > 0 ? `${need}G 더 필요` : `${item.price}G 구매`;
-      return `<div class="office-shop-item${owned ? " is-owned" : need > 0 ? " is-short" : ""}"><b>${html(item.name)}</b><span class="office-shop-price">가격 ${item.price}G</span><p>${html(item.description)}</p><button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || need > 0 ? "disabled" : ""} aria-label="${html(`${item.name} · ${label}`)}">${label}</button></div>`;
+
+      return `<div class="office-shop-item${owned ? " is-owned" : need > 0 ? " is-short" : ""}">
+        <div class="office-shop-item-name">
+          <canvas data-sprite="shop-${html(item.id)}" aria-hidden="true"></canvas>
+          <b>${html(item.name)}</b>
+        </div>
+        <span class="office-shop-price">가격 ${item.price}G</span>
+        <p>${html(item.description)}</p>
+        <button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || need > 0 ? "disabled" : ""} aria-label="${html(`${item.name} · ${label}`)}">${label}</button>
+      </div>`;
     }).join("")}</div>`);
+    window.drawOfficeSprites?.(modalBody);
   }
 
   function showReport() {
@@ -924,12 +997,6 @@
     }
   }
 
-  // 팀원용 DAY 바로 이동 버튼은 주소에 ?dev 가 있을 때만 보인다(플레이어 화면에는 개발용 기능을 숨김)
-  const DEV_TOOLS = new URLSearchParams(window.location.search).has("dev");
-  function showHelp() {
-    openModal("📖 문해메일 이용 방법", `<p>캐릭터 선택 → 출근 이야기 → 업무 확인·질문 → 결과물 저장 → 팀장 검토 → 부서 전달 → 정상 수신 확인 → 노티 완료 보고 → 다음 업무</p><p>메신저에서 업무를 확인하고, 결과물을 직접 작성해 팀장에게 검토받은 뒤 알맞은 부서에 전달하세요. 진행 기록은 이 브라우저에 남아서 다시 접속해도 이어서 할 수 있어요.</p><div class="office-note">모르는 회사어는 AI 선배에게 물어보세요. 답을 대신 써 주지는 않지만 뜻과 문맥을 알려 줘요.</div>${DEV_TOOLS ? `<p>DAY 바로 이동(개발용) · 이전 기록·구매·일급은 남아 있어요.</p><div class="office-action-row">${data.state.days.map((_, i) => `<button type="button" class="office-btn muted small" data-preview="${i + 1}">DAY ${i + 1}</button>`).join("")}</div>` : ""}`);
-  }
-
   async function openPlace(place) {
     if (!data.state.character) return chooseCharacter();
     if (data.state.intro_pending) { sceneIndex = 0; showScene(); return; }
@@ -952,13 +1019,12 @@
     if (place === "meeting") return openModal("🪑 회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="meeting-look">회의 자료 훑어보기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>');
     if (place === "shop") return showShop();
     if (place === "report") return showReport();
-    if (place === "help") return showHelp();
     if (place === "guide") return showGuide();
     if (place === "nextday") return nextDay();
     if (place === "reset") {
       // 가장 파괴적인 동작이라 메뉴 맨 아래에 두고, 게임 안 확인창을 반드시 거칩니다.
       confirmInFrame("처음부터 다시 하기",
-        "캐릭터·DAY 진행·메일·AI 선배 상담·골드가 모두 지워지고 시작 화면으로 돌아갑니다. 되돌릴 수 없어요. 정말 처음부터 할까요?",
+        "캐릭터, DAY 진행, 메일, AI 선배 상담, 골드와 구매 기록이 모두 지워집니다. 초기화하면 시작 화면으로 돌아가며 진행을 되돌릴 수 없어요.",
         async () => {
           await action("reset");
           movement.reset(data.state.position);
@@ -969,7 +1035,7 @@
           // 초기화 후에는 시작 화면으로 돌아갑니다. 다시 '게임 시작'을 누르면 캐릭터 선택부터 시작합니다.
           if (root.dataset.homeUrl) { window.location.href = root.dataset.homeUrl; return; }
           chooseCharacter();
-        });
+        }, { destructive: true });
       return;
     }
   }
@@ -1000,7 +1066,12 @@
       closeModal();
       return feedback("🪑 회의실 자료를 훑어봤어요 · 회의 요청이 오면 일정·참석자·자료부터 확인해요");
     }
-    if (name === "confirm-frame") { if (confirmation) await confirmation(); return; }
+    if (name === "confirm-frame") return confirmation?.work();
+    if (name === "continue-game") {
+      clearStartEntry();
+      closeModal(true);
+      return enterGame();
+    }
     if (name === "next-scene") {
       // 대사가 아직 나오는 중이면 첫 클릭은 대사를 끝까지 보여주기만 합니다.
       if (typing) return typing.finish();
@@ -1035,7 +1106,7 @@
     }
   }
 
-  // ── 상단 메뉴(☰): 상점·성장 기록·이용 방법·사무실 사람들·처음부터 ──
+  // ── 상단 메뉴(☰): 조작·게임 안내, 사무실 사람들, 처음부터 ──
   const menu = $("office-menu");
   const menuButton = $("office-menu-btn");
   function toggleMenu(open = menu.classList.contains("is-hidden")) {
@@ -1052,7 +1123,10 @@
     if (!button || button.disabled || (button.type === "submit" && button.form)) return;
     if (button === menuButton) return toggleMenu();
     if (button.id === "office-drawer-btn") return toggleDrawer();
-    if (menu.contains(button)) toggleMenu(false);
+    if (menu.contains(button)) {
+      toggleMenu(false);
+      menuButton.focus();
+    }
     if (button.id === "office-modal-close") return closeModal();
     // 지도 위 장소는 상호작용 범위 안에 있을 때만 클릭으로 연다. 멀면 걸어가서 Enter를 누르라고 알려 준다
     // (주인공 자신을 누르면 바로 성장 기록).
@@ -1076,7 +1150,11 @@
         return choice?.action();
       }
       if (button.dataset.work) return workAction(button.dataset.work);
-      if (button.dataset.thread) return openMail("messenger", null, button.dataset.thread === "all" ? null : button.dataset.thread);
+      if (button.dataset.thread) {
+        await openMail("messenger", null, button.dataset.thread === "all" ? null : button.dataset.thread);
+        reader.querySelector('[data-thread][aria-pressed="true"]')?.focus();
+        return;
+      }
       if (button.dataset.rest) {
         const place = button.dataset.rest, target = data.office_map.places[place], before = data.state.stress;
         const result = await action("rest", { place });
@@ -1087,11 +1165,8 @@
           : applied ? `${target.icon} ${target.name}에서 쉬었어요 · 이미 마음이 편안해요(스트레스 0)`
             : `${target.icon} 이번 업무에서는 ${target.name} 휴식을 이미 했어요 · 스트레스 변화 없음`,
           [stressEffect(delta)].filter(Boolean));
-      } else if (button.dataset.choose) {
-        await action("choose_character", { gender: button.dataset.choose });
-        sceneIndex = 0;
-        showScene();
-      } else if (button.dataset.place) await openPlace(button.dataset.place);
+      } else if (button.dataset.choose) await startWithCharacter(button.dataset.choose);
+      else if (button.dataset.place) await openPlace(button.dataset.place);
       else if (button.dataset.mailTo) await openMail("compose", null, button.dataset.mailTo);
       else if (button.dataset.mailItem) await openMail(section, button.dataset.mailItem);
       else if (button.dataset.mail) await handleMail(button.dataset.mail);
@@ -1202,10 +1277,9 @@
 
   window.drawOfficeSprites?.(root);
   refresh().then(() => {
-    if (!data.state.character) chooseCharacter();
-    else if (data.state.intro_pending) showScene();
-    else if (data.state.day_finished && !data.state.complete) showDayEnd();
-    else showKeyGuide();
+    const startFromHome = new URLSearchParams(window.location.search).get("start") === "1";
+    if (startFromHome || !data.state.character) chooseCharacter();
+    else enterGame();
   }).catch((error) => {
     toast(`게임을 불러오지 못했습니다: ${error.message}`);
     $("office-mission-goal").textContent = "연결에 실패했습니다. 페이지를 새로고침해 다시 시도해 주세요.";

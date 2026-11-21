@@ -53,6 +53,29 @@
 .office-rpg .mail-reader textarea { min-height: 180px; resize: vertical; }
 .office-rpg .mail-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0; }
 .office-rpg .mail-actions .office-btn { font-size: 14px; }
+.office-rpg .mail-thread-filters .office-btn[aria-pressed="true"] {
+  color: #23313b; background: var(--office-yellow); border-color: #deb06d; box-shadow: 0 3px #af7c3d;
+}
+.office-rpg .mail-contact-list { container-type: inline-size; max-width: 850px; margin: 0; padding: 0; list-style: none; }
+.office-rpg .mail-contact {
+  display: grid; grid-template-columns: 8rem 7.5rem minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 7px 10px; border-bottom: 1px solid #c7dbe3; font-size: 14px; line-height: 1.4;
+}
+.office-rpg .mail-contact:first-child { border-top: 1px solid #c7dbe3; }
+.office-rpg .mail-contact:nth-child(odd) { background: #fff; }
+.office-rpg .mail-contact b, .office-rpg .mail-contact button { white-space: nowrap; }
+.office-rpg .mail-contact .office-btn.small { padding: 5px 8px; font-size: 13px; line-height: 1.4; }
+.office-rpg .mail-contact-role, .office-rpg .mail-contact-address { color: #4f6e7c; }
+.office-rpg .mail-contact-address { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 550px) {
+  .office-rpg .mail-contact { grid-template-columns: 7rem minmax(0, 1fr) auto; }
+  .office-rpg .mail-contact-role { display: none; }
+}
+@container (max-width: 350px) {
+  .office-rpg .mail-contact { grid-template-columns: 4.75rem minmax(0, 1fr) auto; gap: 6px; padding-inline: 5px; font-size: 13px; }
+  .office-rpg .mail-contact b span { display: none; }
+  .office-rpg .mail-contact .office-btn.small { padding-inline: 6px; }
+}
 .office-rpg .mail-card { border: 1px solid #c7dbe3; border-radius: 10px; background: white; padding: 15px; margin: 11px 0; }
 .office-rpg .mail-card p { margin: 8px 0; font-size: 14px; }
 .office-rpg .mail-chat { display: flex; flex-direction: column; gap: 12px; max-height: 40vh; min-height: 150px; overflow: auto; padding: 16px; border-radius: 12px; border: 1px solid #ccdae7; background: #e9edf7; }
@@ -318,6 +341,7 @@
 
 /* 버튼 아래 가운데에 안내 문구(밝게). 키보드 안내는 넓은 화면에서만 덧붙인다. */
 .office-rpg .select-foot { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 20px 16px 18px; }
+.office-rpg .select-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
 .office-rpg .select-hint { font-size: 13px; color: #d9edf0; }
 .office-rpg .select-hint .keys { color: #a9c4cc; }
 .office-rpg .select-confirm {

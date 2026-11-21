@@ -173,7 +173,7 @@
 }
 .office-frame .office-badge[hidden] { display: none; }
 
-/* 메뉴: 헤더 오른쪽 아래로 펼침. '처음부터'는 맨 아래, 붉은 글자만(눈에 덜 띄게) */
+/* 메뉴: 헤더 오른쪽 아래로 펼치고, 초기화는 맨 아래에 구분합니다. */
 .office-frame .office-top { position: relative; }
 .office-frame .office-menu {
   position: absolute; z-index: 60; top: calc(100% + 6px); right: 16px; width: 320px; max-height: calc(100vh - 140px); overflow: auto;
@@ -188,8 +188,9 @@
 }
 .office-frame .office-menu-item:hover, .office-frame .office-menu-item:focus-visible { background: #2f5170; outline: none; box-shadow: inset 3px 0 #80dbd5; }
 .office-frame .office-menu-item canvas { width: 32px; height: 32px; image-rendering: pixelated; } /* 16×16 원본의 2배 */
-.office-frame .office-menu-item.danger { margin-top: 6px; justify-content: center; font-size: 13px; color: #ffb4ab; background: transparent; box-shadow: inset 0 2px #2f4555; }
-.office-frame .office-menu-item.danger:hover, .office-frame .office-menu-item.danger:focus-visible { background: #3a2a2e; box-shadow: inset 0 2px #2f4555; }
+.office-frame .office-menu-reset { margin-top: 6px; padding-top: 10px; border-top: 1px solid #80525b; }
+.office-frame .office-menu-item.danger { justify-content: center; font-size: 13px; color: #ffe5e2; background: #5a3940; }
+.office-frame .office-menu-item.danger:hover, .office-frame .office-menu-item.danger:focus-visible { background: #74434a; box-shadow: inset 3px 0 #ffb4ab; }
 .office-frame .office-menu-people { display: grid; gap: 6px; margin-top: 6px; padding-top: 10px; box-shadow: inset 0 2px #2f4555; }
 .office-frame .office-menu-people .office-eyebrow { font-size: 11px; color: #80dbd5; }
 .office-frame .office-menu .office-npc-row { display: flex; align-items: center; gap: 10px; margin: 0; }

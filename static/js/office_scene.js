@@ -413,8 +413,14 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     }
   }
 
-  // 내 자리는 이미 듀얼 모니터라, 구매한 모니터는 오른쪽 끝에 세 번째 화면으로 놓는다
+  // 예전에 구매한 모니터는 기존 자리에 둡니다.
   if(owned.has("monitor")) monitor(584,236,40,30);
+  if(owned.has("desk-clock")) {
+    box(438,264,30,20,"#d28e6a","#20303a",2);
+    fill(442,268,22,12,"#385962");
+    fill(445,271,2,6,"#b7efc6"); fill(450,271,2,2,"#b7efc6"); fill(450,275,2,2,"#b7efc6");
+    box(455,270,6,8,"#385962","#b7efc6",1);
+  }
   if(owned.has("lamp")) {
     fill(650,254,7,47,"#8d7c6b"); box(636,240,35,21,"#f3dc9f","#b7a37b",3);
   }
