@@ -156,9 +156,11 @@
     const passed = new Set(sentMail().filter((item) => item.success).map((item) => item.mission_id));
     $("office-progress").innerHTML = Array.from({ length: s.missions_in_day }, (_, i) =>
       `<i class="${passed.has(`d${s.day}-m${i + 1}`) ? "done" : i === s.mission_index ? "now" : ""}" title="오늘의 미션 ${i + 1}"></i>`).join("");
+    // '다음 날 출근'은 그날 목표를 전부 마쳤을 때만: 서버가 하루 완료를 기록했고, 그날 미션이 모두 성공 상태
     const next = $("office-next-day-btn");
-    next.classList.toggle("is-hidden", !s.day_finished || s.complete);
-    next.textContent = s.day === 7 ? "🎓 AI 선배와 졸업식" : "☀️ 다음 날 출근하기";
+    const dayDone = s.day_finished && !s.complete && s.day_progress[s.day - 1] >= s.missions_in_day;
+    next.classList.toggle("is-hidden", !dayDone);
+    next.textContent = s.day === 7 ? "🎓 AI 선배와 졸업식 ▶" : "☀️ 다음 날 출근하기 ▶";
     $("office-logs").innerHTML = s.log.slice(-7).reverse().map((line) => `<div>${html(line)}</div>`).join("");
     // 드로어가 닫혀 있는 동안 새 기록(메일 도착 포함)이 쌓이면 드로어 버튼에 개수 배지
     if (seenLog === null || drawerOpen()) seenLog = s.log.length;
@@ -231,7 +233,8 @@
     const s = data.state;
     if (!s.character) return "주인공을 선택하고 첫 출근하기";
     if (s.complete) return "7일 수료 · 성장 기록 돌아보기";
-    if (s.day_finished) return s.day === 7 ? "AI 선배와 졸업식 참여하기" : "오늘 업무 완료 · 다음 날 출근하기";
+    // 하루를 마치면 행동은 아래 강조 버튼이 맡고, 트래커는 완료만 알린다
+    if (s.day_finished) return s.day === 7 ? "7일 업무를 모두 마쳤어요!" : "오늘 업무를 모두 마쳤어요!";
     const task = taskMail(), last = data.last_attempt;
     if (task && !task.read) return "김 팀장 메신저에서 업무 확인하기";
     if (!last || !last.success) return "내 자리에서 메일 작성·발송하기";

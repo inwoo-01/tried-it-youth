@@ -286,3 +286,16 @@
 .office-frame .office-game-panel[data-layout="stack"] .office-hud-quest {
   left: var(--map-l); right: auto; width: var(--map-w); top: calc(var(--map-t) + var(--map-h) + var(--map-wall) + 6px);
 }
+
+/* '다음 날 출근' 버튼: 트래커 글자와 구분되는 금색 픽셀 버튼. 하루 목표를 다 마쳤을 때만 보인다 */
+.office-frame .office-hud-quest .office-next-day {
+  display: block; width: 100%; margin: 8px 0 0; padding: 7px 10px; border: 0; border-radius: 0; text-align: center;
+  font: 400 12px/16px "Galmuri11", system-ui, sans-serif; color: #20303a; background: #f5bc65; cursor: pointer; pointer-events: auto;
+  word-break: keep-all; text-wrap: balance;
+  box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a, 0 5px #af7c3d;
+  animation: office-next-day 1.2s steps(2) infinite;
+}
+.office-frame .office-hud-quest .office-next-day:hover,
+.office-frame .office-hud-quest .office-next-day:focus-visible { background: #ffd38a; outline: 3px solid #80dbd5; outline-offset: 4px; }
+@keyframes office-next-day { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .office-frame .office-hud-quest .office-next-day { animation: none; } }
