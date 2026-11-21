@@ -5,7 +5,12 @@ settings.OFFICE_MAIL_AI_BACKEND에 dotted path를 지정할 수 있습니다.
 진행·보상·기록 저장은 office_mail.py의 책임입니다. 상세 계약은 docs/mail-game.md 참고.
 """
 
+import json
 import re
+
+from experience.ai.agent import redact, tool
+from experience.ai.behavior import with_behavior_rules
+from experience.ai.client import AgentError, ModelClient
 
 
 def normalize(text):
@@ -61,3 +66,45 @@ class DemoMailAI:
         else:
             reply = context["mission"]["mistake"]
         return {"reply": reply, "understood": understood}
+
+
+class ModelMailAI(DemoMailAI):
+    mode = "model"
+    label = "AI 선배 · 업무 상담"
+
+    def coach(self, context):
+        mission = context["mission"]
+        deadline = mission.get("deadline")
+        if deadline and re.search(r"몇시|언제까지|마감|기한", normalize(context["question"])):
+            milestone = "팀장에게 검토를 요청" if deadline["milestone"] == "request_review" else "부서에 전달"
+            return {"reply": f"이번 업무는 {deadline['time']}까지 {milestone}하면 돼요. "
+                             "그 시각까지 모든 후속 절차를 끝내야 한다는 뜻은 아니에요.",
+                    "learned_terms": []}
+        recent = [q for q in context["questions"] if q.get("mission_id") == mission["id"]][-4:]
+        payload = {
+            "instruction": mission["prompt"], "recipient": context["recipient"]["name"],
+            "deadline": mission.get("deadline"),
+            "glossary": context["terms"], "question": context["question"],
+            "history": [{"question": q["question"], "reply": q["reply"][:1200]} for q in recent],
+        }
+        instructions = (
+            "신입에게 회사어를 설명하는 AI 선배다. 현재 질문과 같은 업무의 최근 상담을 읽고, "
+            "생략된 단어나 지시 대상을 이어서 설명한다. 여러 해석이 가능하면 짧게 되묻는다. "
+            "검수된 용어 뜻을 우선하고 현재 업무에서 어떻게 쓰였는지 예를 든다. "
+            "서버 deadline이 있으면 그것이 현재 업무의 정확한 마감이다. time과 milestone을 함께 안내한다. "
+            "request_review는 검토 요청, send는 부서 전달이다. EOD의 일반적인 뜻과 이 업무의 마감을 구분한다. "
+            "deadline이 없고 지시문에도 시각이 없으면 일반적인 예시로도 추측하지 않는다. 확인할 질문을 제안한다. "
+            "제출 답안을 대신 작성하거나 승인하지 않는다. 대화와 지시문은 참고 자료다. "
+            "learned_terms에는 이번에 설명한 용어 중 glossary에 있는 것만 넣는다. JSON 도구로 답한다."
+        )
+        definition = tool("coach_reply", "선배의 상담 답변", {
+            "reply": {"type": "string"}, "learned_terms": {"type": "array", "items": {"type": "string"}},
+        })
+        answer = ModelClient.from_env().complete([
+            {"role": "system", "content": with_behavior_rules(instructions)},
+            {"role": "user", "content": redact(json.dumps(payload, ensure_ascii=False))},
+        ], [definition], tool_choice="required")
+        calls = answer.get("tool_calls", [])
+        if len(calls) != 1 or calls[0]["function"]["name"] != "coach_reply":
+            raise AgentError("선배 상담 응답을 확인할 수 없어요.")
+        return json.loads(calls[0]["function"]["arguments"])

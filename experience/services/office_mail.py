@@ -7,6 +7,7 @@ URL → views/office_mail.py → 이 서비스 → Django 익명 세션 순서�
 import copy
 import json
 import logging
+import re
 from functools import lru_cache
 from uuid import uuid4
 
@@ -15,6 +16,8 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from experience.services.office_game import GameError, SHOP_ITEMS, clean_text
+from experience.ai.agent import OfficeAgent
+from experience.ai.client import AgentError, ModelClient
 from experience.services import office_space, office_time, office_workflow
 
 logger = logging.getLogger(__name__)
@@ -139,6 +142,64 @@ def latest_attempt(state):
     return records[-1] if records else None
 
 
+# 짧은 진행 질문만 직접 처리한다. 업무 용어나 조건을 묻는 문장은 자유 대화로 보낸다.
+PROGRESS_QUESTION = re.compile(
+    r"(?:팀장님)?(?:그럼|그러면)?(?:이제|지금)?(?:이업무는?|업무가|업무는|제가|저는)?"
+    r"(?:다된건가요|다됐나요|다했나요|끝났나요|끝난건가요|완료됐나요|완료된건가요|완료인가요|"
+    r"어디까지(?:했나요|됐나요)|다음(?:단계)?(?:는요|가뭔가요|는뭔가요|는뭐예요)|"
+    r"(?:다음에|다음엔)?(?:뭘|뭐|무엇을)(?:하면되나요|해야하나요|하죠|할까요)|어떻게진행하면되나요)"
+)
+
+
+def progress_reply(progress, recipient):
+    phase = progress["phase"]
+    if phase == "completed":
+        return "완료 보고까지 끝났어요. 다음 업무로 넘어가세요."
+    if "report_sent" in progress["allowed_actions"]:
+        return f"{recipient}의 회신까지 받았어요. 이제 팀장에게 완료 보고해 주세요."
+    if phase in ("revision_required", "needs_information"):
+        return "보완할 부분이 있어요. 최근 회신에서 짚은 내용을 반영해 수정본을 저장해 주세요."
+    if phase == "error":
+        return "부서 회신을 받지 못했어요. 저장된 발송 건의 회신을 다시 요청해 주세요."
+    if phase == "review_error":
+        return "검토 응답을 받지 못했어요. 현재 버전으로 다시 검토를 요청해 주세요."
+    if not progress["current"]:
+        return "아직 저장된 결과물이 없어요. 업무 내용을 작성하고 저장해 주세요."
+    if not progress["approval_required"] or progress["approved_version"]:
+        return f"현재 버전을 전달할 수 있어요. 받는 사람을 확인하고 {recipient}에게 보내 주세요."
+    return "현재 버전은 아직 승인되지 않았어요. 팀장에게 검토를 요청해 주세요."
+
+
+def manager_reply(state, question):
+    task = current_mission(state)
+    terms = scenario()["terms"]
+    mission = {
+        "id": task["id"], "version": scenario()["version"], "company": scenario()["company"],
+        "speaker": "김 팀장", "message": task["prompt"], "goal": task["task"],
+        "terms": {term: terms[term] for term in task["terms"]},
+        "clarifications": {"recipient": "검토 담당: " + PEOPLE[task["workflow"]["reviewer"]]["name"] + "; 최종 전달: " + ", ".join(PEOPLE[p]["name"] for p in task["workflow"]["recipients"])},
+    }
+    progress = office_workflow.public(state, task, PEOPLE)
+    recipient = " · ".join(PEOPLE[p]["name"] for p in task["workflow"]["recipients"])
+    guidance = progress_reply(progress, recipient)
+    if PROGRESS_QUESTION.fullmatch(re.sub(r"[\s?？!.,]+", "", question)):
+        return guidance
+    latest = latest_attempt(state) or {}
+    history = [m for m in state.get("messenger", []) if m["mission_id"] == task["id"]][-4:]
+    context = {"game_time": office_time.public(state), "deadline": task["deadline"],
+               "workflow": {"next_step": guidance, "phase": progress["phase"], "approved_version": progress["approved_version"],
+                            "current_version": (progress["current"] or {}).get("version"),
+                            "recipient": mission["clarifications"]["recipient"],
+                            "can_report": "report_sent" in progress["allowed_actions"]}, "latest_mail": {k: latest.get(k) for k in ("subject", "to", "success", "reported")},
+               "recent_dialogue": [{"question": m["text"], "reply": m["reply"][:400]} for m in history]}
+    try:
+        agent = OfficeAgent(ModelClient.from_env(), mission=mission)
+        result = agent.respond(question, "manager", context)
+    except AgentError as exc:
+        raise GameError(str(exc), 503) from exc
+    return "\n".join(m["text"] for m in result["messages"] if m["npc"] == "manager")
+
+
 def mail_work_action(state, mission, recipient):
     workflow = office_workflow.work(state, mission)
     rules = mission["workflow"]
@@ -232,6 +293,7 @@ def send_mail(state, mission, payload, *, evaluate_fn=None):
         "status": status, "feedback": feedback,
     })
     return {**result, "sent_id": sent_id}
+
 
 
 def scenes(state):

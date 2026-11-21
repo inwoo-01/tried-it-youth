@@ -273,3 +273,16 @@ def test_workflow_history_survives_next_mission_and_reload(client):
     assert old_history[0]["reviews"][0]["status"] == "approved"
     assert old_history[0]["deliveries"][0]["status"] == "accepted"
     assert old_history[0]["report"]["version"] == 1
+
+def test_manager_progress_uses_current_receipt_and_report(client):
+    start(client)
+    success_mail(client)
+    def ask(question):
+        return office_mail.manager_reply(client.session[office_mail.SESSION_KEY], question)
+
+    assert "완료 보고해 주세요" in ask("팀장님, 다 된 건가요?")
+    save(client, "현재 결과물을 수정하여 새 버전을 저장합니다.")
+    assert "검토를 요청" in ask("다음 단계는요?")
+    success_mail(client)
+    post(client, "report_sent")
+    assert "다음 업무" in ask("완료됐나요?")

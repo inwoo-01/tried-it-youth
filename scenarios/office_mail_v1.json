@@ -84,12 +84,12 @@
           "from": "manager",
           "to": "assistant",
           "task": "최 대리에게 문서 상태 질문하기",
-          "prompt": "최 대리님께 초안 먼저 리뷰 요청하고, 코멘트 받은 뒤 수정본 다시 공유 부탁드려요.",
+          "prompt": "안내문 초안을 작성해서 제 승인을 받아 주세요. 승인된 초안을 최 대리님께 보내 리뷰(검토 의견)를 요청하고, 답을 받으면 제게 알려 주세요.",
           "must": [
             "초안|문서|자료",
             "리뷰|검토|의견|확인"
           ],
-          "model": "초안을 먼저 검토받고 의견을 반영한 수정본을 다시 공유하라는 뜻입니다.",
+          "model": "안내문 초안은 먼저 팀장 승인을 받고 최 대리에게 검토를 요청한 뒤 회신을 보고한다는 뜻입니다.",
           "mistake": "최 대리: “아직 검토 전 초안인데 완료본처럼 이야기하시면 곤란해요.”",
           "terms": [
             "초안",
@@ -97,6 +97,7 @@
           ],
           "id": "d1-m2",
           "workflow": {
+            "delivery_purpose": "review_request",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -105,7 +106,7 @@
             "requirements": [
               {
                 "id": "work_conditions",
-                "description": "초안을 먼저 검토받고 의견을 반영한 수정본을 다시 공유하라는 뜻입니다."
+                "description": "안내문 초안에 대해 최 대리에게 의견을 구한다는 뜻을 이해한다."
               }
             ]
           },
@@ -175,6 +176,7 @@
           ],
           "id": "d2-m1",
           "workflow": {
+            "delivery_purpose": "review_request",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -183,7 +185,7 @@
             "requirements": [
               {
                 "id": "work_conditions",
-                "description": "메일을 보내기 전 검토를 요청하고 담당자를 참조 수신자에 포함해야 합니다."
+                "description": "고객사 메일을 보내기 전 마케팅팀에 검토를 요청하고 담당자를 참조에 포함한다는 뜻을 이해한다."
               }
             ]
           },
@@ -427,6 +429,7 @@
           ],
           "id": "d4-m2",
           "workflow": {
+            "delivery_purpose": "review_request",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -435,7 +438,7 @@
             "requirements": [
               {
                 "id": "work_conditions",
-                "description": "슬로건 검토를 요청하고 그에 대한 의견을 정리하라는 뜻입니다."
+                "description": "마케팅팀에 슬로건에 대한 의견을 구한다는 뜻을 이해한다."
               }
             ]
           },
@@ -783,7 +786,7 @@
           "from": "director",
           "to": "director",
           "task": "마지막 종합 보고하기",
-          "prompt": "마지막입니다. ASAP 대응이 필요한 이슈의 R&R 확인 후 제게 에스컬레이션 부탁드립니다.",
+          "prompt": "마지막입니다. ASAP 대응이 필요한 이슈의 R&R 확인 후 유 부장님께 에스컬레이션 부탁드립니다.",
           "must": [
             "급|빨리|빠른|신속|asap|우선",
             "역할|담당|책임|r&r",
