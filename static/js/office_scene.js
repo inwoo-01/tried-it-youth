@@ -470,24 +470,76 @@ window.drawOfficeExterior = function (canvas, box, k) {
       fill(bx + r * .5, by + r * .3, r, r * .6, "#8aa28e");
     }
   };
-  const gap = tile * .9, bw = tile * 2.6, bh = tile * .8;
-  const left = box.left, right = cw - box.left - box.width, top = box.top, bottom = ch - box.top - box.height;
+  const gap = tile * .9, bw = tile * 2.6, bh = tile * .8, wall = Math.max(6, 14 * k), win = Math.max(10, 70 * k);
+  const left = box.left, top = box.top, lamps = [];
+  // 가로등은 화단 사이 빈칸에 둔다(머리 불빛은 어두운 막 위에 다시 그려 은은하게 빛나게)
   if (left > bh + gap * 2) for (let y = box.top; y + bw < box.top + box.height; y += bw + tile * 1.4) {
     bed(left - gap - bh, y, bh, bw); bed(box.left + box.width + gap, y + tile * .7, bh, bw);
+    if (y + bw + tile * 1.4 + bw < box.top + box.height) {
+      lamps.push([left - gap - bh / 2, y + bw + tile * .7], [box.left + box.width + gap + bh / 2, y + bw + tile * 1.4]);
+    }
   }
   if (top > bh + gap * 2) for (let x = box.left; x + bw < box.left + box.width; x += bw + tile * 1.4) {
     bed(x, top - gap - bh, bw, bh); bed(x + tile * .7, box.top + box.height + gap, bw, bh);
+    if (x + bw + tile * 1.4 + bw < box.left + box.width) {
+      lamps.push([x + bw + tile * .7, top - gap - bh / 2], [x + bw + tile * 1.4, box.top + box.height + gap + bh / 2]);
+    }
   }
-  // 건물 외벽: 지도를 두른 콘크리트 띠 + 일정 간격 창문
-  const wall = Math.max(6, 14 * k), win = Math.max(10, 70 * k);
+  // 외벽 아래(바깥쪽 발치) 꽃 화단: 벽에 붙은 좁은 흙띠에 잎과 꽃을 번갈아 심는다. 자리가 있는 변에만
+  const strip = Math.max(4, tile * .3), flowers = ["#e59aa6", "#f3d27a", "#f6f1e7", "#c79be0"];
+  const footBed = (x, y, w, h) => {
+    fill(x, y, w, h, "#5f5b52");
+    const along = Math.max(w, h), across = Math.min(w, h), d = Math.max(2, across * .45), step = d * 1.6;
+    for (let i = 0, p = d * .5; p + d < along; i++, p += step) {
+      const fx = w >= h ? x + p : x + (across - d) / 2, fy = w >= h ? y + (across - d) / 2 : y + p;
+      fill(fx, fy, d, d, i % 3 === 2 ? flowers[(i / 3 | 0) % 4] : i % 2 ? "#6f8a74" : "#7a9480");
+    }
+  };
+  const room = strip + 2;
+  if (left - wall > room) {
+    footBed(box.left - wall - strip, box.top - wall, strip, box.height + wall * 2);
+    footBed(box.left + box.width + wall, box.top - wall, strip, box.height + wall * 2);
+  }
+  if (top - wall > room) {
+    footBed(box.left - wall, box.top - wall - strip, box.width + wall * 2, strip);
+    footBed(box.left - wall, box.top + box.height + wall, box.width + wall * 2, strip);
+  }
+  // 가로등 기둥: 위에서 본 둥근 받침 + 기둥 그림자
+  const lampR = Math.max(3, tile * .14);
+  lamps.forEach(([x, y]) => {
+    fill(x - lampR, y - lampR, lampR * 2, lampR * 2, "#3b4245");
+    fill(x, y, lampR * 2.2, Math.max(1, lampR * .5), "#2f363955");
+    fill(x - lampR * .5, y - lampR * .5, lampR, lampR, "#59615f");
+  });
+  // 건물 외벽: 지도를 두른 콘크리트 띠 + 창문. 창마다 보통·불 켜진·불 꺼진·블라인드 창을 섞는다(위치 기반 고정 무늬)
   fill(box.left - wall, box.top - wall, box.width + wall * 2, box.height + wall * 2, "#5d6664");
   fill(box.left - wall, box.top - wall, box.width + wall * 2, 2, "#848d8a");
+  const KINDS = ["glass", "lit", "glass", "dark", "blind", "glass", "lit", "blind", "dark"];
+  const pane = (x, y, w, h, n) => {
+    const kind = KINDS[(n * 7 + 3) % KINDS.length];
+    if (kind === "lit") { fill(x, y, w, h, "#d9c27a"); fill(x + w * .15, y + h * .2, w * .7, h * .6, "#f0dc98"); return; }
+    if (kind === "dark") { fill(x, y, w, h, "#33434b"); return; }
+    if (kind === "blind") {
+      fill(x, y, w, h, "#b4b2a3");
+      const horiz = w >= h, n2 = Math.max(2, Math.floor((horiz ? w : h) / 3));
+      for (let i = 1; i < n2; i++) horiz ? fill(x + i * w / n2, y, 1, h, "#8f8c7d") : fill(x, y + i * h / n2, w, 1, "#8f8c7d");
+      return;
+    }
+    fill(x, y, w, h, "#7d97a1");
+  };
+  let n = 0;
   for (let x = box.left + win * .4; x + win * .6 < box.left + box.width; x += win * 1.6) {
-    fill(x, box.top - wall + wall * .25, win * .6, wall * .5, "#7d97a1"); fill(x, box.top + box.height + wall * .25, win * .6, wall * .5, "#7d97a1");
+    pane(x, box.top - wall + wall * .25, win * .6, wall * .5, n++); pane(x, box.top + box.height + wall * .25, win * .6, wall * .5, n++);
   }
   for (let y = box.top + win * .4; y + win * .6 < box.top + box.height; y += win * 1.6) {
-    fill(box.left - wall + wall * .25, y, wall * .5, win * .6, "#7d97a1"); fill(box.left + box.width + wall * .25, y, wall * .5, win * .6, "#7d97a1");
+    pane(box.left - wall + wall * .25, y, wall * .5, win * .6, n++); pane(box.left + box.width + wall * .25, y, wall * .5, win * .6, n++);
   }
   // 어두운 막: 바깥은 이동·상호작용 영역이 아님을 분명히
   fill(0, 0, cw, ch, "#0f1c2459");
+  // 가로등 불빛: 막 위에 은은한 빛 + 따뜻한 등 머리
+  lamps.forEach(([x, y]) => {
+    fill(x - lampR * 2.6, y - lampR * 2.6, lampR * 5.2, lampR * 5.2, "#f6e3a10f");
+    fill(x - lampR * 1.7, y - lampR * 1.7, lampR * 3.4, lampR * 3.4, "#f6e3a11c");
+    fill(x - lampR * .7, y - lampR * .7, lampR * 1.4, lampR * 1.4, "#f3d98a");
+  });
 };
