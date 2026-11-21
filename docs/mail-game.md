@@ -1,128 +1,136 @@
-# 문해메일 전환과 AI 연결 계약
+# 메일 게임: 검토·승인·부서 전달·노티 완료
 
-사용자가 선택한 범위: 기존 Canvas 사무실·색상·상점·100G 보상을 유지하고, 참고 HTML의
-메일 화면과 게임 동작을 적용한다. HTML과 동일하게 수신인을 안내·자동 선택하고,
-한 미션은 메일 발송과 직원 회신 확인으로 진행한다. 여러 직원과 이어지는 미션은 이번 범위에 넣지 않는다.
+현재 웹 게임의 계약입니다. 이전의 ‘팀장에게 성공 메일 한 통을 보내면 완료’ 흐름을 아래 절차로 확장했습니다.
 
-## 유지한 파일과 추가한 파일
+## 사용자 흐름
 
-- `experience/services/office_game.py`, `experience/views/office_rpg.py`, 기존 시나리오,
-  `static/js/office_rpg.js`, 공용 `api.js`, `base.html`, 설정·의존성은 수정하지 않았다.
-- `experience/urls.py`에 메일 API 두 개만 추가했다. 기존 API 계약은 유지된다.
-- `templates/experience/office_rpg.html`은 기존 사무실을 유지하며 메일 전용 CSS/JS와 부분 템플릿을 불러온다.
-- `static/js/office_scene.js`는 기존 `drawOffice()` 그림을 새 화면에서도 사용하도록 분리한 렌더러다.
-  과거 화면 스크립트는 그대로 보존하므로 두 렌더러를 변경할 때 디자인 일치 여부를 확인한다.
-- `scenarios/office_mail_v1.json`: 참고 HTML에서 옮긴 7일·21개 미션과 회사어 사전.
-- `experience/services/office_mail.py`: 상태·메일·회신·진도·UNDO·상점·일급·졸업식.
-- `experience/services/mail_ai.py`: 실제 AI 미연결을 표시하는 규칙 기반 시연 어댑터.
-- `static/js/office_mail.js`, `static/css/office_mail.css`, `templates/experience/mail_workspace.html`: 새 UI.
+1. 팀장 메신저에서 현재 업무를 읽고 질문합니다.
+2. ‘결과물 작성·전달’에서 제목과 본문을 작성하고 저장합니다.
+3. 저장된 현재 버전을 팀장에게 검토 요청합니다.
+4. 보완 요청이면 내용을 수정·저장하고 새 버전을 검토받습니다.
+5. 현재 버전 승인 후 주소록에서 수신 부서를 직접 선택해 전달합니다.
+6. 발신 부서 이름이 표시된 사내 메신저에서 회신을 확인합니다.
+7. 정상 수신된 현재 버전에 대해 팀장에게 ‘노티 완료 보고’를 합니다.
+8. 서버가 승인·정상 수신·보고의 버전과 발송 ID를 확인한 뒤 ‘다음 업무’를 허용합니다.
 
-## 데이터 흐름
+MVP 결과물은 본문 텍스트입니다. 파일 첨부·텍스트 추출은 구현하지 않았습니다. 외부로 메일을 보내지 않는 학습 시뮬레이션입니다.
 
-브라우저 `fetch` / 공용 `apiPost()` → `experience/urls.py` → `views/office_mail.py`
-→ `services/office_mail.py` → AI 어댑터 / Django Session → JSON → 화면 갱신.
+| 부서 피드백 | 다음 행동 |
+|---|---|
+| wrong_recipient | 지시의 전달 대상을 확인하고 수신처를 다시 선택해 재발송 |
+| revision_required | 보완 의견에 따라 수정·새 버전 저장·재검토·재발송 |
+| approval_required | 현재 버전을 팀장에게 검토받은 뒤 재발송 |
+| needs_information | 필요한 정보를 확인하고 보완 |
+| accepted | 팀장에게 노티 완료 보고 |
+| error | 발송 시도는 기록됐으나 회신 생성 실패. 같은 발송 ID로 회신 재시도 |
 
-메일 게임은 `office_mail_game_v1` 세션 키를 사용한다. 이전 `office_language_game_v2`와 v1 키를
-읽거나 덮어쓰지 않는다. 새 게임 초기화도 메일 세션만 초기화한다. 과거 진도를 새 미션 완료로 자동 변환하지 않는다.
-현재 브라우저의 익명 세션이므로 쿠키 삭제·세션 만료 뒤 복구와 다른 기기 이어하기는 제공하지 않는다.
-이번에는 모델·마이그레이션을 추가하지 않는다. 대화량이 늘면 메일·상담 이력을 DB로 옮기는 것이 적합하다.
+승인 전 전달도 학습 시도로 기록하고 승인 미확인 회신을 제공합니다. 다른 부서로 보낸 것을 자동으로 올바른 부서로 변경하지 않습니다. 시도 기록과 정상 완료를 구분합니다.
 
-## HTTP API
+## 코드와 데이터의 책임
 
-사무실 이동·휴식 확장으로 같은 action API에 `move`, `visit`, `rest`가 추가되었습니다.
-스냅샷은 `office_map`과 위치·방문·휴식·가상 스트레스 상태도 제공합니다.
-요청 검증과 세션 구조는 [공간 시스템 개발 안내](office-space.md)를 참고합니다.
+| 파일 | 역할 |
+|---|---|
+| `scenarios/office_mail_v1.json` | 7일·21개 미션, 회사어, 미션별 workflow 기준 |
+| `experience/services/office_mail.py` | 기존 게임·세션, 요청 검증, 미션·DAY·보상·상담, 동시 갱신 방지 |
+| `experience/services/office_workflow.py` | 결과물 버전·검토·전달·회신·최종 보고와 완료 조건 |
+| `experience/services/workflow_ai.py` | 시연/실제 AI 검토 어댑터 |
+| `experience/ai/recipient_feedback.py` | 실제 AI의 구조화된 결과물 평가·수신 부서 회신 생성 |
+| `static/js/office_mail.js` | 작성·검토·수신처 선택·부서별 대화·보고·대기·오류·복원 |
+| `templates/experience/mail_workspace.html` | 전체 화면 메일·사내 메신저 메뉴 |
+| `experience/tests/test_office_workflow.py` | 승인·버전·수신·보고, 위조·중복·재시도·오래된 응답 통합 테스트 |
 
-- `GET /office/api/mail/state/`: 공개 스냅샷. 사용자별 응답이므로 `Cache-Control: no-store`.
-- `POST /office/api/mail/action/`: JSON + 기존 CSRF 쿠키/헤더. `action`과 현재 `revision` 필수.
-- `send`, `undo`, `next`에는 현재 `mission_id`도 필수. 오래된 화면에서 다른 업무를 진행시키지 않도록 검사한다.
-- 응답은 갱신된 전체 스냅샷이며, `send`는 새 회신의 `reply_id`도 포함한다.
-- 상태 불일치 409, 입력 오류 400, AI 실패/출력 형식 오류 503. 프론트는 실패 시 전송을 자동 재실행하지 않고 초안을 보존한다.
+미션의 `workflow`는 `reviewer`, `approval_required`, `recipients`, `requirements`를 가집니다. 평가 기준은 ID·설명을 가진 서버 전용 목록입니다. 현재 기준은 기존 시나리오의 모범 해석에서 가져왔으며, 시연은 기존 동의어 묶음으로 판정합니다. 실제 업무 품질 인증이 아니며, 결과물형 콘텐츠를 늘릴 때는 해당 지시와 평가 기준도 함께 검수합니다.
+
+검토자는 현재 김 팀장이고 최종 수신자는 미션마다 다릅니다. 기존 수신자가 팀장이던 미션은 마케팅팀으로 지정했습니다. 다른 미션은 기존 대상(최 대리·유 부장·마케팅팀·인사·총무팀)을 유지합니다. 지시 메시지에 검토자와 최종 전달 대상을 안내합니다. 화면에서 수신인을 자동 선택하거나 자동 수정하지 않습니다.
+
+## 저장 구조와 완료 조건
+
+Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마이그레이션은 추가하지 않았습니다. 기존 `office_language_game_v2` 등 이전 게임 세션은 변경하지 않습니다.
+
+`workflows[mission_id]`에 다음을 저장합니다.
+
+- `versions`: 버전 번호·제목·본문·저장 시각. 내용 또는 제목을 바꾸면 새 버전이며 동일 내용을 다시 저장하면 버전이 늘지 않습니다.
+- `reviews`: 검토 ID·대상 버전·approved/needs_revision/uncertain/error·보완 의견·시각.
+- `deliveries`: 발송 ID·중복 방지 요청 ID·대상 버전·실제 수신자·회신 상태·후속 행동·이벤트 키.
+- `report`: 최종 보고가 가리키는 버전·정상 수신 발송 ID·시각.
+
+화면의 수정 중 초안과 서버에 저장된 결과물은 구분합니다. 검토·전달은 저장본을 사용합니다. 저장하지 않은 내용이 있으면 먼저 저장하도록 안내합니다. 새로고침 시 서버 저장본·검토·전달·회신을 복원합니다. 아직 서버에 저장하지 않은 초안의 새로고침 복원은 제공하지 않습니다.
+
+세션 `revision`은 동시 요청 검사용이고, 결과물 `work_version`은 내용 버전입니다. 둘은 별개입니다. 내용을 수정하면 과거 승인·정상 수신 기록을 삭제하지 않고, 현재 버전의 승인으로 인정하지 않습니다.
+
+완료는 같은 미션에서 **현재 버전의 승인 + 현재 버전 최신 전달의 정상 수신 + 그 발송 ID를 가리키는 최종 보고**가 있어야 합니다. 단순한 AI 대사·메일 success·과거 버전 승인·이전 정상 수신만으로 완료되지 않습니다. 보고 완료 후 결과물 수정은 막고 다음 업무로 진행시킵니다.
+
+이전 세션의 메일·학습·스트레스·DAY·구매·지급 기록은 보존합니다. 과거 성공 메일을 현재 결과물의 승인으로 자동 변환하지 않습니다. 진행 중 미션은 새 흐름으로 작성해야 하고, 이미 끝낸 DAY의 기록·보상은 유지합니다.
+
+## API
+
+기존 경로를 유지합니다.
+
+- `GET /office/api/mail/state/`: 전체 공개 상태, Cache-Control: no-store.
+- `POST /office/api/mail/action/`: JSON, CSRF 쿠키/헤더, 현재 `revision` 필요.
+- 업무 행동은 현재 `mission_id`도 필요합니다. 버전을 사용하는 행동은 정수 `work_version`이 필요합니다.
+- 상태 불일치는 409, 입력 오류는 400입니다. 프론트는 실패 요청을 자동 재실행하지 않습니다.
 
 | action | 추가 입력 | 동작 |
 |---|---|---|
-| choose_character | gender: female / male | 주인공 선택 |
-| finish_intro | 없음 | 출근 컷신 완료·현재 지시 메일 1회 발행 |
-| read | mail_id | 받은 메일 읽음 처리 |
-| send | mission_id, recipient, subject, body | 사용자 메일과 직원 회신을 함께 저장 |
-| ask | question | 선택적 선배 상담·회사어 학습 기록 |
-| undo | mission_id | 이전 메일·회신을 보존한 재작성 기록 |
-| next | mission_id | 마지막 시도가 성공한 미션만 진행·하루 종료 시 100G 1회 지급 |
-| next_day | 없음 | 하루 종료 후 다음 출근 |
-| graduate | 없음 | DAY 7 종료 후 수료·선배 작별 |
-| buy | item_id | 서버 가격으로 잔액 검증·구매 |
-| preview_day | day: 1~7 | HTML의 팀원용 빠른 체험. 기록을 보존하며 현재 DAY를 변경 |
-| reset | 없음 | 메일 게임 초기화 |
+| save_work | mission_id, work_version, subject, body | 결과물 저장. 최초 work_version은 0, 제목 100자·본문 8~4000자 |
+| request_review | mission_id, work_version | 현재 버전 검토. 승인 전 요청 가능. 동일 버전의 완료된 검토는 재사용 |
+| send | mission_id, work_version, recipient, request_id | 저장된 버전을 선택한 주소록 수신자에게 전달하고 부서 메신저 회신 생성 |
+| retry_delivery | mission_id, work_version, delivery_id | 회신 생성에 실패한 동일 발송 건 재시도. 과거 버전·다른 미션은 거절 |
+| report_sent | mission_id, work_version | 현재 승인 버전의 부서 정상 수신 확인 후 팀장에게 노티 완료 보고 |
+| next | mission_id | 서버 완료 조건 확인 후 다음 업무. 하루 종료 시 100G 한 번 지급 |
+| chat | mission_id, text | 현재 업무·버전·검토·수신 상태를 문맥에 넣어 팀장 질문. 승인·완료 상태를 직접 바꾸지 않음 |
+| choose_character / finish_intro | gender / 없음 | 캐릭터 선택·출근 스토리 |
+| read / ask / undo | mail_id / question / mission_id | 읽음·선배 상담·기존 기록을 보존한 재작성 |
+| next_day / graduate | 없음 | 다음 출근·DAY 7 졸업 |
+| buy / preview_day / reset | item_id / day / 없음 | 꾸미기·기록을 보존한 DAY 체험·메일 게임 초기화 |
+| move / visit / rest | path / place / place | 기존 WASD 이동·방문·휴식. [공간 문서](office-space.md) 참고 |
 
-스냅샷의 `mission`에는 id/from/to/task/terms만 포함한다. HTML에서 선택한 수신인 안내는 제공하되,
-채점 동의어 `must`, 모범 해석 `model`, 실패 문구 `mistake`는 미리 전달하지 않는다.
-메일에는 id/kind/folder/from/to/subject/body/day/mission_id/read/at가 있다.
-발송·회신에는 success/assisted가 추가되고, 회신은 in_reply_to로 원문을 가리킨다.
-성장 기록은 상담 횟수만으로 능력을 점수화하지 않는다.
+`send`의 subject/body/approved/expected_recipients 등은 판정에 사용하지 않습니다. 저장된 결과물과 시나리오·승인 기록으로 AI 입력을 조립합니다. `request_id`는 클라이언트가 생성한 8~100자 문자열이며, 같은 ID의 동일 버전·수신자 요청은 중복 발송하지 않습니다. 다른 내용으로 같은 ID를 재사용하면 409입니다.
 
-## AI 개발자용 교체 지점
+응답은 전체 스냅샷이며 `workflow`에는 현재 단계·저장본·승인 버전·검토·전달·보고·허용 행동·각 이력이 있습니다. `workflow_history`는 이전 업무의 작성·검토·전달·보고 기록이며 성장 기록과 텍스트 저장에도 포함합니다. UI는 `allowed_actions`로 버튼을 표시하지만 서버도 동일 규칙을 검증합니다. 평가 정답인 must/model/requirements는 공개 스냅샷에 넣지 않습니다.
 
-`DemoMailAI` 대신 같은 인터페이스의 클래스를 구현한다. Django 설정에 다음 dotted path를
-지정하면 된다. 기본 동작을 위해 지금 설정 파일을 바꿀 필요는 없다.
+검토·부서 AI 실패는 HTTP 200의 저장된 `error` 상태와 `operation_error` 안내로 반환합니다. 실패한 전달은 `dispatch_status=recorded`, `feedback_status=error`로 구분하며 실제 부서 회신은 생성하지 않습니다. 성공 재시도는 같은 발송 건을 갱신하고 `feedback_status=received`로 만듭니다. 상담의 기존 AI 오류는 503을 유지합니다.
 
-```python
-OFFICE_MAIL_AI_BACKEND = "experience.ai.mail_adapter.MailAI"
+실제 부서 회신은 `sender.id/name`, mission_id, submission_id/delivery_id, version, status, next_action, event_key를 포함하는 메신저 기록입니다. 부서 회신을 받은편지함 메일로 중복 저장하지 않습니다. 보낸편지함에는 최종 전달 시도만, 팀장 검토는 별도 검토·메신저 기록으로 남깁니다.
+
+## AI 연결
+
+기본 설정은 외부 요청 없는 `DemoWorkflowAI`이며 화면에 시연임을 표시합니다. 실제 모델을 사용할 때는 서버 .env에 다음을 설정하고 재시작합니다.
+
+```dotenv
+OFFICE_WORKFLOW_AI_BACKEND=experience.services.workflow_ai.ModelWorkflowAI
 ```
 
-클래스 속성 `mode` (`demo` 또는 `ai`)와 `label`(화면용 설명)을 제공한다.
+기존 `experience.ai.client.ModelClient`가 GMS 또는 AI_API_KEY/AI_BASE_URL/AI_MODEL 환경변수를 읽습니다. 키는 서버에서만 사용합니다. 실제 모델 호출은 별도 사용량이 발생합니다.
 
-```python
-class MailAI:
-    mode = "ai"
-    label = "AI 선배·직원 응답"
+두 모드의 어댑터는 `mode`, `label`, `review(context)`, `recipient(context)`를 제공합니다.
 
-    def coach(self, context):
-        # return {"reply": str, "learned_terms": list[str]}
-        ...
+- review: approved/needs_revision/uncertain 및 reply. 검토 입력의 expected_recipients는 검토자이고 approval.required는 false여서 ‘승인 전 검토 요청’을 잘못 거절하지 않습니다.
+- recipient: accepted/wrong_recipient/revision_required/approval_required/needs_information 및 reply. 실제 모델 모드는 `RecipientFeedbackAgent.reply(context)`를 사용합니다.
+- 공통 context: mission_id, instruction, 실제 recipient, 서버 expected_recipients, submission(id/version/subject/body/artifact_text), 승인 기록, 평가 기준.
+- 시연 전용 keyword_groups는 어댑터에 전달하지만 실제 모델은 recipient_feedback.prepare()의 허용 필드만 모델에 보냅니다.
+- 서버가 수신처·현재 승인 여부를 재검증하므로 AI가 잘못 accepted를 반환해도 통과하지 못합니다.
+- 독립 모의 도구 `simulation.review_work`를 웹 승인 API로 사용하지 않습니다. 웹 검토는 위 어댑터 계약으로 분리했습니다.
+- 팀장 대화에도 실제 전달 대상·현재 workflow를 넣지만 대사만으로 승인·발송·완료를 기록하지 않습니다.
 
-    def reply(self, context):
-        # return {"reply": str, "understood": bool}
-        ...
-```
+선배 상담의 `DemoMailAI.coach(context)`와 기존 교체 지점 `OFFICE_MAIL_AI_BACKEND`는 유지합니다. 기존 `reply(context)` 인터페이스는 호환용으로 남아 있으나 새 send 경로의 검토·부서 평가는 workflow 어댑터를 사용합니다.
 
-두 메서드 모두 서버 전용 context를 받는다:
+## 중복·오래된 응답·검증
 
-- `day`, `mission_index`, `character`
-- `mission`: 시나리오 전체 데이터(지시·대상·용어·학습 기준 포함)
-- `recipient`: coach에는 미션 대상, reply에는 실제 선택한 수신인
-- `terms`: 회사어 사전
-- `questions`: 이전 선배 상담
-- `history`: 지시·사용자 발송·직원 회신 내역
-- `learned_terms`: 지금까지 질문한 표현
-- coach에만 `question`; reply에만 `mail` (`recipient`, `subject`, `body`)
+같은 결과물 버전의 완료된 검토를 중복 생성하지 않고, 발송 request_id와 서버가 만든 event_key로 중복 발송·회신·스트레스 증가를 막습니다. AI가 반환한 event_key를 상태 식별자로 신뢰하지 않습니다.
 
-`reply`의 understood는 의미 이해에 관한 AI 제안이며 수신인 검증과 다음 단계 허용은 서버가 한다.
-잘못된 수신인은 서버가 회신을 만들고 실패로 처리한다. 모델이 DAY·잔액·수료 여부를 지정할 수 없다.
-AI 출력이 유효하지 않거나 호출이 실패하면 사용자 메일도 부분 저장하지 않는다.
-통신 제한 시간·재시도·제공사 SDK·키 관리는 AI 어댑터 내부에서 구현한다.
-선배는 완성 메일을 대신 써주지 않고, 직원은 시나리오의 사실을 지키며 인격 비하 없이 반응해야 한다.
+DB 세션의 revision과 기존 session_data를 비교해 조건부 갱신합니다. AI 대기 중 다른 탭이 내용을 저장하거나 미션을 바꾸면 늦은 응답은 409로 거절되어 최신 세션을 덮어쓰지 않습니다. Django 기본 DB 세션을 전제로 하며 세션 엔진을 바꿀 때는 같은 조건부 갱신을 다시 구현해야 합니다. 장기 운영 시 결과물·승인·발송을 별도 DB 모델로 옮기는 것이 적합합니다.
 
-개발 충돌을 줄이려면 AI 담당자는 `experience/ai/` 아래 자기 어댑터와 테스트를 추가하고,
-기존 `office_game.py`나 새 메일 서비스의 진행 로직 대신 이 계약을 연결한다.
-의미 평가 모델이 연결되기 전 시연은 HTML과 같은 단순 동의어 검색이므로 부정문·문맥을 정확히 평가하지 못한다.
-
-## 확인
-
-현재 로컬 설정이 `DEBUG=False`이면 일반 개발 서버는 정적 파일을 제공하지 않는다.
-로컬 화면 확인에는 `python manage.py runserver --insecure`를 사용한다. 배포 설정은 이번에 변경하지 않았다.
-
-```text
+```powershell
 python manage.py check
-python -m pytest experience/tests/test_office_mail.py -q
+python -m pytest -q
 node --check static/js/office_mail.js
-node --check static/js/office_scene.js
+node --test experience/tests/office_world.test.cjs
 ```
 
-자동 테스트는 21개 미션·보상·졸업, 수신인 오류·재도전, 이력 보존, 선배 도움 선택,
-세션 분리, 기존 API 보존, CSRF·요청 검증, AI 실패 시 부분 저장 방지를 확인한다.
-브라우저에서는 주인공 선택, 컷신, 읽음 알림, 초안 상태로 선배 왕복, 메일 발송·회신 읽기,
-UNDO 비교, 모바일 메일 배치, 상점 소품 표시, 마지막 작별과 이전 이력 열람을 확인한다.
+검증: Python 105개 및 6개 subtest, Node 7개 통과. 21개 미션·보상·상점·졸업·이전 세션 보존, 버전 승인 무효화·오발송·부서 보완/정보 부족·보고 차단·재시도·중복·동시 갱신·검토 오류 복구·승인 불필요 업무·이전 업무 이력 복원을 확인했습니다. 실제 AI 어댑터 연결 규격은 모의 응답으로 검증했으며 외부 GMS/OpenAI 유료 호출은 이번 검증에 포함하지 않았습니다.
 
-이번 검증: pytest 23개 통과, Django 기본 점검·두 JS 파일 문법 검사 통과.
-Chrome 브라우저에서 21개 미션 완주·잘못된 수신인 후 재전송·초안 유지·상점·졸업·새로고침 복원을 확인했다.
-사무실 버튼은 1440/768/390/320px에서 겹치지 않으며, 390px 메일 화면의 가로 넘침도 없었다.
+Edge에서 1440×1000·390×844로 저장·보완·재승인·오발송·부서 대화·정상 수신·최종 보고·다음 미션을 확인했습니다. 버튼 중복 클릭 방지와 네트워크 오류 후 작성 내용 유지도 확인했습니다. 임시 DB·브라우저 프로필을 사용했고 실제 모바일 기기 조작은 별도 확인이 필요합니다.
+
+AI 활용: Codex가 서버 상태 전이·버전별 검토·어댑터 연결·화면·회귀 테스트를 작성하고 로컬 검증했습니다. 실제 업무 시나리오의 평가 기준과 전달 대상은 팀의 콘텐츠 검수가 필요합니다.

@@ -104,3 +104,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # 해봤음청년 전용 설정
 SCENARIOS_DIR = BASE_DIR / "scenarios"  # 체험 콘텐츠 폴더
+
+# 시연은 외부 요청 없이 실행합니다. ModelWorkflowAI는 기존 GMS/OpenAI 서버 환경변수를 사용합니다.
+OFFICE_WORKFLOW_AI_BACKEND = os.getenv(
+    "OFFICE_WORKFLOW_AI_BACKEND", "experience.services.workflow_ai.DemoWorkflowAI"
+)
