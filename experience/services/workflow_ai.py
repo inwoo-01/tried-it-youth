@@ -34,7 +34,10 @@ class ModelWorkflowAI:
     label = "AI 업무 검토 · 서버 승인 기록 확인"
 
     def review(self, context):
-        result = RecipientFeedbackAgent().reply(context)
+        result = RecipientFeedbackAgent().reply({**context, "stage": "manager_review"})
+        if result["status"] == "accepted":
+            recipients = " · ".join(p["name"] for p in context.get("delivery_recipients", context["expected_recipients"]))
+            result["reply"] = f"현재 버전을 승인했습니다. 이제 {recipients}에게 이 버전을 전달해 주세요."
         return {**result, "status": {"accepted": "approved", "revision_required": "needs_revision"}.get(result["status"], "uncertain")}
 
     def recipient(self, context):

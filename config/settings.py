@@ -109,3 +109,6 @@ SCENARIOS_DIR = BASE_DIR / "scenarios"  # 체험 콘텐츠 폴더
 OFFICE_WORKFLOW_AI_BACKEND = os.getenv(
     "OFFICE_WORKFLOW_AI_BACKEND", "experience.services.workflow_ai.ModelWorkflowAI"
 )
+OFFICE_MAIL_AI_BACKEND = os.getenv(
+    "OFFICE_MAIL_AI_BACKEND", "experience.services.mail_ai.ModelMailAI"
+)

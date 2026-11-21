@@ -124,6 +124,7 @@ def evaluate(method, context):
 def context(mission, people, v, identity, recipient, w):
     rules = mission["workflow"]
     return {"mission_id": mission["id"], "instruction": mission["prompt"],
+            "delivery_purpose": rules.get("delivery_purpose", "share"),
             "recipient": {k: people[recipient][k] for k in ("id", "name")},
             "expected_recipients": [{k: people[p][k] for k in ("id", "name")} for p in rules["recipients"]],
             "submission": {"id": identity, "version": str(v["version"]), "subject": v["subject"],
@@ -164,6 +165,7 @@ def handle(state, mission, payload, people):
         record = {"id": "review-" + uuid4().hex, "version": v["version"], "at": stamp()}
         c = context(mission, people, v, record["id"], rules["reviewer"], w)
         # 검토는 승인 전에도 요청할 수 있습니다. 최종 전달의 승인 조건을 적용하지 않습니다.
+        c["delivery_recipients"] = c["expected_recipients"]
         c["expected_recipients"] = [c["recipient"]]
         c["approval"] = {"required": False, "status": "not_required", "approved_version": ""}
         result = evaluate("review", c)

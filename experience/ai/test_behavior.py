@@ -53,7 +53,8 @@ class BehaviorTests(unittest.TestCase):
         checks = [{'requirement_id': r['id'], 'requirement_quote': r['description'], 'status': 'met',
                    'evidence': context['submission']['artifact_text'], 'reason': '제공된 실제 내용 확인'}
                   for r in context['requirements']]
-        client = FakeClient([output('evaluate_submission', {'checks': checks}), compose('accepted')])
+        checks[0].update(status='missing', evidence='', reason='필수 내용 누락')
+        client = FakeClient([output('evaluate_submission', {'checks': checks}), compose('revision_required')])
         RecipientFeedbackAgent(client).reply(context)
         self.assertEqual(len(client.requests), 2)
         self.assert_policy(client.requests)

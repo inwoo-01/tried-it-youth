@@ -45,9 +45,19 @@ class RecipientFeedbackTests(unittest.TestCase):
         self.assertTrue(result['understood'])
         self.assertEqual(result['next_action'], 'report_to_manager')
         self.assertEqual(result['basis'], 'model_review')
-        self.assertEqual(len(client.requests), 2)
+        self.assertIn("완료 보고", result["reply"])
+        self.assertEqual(len(client.requests), 1)
         self.assertTrue(all('JSON' in request[0]['content'] for request in client.requests))
         self.assertEqual(self.context, before)
+
+    def test_accepted_review_does_not_require_missing_contact_details(self):
+        self.context['delivery_purpose'] = 'review_request'
+        comment = {'has_review_material': True, 'quote': self.checks()['checks'][0]['evidence'],
+                   'missing_fields': ['담당자'], 'suggestion': '', 'reason': ''}
+        result, _ = self.run_feedback([output('evaluate_submission', self.checks()), output('suggest_edit', comment)])
+        self.assertEqual(result['status'], 'accepted')
+        self.assertIn('완료 보고', result['reply'])
+        self.assertNotIn('담당자', result['reply'])
 
     def test_wrong_recipient_cannot_be_overridden_by_body(self):
         self.context['recipient'] = {'id': 'hr', 'name': '인사팀'}
