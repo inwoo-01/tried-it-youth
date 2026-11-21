@@ -63,9 +63,12 @@
 /* 3차: 지도(office-map)는 fitMap()이 원본 비율·같은 배율로 크기와 위치를 정하고, 뒤의 바깥 타일 캔버스가 여백을 채운다 */
 .office-rpg .office-stage .office-exterior { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
 .office-rpg .office-stage .office-map { position: absolute; inset: 0; }
-/* 팀 이름표: 사람 이름표(.office-hotspot > b)와 같은 판·글꼴. 누를 수 없는 표시일 뿐이다 */
-.office-rpg .office-world .office-room-label {
+/* 팀 명패: 윗벽 앞면에 붙인 놋쇠빛 판. 사람 이름표(어두운 판)와 구분되고, 누를 수 없는 표시일 뿐이다 */
+.office-rpg .office-world .office-room-plate {
   position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none;
-  padding: 1px 6px; font: 400 12px/16px "Galmuri11", system-ui, "Noto Sans KR", sans-serif; white-space: nowrap;
-  color: #fff8e5; background: #121d28e0; box-shadow: 0 -2px #121d28e0, 0 2px #121d28e0, -2px 0 #121d28e0, 2px 0 #121d28e0;
+  padding: 0 6px; font: 400 12px/16px "Galmuri11", system-ui, "Noto Sans KR", sans-serif; white-space: nowrap;
+  color: #3a2a1c; background: #ead9a8;
+  box-shadow: 0 -2px #8a6a44, 0 2px #8a6a44, -2px 0 #8a6a44, 2px 0 #8a6a44, 0 4px #3a2a1c55;
 }
+/* 모바일은 지도가 작아 명패가 사람 이름표와 겹치므로 숨긴다 */
+@media (max-width: 650px) { .office-rpg .office-world .office-room-plate { display: none; } }

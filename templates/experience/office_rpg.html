@@ -16,7 +16,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
-<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-noquest">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-t2e">
 <link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-t1c">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
@@ -70,7 +70,7 @@
         <div class="office-npc-row"><canvas data-sprite="manager" aria-hidden="true"></canvas><div><b>김 팀장</b><small>업무 지시 · 메신저 · 발송 보고</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="ai" aria-hidden="true"></canvas><div><b>AI 선배</b><small>모르는 회사어 질문</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="director" aria-hidden="true"></canvas><div><b>유 부장 · 최 대리</b><small>보고와 검토 메일</small></div></div>
-        <div class="office-npc-row"><canvas data-sprite="marketing" aria-hidden="true"></canvas><div><b>마케팅 · 인사·총무팀</b><small>부서 협업</small></div></div>
+        <div class="office-npc-row"><canvas data-sprite="marketing" aria-hidden="true"></canvas><div><b>한 주임 · 오 과장</b><small>마케팅팀 · 인사·총무팀 협업</small></div></div>
         <div class="office-npc-row"><canvas data-sprite="desk" aria-hidden="true"></canvas><div><b>내 자리</b><small>메일 읽기 · 작성 · UNDO</small></div></div>
       </div>
       <button type="button" class="office-menu-item danger" data-place="reset">처음부터 다시 하기</button>
@@ -98,14 +98,12 @@
           사람 이름표는 항상, 소품 이름표(.is-object)는 가까이 가거나 마우스를 올렸을 때·지금 목표일 때만 보입니다.
           클릭하면 주인공이 그 앞까지 걸어간 뒤 열립니다(office_movement.js walkTo).
         {% endcomment %}
-        {# 주인공 팀 방의 팀 이름표: 마케팅팀·인사·총무팀 이름표와 같은 형식. 월드 좌표 (260, 280), 방 아래쪽 빈 바닥 #}
-        <b class="office-room-label" style="left: 16.25%; top: 25.926%;">개발팀</b>
         <button type="button" class="office-hotspot manager" data-place="manager"
                 aria-label="김 팀장 만나기"><b>김 팀장</b><span class="spot-sprite"><canvas data-sprite="manager"></canvas></span><small>업무 메시지</small></button>
         <button type="button" class="office-hotspot director" data-place="director"><b>유 부장</b><span class="spot-sprite"><canvas data-sprite="director"></canvas></span><small>보고·결재</small></button>
         <button type="button" class="office-hotspot assistant" data-place="assistant"><b>최 대리</b><span class="spot-sprite"><canvas data-sprite="assistant"></canvas></span><small>검토·피드백</small></button>
-        <button type="button" class="office-hotspot marketing" data-place="marketing"><b>마케팅팀</b><span class="spot-sprite"><canvas data-sprite="marketing"></canvas></span><small>부서 협업</small></button>
-        <button type="button" class="office-hotspot hr" data-place="hr"><b>인사·총무팀</b><span class="spot-sprite"><canvas data-sprite="hr"></canvas></span><small>사내 절차</small></button>
+        <button type="button" class="office-hotspot marketing" data-place="marketing" aria-label="마케팅팀 한 주임"><b>한 주임</b><span class="spot-sprite"><canvas data-sprite="marketing"></canvas></span><small>부서 협업</small></button>
+        <button type="button" class="office-hotspot hr" data-place="hr" aria-label="인사·총무팀 오 과장"><b>오 과장</b><span class="spot-sprite"><canvas data-sprite="hr"></canvas></span><small>사내 절차</small></button>
         <button type="button" class="office-hotspot coworker" data-place="ai" id="office-ai-spot"
                 aria-label="AI 선배에게 회사어 질문"><b>AI 선배</b><span class="spot-sprite"><canvas data-sprite="ai"></canvas></span><small>회사어 도움</small></button>
         <button type="button" class="office-hotspot desk is-object" data-place="desk"
@@ -217,5 +215,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-t1b" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-t2e" defer></script>
 {% endblock %}

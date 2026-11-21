@@ -202,7 +202,7 @@
     $("office-stress-help").textContent = s.stress === 0 ? "지금은 마음이 편안한 상태예요."
       : s.stress === 10 ? "많이 긴장했네요. 잠깐 휴식을 취해보세요." : "업무 사이 화장실·탕비실에서 잠깐 쉬어가도 좋아요.";
     // 처음 배치는 fitMap이 그리고, 이후에는 상태(구매 소품·DAY 등)가 바뀔 때 지도만 다시 그린다
-    if (mapFit === null) fitMap();
+    if (mapFit === null) { renderPlates(); fitMap(); }
     else drawOfficeScene($("office-canvas"), s, data.office_map);
     movement.sync(data.office_map, s.position);
   }
@@ -285,6 +285,21 @@
     drawOfficeScene($("office-canvas"), data.state, data.office_map);
     if (scaleChanged) paintMapSprites();
     window.drawOfficeExterior?.($("office-exterior"), { left, top, width: w, height: h }, k);
+  }
+  // 팀 명패: 맵 JSON rooms[].team({name, x})을 그 방 윗벽 앞면 가운데 높이에 붙인다(한 번만 만듦).
+  // 사람 머리 위 이름표와 구분되는 밝은 명패이고, 누를 수 없는 표시다.
+  function renderPlates() {
+    const world = $("office-world");
+    if (world.querySelector(".office-room-plate")) return;
+    const map = data.office_map;
+    map.rooms.filter((room) => room.team).forEach((room) => {
+      const plate = document.createElement("span");
+      plate.className = "office-room-plate";
+      plate.textContent = room.team.name;
+      plate.style.left = `${room.team.x / map.width * 100}%`;
+      plate.style.top = `${(room.rect[1] + 14) / map.height * 100}%`; // 윗벽(8px) 아래 앞면(12px)의 가운데
+      world.appendChild(plate);
+    });
   }
   // 지도 칸 크기가 바뀌면 배율을 다시 계산해 지도·바깥 타일을 그 크기로 다시 그린다.
   let sceneFrame = null;
