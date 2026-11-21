@@ -212,6 +212,12 @@
     });
   }
   window.addEventListener("resize", () => { if (data) markQuest(); });
+  // 지도 캔버스는 표시 크기로 그리므로, 지도 칸 크기가 바뀌면 그 크기로 다시 그린다.
+  let sceneFrame = null;
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {
+    if (!data || sceneFrame) return;
+    sceneFrame = requestAnimationFrame(() => { sceneFrame = null; drawOfficeScene($("office-canvas"), data.state, data.office_map); });
+  }).observe(stage);
 
   // ── 캐릭터 선택: 사옥 앞 배경 + 전신 도트 캐릭터 카드. 고른 뒤 '첫 출근하기'로 확정합니다. ──
   const CHARACTER_PROFILES = {

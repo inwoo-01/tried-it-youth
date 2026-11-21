@@ -21,10 +21,26 @@ window.officeDoorways = function (map) {
 window.drawOfficeScene = function (canvas, state = {}, map = null) {
   const c = canvas.getContext("2d");
   if (!c || !map) return;
+  // 화면에 보이는 크기(기기 픽셀)로 직접 그린다. 1600×1080을 그린 뒤 CSS로 줄이면
+  // 최근접 이웃 축소에서 1px 선이 빠지거나 굵기가 들쭉날쭉해진다.
+  let sx = 1, sy = 1;
+  if (canvas.clientWidth && canvas.clientHeight) {
+    const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+    const W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== W) canvas.width = W;
+    if (canvas.height !== H) canvas.height = H;
+    sx = W / map.width; sy = H / map.height;
+  }
   c.imageSmoothingEnabled = false;
   const tier = state.tier || 1;
   const owned = new Set(state.purchased || []);
-  const fill = (x,y,w,h,color) => { c.fillStyle=color; c.fillRect(x,y,w,h); };
+  // 월드 좌표 사각형을 기기 픽셀 경계에 맞춰 칠한다. 아주 얇은 선도 최소 1px은 남긴다.
+  const fill = (x,y,w,h,color) => {
+    if (w <= 0 || h <= 0) return;
+    const X0 = Math.round(x*sx), Y0 = Math.round(y*sy);
+    const X1 = Math.max(X0+1, Math.round((x+w)*sx)), Y1 = Math.max(Y0+1, Math.round((y+h)*sy));
+    c.fillStyle=color; c.fillRect(X0,Y0,X1-X0,Y1-Y0);
+  };
   const box = (x,y,w,h,color,edge="#637477",p=5) => {
     fill(x,y,w,h,edge); fill(x+p,y+p,w-p*2,h-p*2,color);
   };
