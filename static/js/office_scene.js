@@ -117,12 +117,14 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   // 앞면은 걷는 영역 위쪽 끝(벽 + 캐릭터 반경)보다 위에 있어 충돌 판정과 어긋나지 않습니다.
   function wallFace(room) {
     const [x,y,w]=room.rect, top=y+8, face=12;
-    fill(x+8,top,w-16,face,shade(room.floor,.72));
-    fill(x+8,top,w-16,2,shade(room.floor,.6));
-    for(let col=x+8+48;col<x+w-8;col+=48) fill(col,top+2,2,face-4,shade(room.floor,.66));
-    fill(x+8,top+face-3,w-16,3,shade(room.floor,.52));
-    // 벽 앞면 아래 바닥에 1px 그림자 줄: 벽이 바닥 위에 서 있는 느낌을 준다
-    fill(x+8,top+face,w-16,1,shade(room.floor,.62));
+    // 바닥색보다 두 단계 어두운 판(.6) + 더 어두운 위 모서리·이음매·걸레받이
+    fill(x+8,top,w-16,face,shade(room.floor,.6));
+    fill(x+8,top,w-16,2,shade(room.floor,.48));
+    for(let col=x+8+48;col<x+w-8;col+=48) fill(col,top+2,2,face-5,shade(room.floor,.54));
+    fill(x+8,top+face-3,w-16,3,shade(room.floor,.4));
+    // 벽 앞면 아래 바닥 그림자: 진한 줄 2px + 옅은 줄 3px로 벽이 바닥 위에 서 있는 느낌을 준다
+    fill(x+8,top+face,w-16,2,shade(room.floor,.5));
+    fill(x+8,top+face+2,w-16,3,shade(room.floor,.82));
   }
   // 출입문(양여닫이): 벽이 끊긴 자리에 문지방 타일, 양쪽 벽 끝에 나무 문틀,
   // 문틀에 달린 문짝 두 장이 방 안쪽으로 90° 열린 모양. 모두 그림이라 충돌 판정은 벽 rect 그대로입니다.
