@@ -224,8 +224,6 @@
 .office-frame .office-hud-quest small { font-size: 12px; color: #80dbd5; }
 .office-frame .office-hud-quest b { font-weight: 400; }
 .office-frame .office-hud-quest .office-next-day { pointer-events: auto; margin: 4px 0 0; padding: 4px 8px; font-size: 12px; }
-.office-frame .office-hud-quest.is-updated { animation: office-hud-flash .9s steps(3); }
-@keyframes office-hud-flash { 0%, 66% { box-shadow: 0 -2px #f5bc65, 0 2px #f5bc65, -2px 0 #f5bc65, 2px 0 #f5bc65; } }
 
 /* 키 가이드: 들어올 때 잠깐 보였다가 사라진다(is-shown을 다시 붙이면 다시 재생) */
 .office-frame .office-keyguide {
@@ -251,7 +249,6 @@
 .office-frame .office-notes .office-disclaimer { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .office-frame .office-drawer, .office-frame .office-drawer.is-open { transition: none; }
-  .office-frame .office-hud-quest.is-updated { animation: none; }
   .office-frame .office-keyguide.is-shown { animation: office-keyguide-static 6s forwards; }
   @keyframes office-keyguide-static { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
 }

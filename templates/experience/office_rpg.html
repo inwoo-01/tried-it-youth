@@ -16,8 +16,8 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
-<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-s6">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-s6">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-noquest">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-noquest">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -121,7 +121,8 @@
       </div>
       {% comment %}
         지도 위 오버레이 HUD. 지도 크기를 바꾸지 않고 위에 얹는다.
-        - 왼쪽 위: 스트레스 게이지 / 오른쪽 위: 지금 할 일(한 줄) / 아래: 키 가이드(들어올 때 잠깐 보였다 사라짐)
+        - 스트레스 게이지·업무 순서: 지도 바깥 여백(좌우 또는 위아래)에 둔다(fitMap)
+        - 키 가이드: 지도 아래쪽에 들어올 때 잠깐 보였다 사라짐
       {% endcomment %}
       <div class="office-hud office-hud-stress" aria-live="polite">
         <label for="office-stress-gauge" id="office-stress">😌 스트레스 0 / 10</label>
@@ -129,7 +130,7 @@
         <span class="visually-hidden" id="office-stress-help">지금은 마음이 편안한 상태예요.</span>
       </div>
       <div class="office-hud office-hud-quest" role="status" aria-live="polite">
-        <small>지금 할 일</small>
+        <small>업무 순서</small>
         <b id="office-next-action">메신저에서 업무를 확인하세요.</b>
         <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">☀️ 다음 날 출근하기</button>
       </div>
@@ -210,5 +211,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-merge1" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-noquest" defer></script>
 {% endblock %}

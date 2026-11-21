@@ -180,7 +180,6 @@
     if (mapFit === null) fitMap();
     else drawOfficeScene($("office-canvas"), s, data.office_map);
     movement.sync(data.office_map, s.position);
-    markQuest();
   }
 
   // ── 지도 위 스프라이트는 가구와 같은 배율 하나로 그린다 ──
@@ -213,35 +212,6 @@
     paintSprite(canvas, sprite, facing);
   }
 
-  /**
-   * 지금 가야 할 곳 머리 위에 "!"를 띄웁니다. 단계가 넘어가면 다음 목표로 옮겨 갑니다.
-   * 메신저에서 업무 확인(김 팀장) → 내 자리에서 메일 작성 → 김 팀장에게 발송 보고 → (다음 업무는 다시 김 팀장)
-   */
-  function questPlace() {
-    const s = data.state;
-    if (!s.character || s.intro_pending || s.complete || s.day_finished) return null;
-    const task = taskMail();
-    if (task && !task.read) return "manager";
-    const last = data.last_attempt;
-    if (!last || !last.success) return "desk";
-    return "manager";
-  }
-
-  // 오른쪽 위 트래커에 보이는 지금 단계 한 줄. "!" 마커(questPlace)와 같은 기준으로 나눈다.
-  function questText() {
-    const s = data.state;
-    if (!s.character) return "주인공을 선택하고 첫 출근하기";
-    if (s.complete) return "7일 수료 · 성장 기록 돌아보기";
-    // 하루를 마치면 행동은 아래 강조 버튼이 맡고, 트래커는 완료만 알린다
-    if (s.day_finished) return s.day === 7 ? "7일 업무를 모두 마쳤어요!" : "오늘 업무를 모두 마쳤어요!";
-    const task = taskMail(), last = data.last_attempt;
-    if (task && !task.read) return "김 팀장 메신저에서 업무 확인하기";
-    // "작성·발송하기"가 가운뎃점에서 줄바꿈되지 않게 단어 결합 문자(U+2060)로 묶는다
-    if (!last || !last.success) return "내 자리에서 메일 작성⁠·⁠발송하기";
-    if (!last.reported) return "김 팀장에게 발송 보고하기";
-    return "김 팀장 메신저에서 다음 업무 받기";
-  }
-
   // ── 진행·성장 기록 드로어(기본 닫힘). 지도 위에 겹쳐 열리고 지도 크기는 그대로 ──
   let seenLog = null;
   const drawerOpen = () => drawer.classList.contains("is-open");
@@ -264,19 +234,6 @@
       <p class="mail-helper">J 키는 어디서든(입력 중 제외), Tab 키는 지도에 초점이 있을 때 진행 기록 드로어를 열고 닫습니다.</p>${$("office-notes").innerHTML}`);
   }
 
-  function markQuest() {
-    const target = questPlace();
-    const mapTop = mapBox.getBoundingClientRect().top;
-    root.querySelectorAll(".office-world .office-hotspot").forEach((spot) => {
-      const on = spot.dataset.place === target;
-      spot.classList.toggle("is-quest", on);
-      // "!"는 이름표 위에 띄우되, 지도 위쪽 끝이라 그 자리가 지도 밖으로 나가면 이름표 오른쪽으로 비켜 둔다(마커 높이+간격 ≈ 40px)
-      spot.classList.toggle("quest-side", on && spot.getBoundingClientRect().top - mapTop < 40);
-      if (on) spot.setAttribute("aria-description", "지금 할 일");
-      else spot.removeAttribute("aria-description");
-    });
-  }
-  window.addEventListener("resize", () => { if (data) markQuest(); });
   // ── 지도 배치: 원본 비율을 지키며 가로·세로 같은 배율(k)로 무대 가운데에 놓고, 남는 여백은 바깥 타일로 ──
   const mapBox = $("office-map");
   let mapK = null, mapFit = null;
@@ -308,7 +265,7 @@
   let sceneFrame = null;
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {
     if (!data || sceneFrame) return;
-    sceneFrame = requestAnimationFrame(() => { sceneFrame = null; fitMap(); if (data) markQuest(); });
+    sceneFrame = requestAnimationFrame(() => { sceneFrame = null; fitMap(); });
   }).observe(stage);
 
   // ── 캐릭터 선택: 사옥 앞 배경 + 전신 도트 캐릭터 카드. 고른 뒤 '첫 출근하기'로 확정합니다. ──
