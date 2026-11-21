@@ -14,10 +14,10 @@
 {% block body_class %}office-page{% endblock %}
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261119-fix4">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-story7">
-<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261120-rooms3">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261120-rooms3">
+<link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-f9b">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-t1c">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -33,129 +33,164 @@
     <div class="office-brand">
       <span class="brand-symbol" aria-hidden="true">▦</span>
       <div>
-        <h1>해봤음청년 <span>OFFICE LANGUAGE QUEST</span></h1>
-        <p>첫 출근부터 7일간, 회사 언어를 직접 물어보고 익히는 시간</p>
+        <h1>해봤음청년</h1>
+        <span class="office-heading" id="office-heading">🏢 문해전자 · 신입사원 첫 출근</span>
       </div>
     </div>
+    {% comment %}
+      얇은 헤더: 아이콘 버튼만. 메일·골드(상점)·진행 기록 드로어(Tab)·메뉴(☰).
+      '처음부터'는 메뉴 맨 아래에 두고, 누르면 게임 안 확인창을 거칩니다.
+    {% endcomment %}
     <div class="office-top-actions">
-      <span class="office-pill" id="office-player">👤 입사 전</span>
-      <button type="button" class="office-btn muted small" data-place="messenger">💬 팀장 메신저</button>
-      <button type="button" class="office-btn muted small" data-place="desk">📨 문해메일 <span id="office-unread" aria-live="polite">0</span></button>
-      <span class="office-wallet" id="office-wallet" aria-live="polite">🪙 0G</span>
-      <button type="button" class="office-btn muted small" data-place="shop">🛍️ 꾸미기 상점</button>
-      <button type="button" class="office-btn muted small" data-place="help">이용 방법</button>
-      <button type="button" class="office-btn danger small" data-place="reset">처음부터</button>
+      <button type="button" class="office-icon-btn" data-place="desk" id="office-mail-btn" aria-label="문해메일 열기">
+        <canvas data-sprite="icon-mail" aria-hidden="true"></canvas>
+        <span class="office-badge" id="office-unread" aria-live="polite" hidden>0</span>
+      </button>
+      <button type="button" class="office-icon-btn wallet" data-place="shop" aria-label="꾸미기 상점 열기">
+        <canvas data-sprite="icon-coin" aria-hidden="true"></canvas>
+        <span id="office-wallet" aria-live="polite">0G</span>
+      </button>
+      <button type="button" class="office-icon-btn" id="office-drawer-btn" aria-label="진행·성장 기록 열기 (Tab·J)" aria-keyshortcuts="J"
+              aria-expanded="false" aria-controls="office-drawer">
+        <canvas data-sprite="icon-log" aria-hidden="true"></canvas>
+        <span class="office-badge" id="office-log-badge" hidden>0</span>
+      </button>
+      <button type="button" class="office-icon-btn" id="office-menu-btn" aria-label="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="office-menu">
+        <canvas data-sprite="icon-menu" aria-hidden="true"></canvas>
+      </button>
     </div>
+    <nav class="office-menu is-hidden" id="office-menu" aria-label="게임 메뉴">
+      <p class="office-menu-player" id="office-player">입사 전</p>
+      <button type="button" class="office-menu-item" data-place="shop"><canvas data-sprite="shop" aria-hidden="true"></canvas>꾸미기 상점</button>
+      <button type="button" class="office-menu-item" data-place="report"><canvas data-sprite="meeting" aria-hidden="true"></canvas>성장 기록</button>
+      <button type="button" class="office-menu-item" data-place="help"><canvas data-sprite="desk" aria-hidden="true"></canvas>이용 방법</button>
+      <button type="button" class="office-menu-item" data-place="guide"><canvas data-sprite="icon-menu" aria-hidden="true"></canvas>조작·게임 안내</button>
+      <div class="office-menu-people">
+        <div class="office-eyebrow">OFFICE GUIDE · 사무실 사람들</div>
+        <div class="office-npc-row"><canvas data-sprite="manager" aria-hidden="true"></canvas><div><b>김 팀장</b><small>업무 지시 · 메신저 · 발송 보고</small></div></div>
+        <div class="office-npc-row"><canvas data-sprite="ai" aria-hidden="true"></canvas><div><b>AI 선배</b><small>모르는 회사어 질문</small></div></div>
+        <div class="office-npc-row"><canvas data-sprite="director" aria-hidden="true"></canvas><div><b>유 부장 · 최 대리</b><small>보고와 검토 메일</small></div></div>
+        <div class="office-npc-row"><canvas data-sprite="marketing" aria-hidden="true"></canvas><div><b>한 주임 · 오 과장</b><small>마케팅팀 · 인사·총무팀 협업</small></div></div>
+        <div class="office-npc-row"><canvas data-sprite="desk" aria-hidden="true"></canvas><div><b>내 자리</b><small>메일 읽기 · 결과물 작성</small></div></div>
+      </div>
+      <button type="button" class="office-menu-item danger" data-place="reset">처음부터 다시 하기</button>
+    </nav>
   </header>
 
   <div class="office-layout">
     <section class="office-game-panel" aria-label="사무실 이동·휴식 게임">
-      <div class="office-panel-head">
-        <strong id="office-heading">🏢 문해전자 · 신입사원 첫 출근</strong>
-        <span id="office-day">DAY 1 / 7</span>
-      </div>
-      <div class="office-stress-panel" aria-live="polite">
-        <label for="office-stress-gauge" id="office-stress">😌 스트레스 0 / 10</label>
-        <meter id="office-stress-gauge" min="0" max="10" low="3" high="7" optimum="0" value="0">0 / 10</meter>
-        <span id="office-stress-help">지금은 마음이 편안한 상태예요.</span>
-      </div>
       <div class="office-stage" id="office-stage" tabindex="0" role="group"
            aria-label="사무실 지도. WASD로 이동하고 가까운 장소에서 Enter를 누르세요."
            aria-keyshortcuts="w a s d Enter" aria-describedby="office-movement-hint">
+        {% comment %}
+          지도는 원본 비율(1600×1080)을 지킨 채 가로·세로 같은 배율로 가운데 놓고(office-map),
+          남는 여백은 건물 바깥 타일(office-exterior)로 채웁니다. 크기·위치는 office_mail.js의 fitMap()이 정합니다.
+        {% endcomment %}
+        <canvas class="office-exterior" id="office-exterior" aria-hidden="true"></canvas>
+        <div class="office-map" id="office-map">
         <div class="office-world" id="office-world">
         <canvas id="office-canvas" width="1600" height="1080"
                 aria-label="문해전자 고정 지도. 왼쪽 위 업무 공간, 오른쪽 위 회의실, 가운데 마케팅팀과 인사총무팀, 아래 화장실과 탕비실"></canvas>
 
         {% comment %}
-          캐시 변경 후에도 버튼이 화면 외부로 잘리지 않도록 위치 지정.
-          화면 너비가 좁아져도 보드가 DAY 간판과 겹치지 않도록
-          위치 및 크기는 static/css/office_rpg.css에서 반응형으로 제어합니다.
           Canvas 그림 위에 별도 HTML 버튼을 겹쳐 놓은 이유는 터치·키보드 Tab 접근성입니다.
+          그림은 office_sprites.js의 도트 스프라이트([data-sprite])이고, 이름표는 머리 위 배경판에 둡니다.
+          사람 이름표는 항상, 소품 이름표(.is-object)는 가까이 가거나 마우스를 올렸을 때·지금 목표일 때만 보입니다.
+          클릭은 상호작용 범위 안에 있을 때만 열리고, 멀면 "가까이 가서 Enter" 안내가 뜹니다.
         {% endcomment %}
         <button type="button" class="office-hotspot manager" data-place="manager"
-                aria-label="김 팀장 만나기"><span>🧑‍💼</span><b>김 팀장</b><small>업무 메시지</small></button>
-        <button type="button" class="office-hotspot director" data-place="director"><span>👨🏻‍💼</span><b>유 부장</b><small>보고·결재</small></button>
-        <button type="button" class="office-hotspot assistant" data-place="assistant"><span>👩‍💼</span><b>최 대리</b><small>검토·피드백</small></button>
-        <button type="button" class="office-hotspot marketing" data-place="marketing"><span>👩🏻‍💻</span><b>마케팅팀</b><small>부서 협업</small></button>
-        <button type="button" class="office-hotspot hr" data-place="hr"><span>🧑‍💼</span><b>인사·총무팀</b><small>사내 절차</small></button>
+                aria-label="김 팀장 만나기"><b>김 팀장</b><span class="spot-sprite"><canvas data-sprite="manager"></canvas></span><small>업무 메시지</small></button>
+        <button type="button" class="office-hotspot director" data-place="director"><b>유 부장</b><span class="spot-sprite"><canvas data-sprite="director"></canvas></span><small>보고·결재</small></button>
+        <button type="button" class="office-hotspot assistant" data-place="assistant"><b>최 대리</b><span class="spot-sprite"><canvas data-sprite="assistant"></canvas></span><small>검토·피드백</small></button>
+        <button type="button" class="office-hotspot marketing" data-place="marketing" aria-label="마케팅팀 한 주임"><b>한 주임</b><span class="spot-sprite"><canvas data-sprite="marketing"></canvas></span><small>부서 협업</small></button>
+        <button type="button" class="office-hotspot hr" data-place="hr" aria-label="인사·총무팀 오 과장"><b>오 과장</b><span class="spot-sprite"><canvas data-sprite="hr"></canvas></span><small>사내 절차</small></button>
         <button type="button" class="office-hotspot coworker" data-place="ai" id="office-ai-spot"
-                aria-label="AI 선배에게 회사어 질문"><span>🤖</span><b>AI 선배</b><small>회사어 도움</small></button>
-        <button type="button" class="office-hotspot board" data-place="board"
-                aria-label="회사어 도감 열기"><span>📚</span><b>회사어 도감</b><small>배운 용어 확인</small></button>
-        <button type="button" class="office-hotspot desk" data-place="desk"
-                aria-label="내 자리에서 문해메일 열기"><span>💻</span><b>내 자리</b><small>문해메일</small></button>
-        <button type="button" class="office-hotspot player" data-place="report"><span id="office-player-emoji">🙋</span><b id="office-player-name">신입사원</b></button>
-        <button type="button" class="office-hotspot shop" data-place="shop"
-                aria-label="인테리어 상점 열기"><span>🛍️</span><b>꾸미기 상점</b><small>일급으로 꾸미기</small></button>
-        <button type="button" class="office-hotspot" data-place="meeting" aria-label="회의실 살펴보기"><span>🪑</span></button>
-        <button type="button" class="office-hotspot" data-place="toilet" aria-label="화장실 이용"><span>🚻</span></button>
-        <button type="button" class="office-hotspot" data-place="pantry" aria-label="탕비실 이용"><span>☕</span></button>
+                aria-label="AI 선배에게 회사어 질문"><b>AI 선배</b><span class="spot-sprite"><canvas data-sprite="ai"></canvas></span><small>회사어 도움</small></button>
+        <button type="button" class="office-hotspot desk is-object" data-place="desk"
+                aria-label="내 자리에서 문해메일 열기"><b>내 자리</b><span class="spot-sprite"><canvas data-sprite="desk"></canvas></span><small>문해메일</small></button>
+        <button type="button" class="office-hotspot player" data-place="report" aria-label="내 성장 기록 보기"><b id="office-player-name">신입사원</b><span class="spot-sprite"><canvas id="office-player-sprite" data-sprite="player-female"></canvas></span></button>
+        <button type="button" class="office-hotspot shop is-object" data-place="shop"
+                aria-label="인테리어 상점 열기"><b>꾸미기 상점</b><span class="spot-sprite"><canvas data-sprite="shop"></canvas></span><small>일급으로 꾸미기</small></button>
+        <button type="button" class="office-hotspot is-object" data-place="meeting" aria-label="회의실 살펴보기"><span class="spot-sprite"><canvas data-sprite="meeting"></canvas></span></button>
+        <button type="button" class="office-hotspot is-object" data-place="toilet" aria-label="화장실 이용"><span class="spot-sprite"><canvas data-sprite="toilet"></canvas></span></button>
+        <button type="button" class="office-hotspot is-object" data-place="pantry" aria-label="탕비실 이용"><span class="spot-sprite"><canvas data-sprite="pantry"></canvas></span></button>
+        </div>
         </div>
       </div>
-      <div class="office-hintbar">
+      {% comment %}
+        지도 위 오버레이 HUD. 지도 크기를 바꾸지 않고 위에 얹는다.
+        - 스트레스 게이지·지금 업무 단계(한 줄): 지도 바깥 여백(좌우 또는 위아래)에 둔다(fitMap)
+        - 키 가이드: 지도 아래쪽에 들어올 때 잠깐 보였다 사라짐
+      {% endcomment %}
+      <div class="office-hud office-hud-stress" aria-live="polite">
+        <label for="office-stress-gauge" id="office-stress">😌 스트레스 0 / 10</label>
+        <meter id="office-stress-gauge" min="0" max="10" low="3" high="7" optimum="0" value="0">0 / 10</meter>
+        <span class="visually-hidden" id="office-stress-help">지금은 마음이 편안한 상태예요.</span>
+      </div>
+      <div class="office-hud office-hud-quest" role="status" aria-live="polite">
+        <small>업무 단계</small>
+        <b id="office-next-action">메신저에서 업무를 확인하세요.</b>
+        <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">☀️ 다음 날 출근하기</button>
+      </div>
+      <div class="office-keyguide" id="office-keyguide" aria-label="게임 조작">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
+        <span><kbd>Enter</kbd> 상호작용</span>
+        <span><kbd>Tab</kbd>/<kbd>J</kbd> 진행 기록</span>
+        <span><kbd>Esc</kbd> 닫기</span>
+      </div>
+
+      {# 이동 안내는 키 가이드와 겹쳐 화면에서는 숨기고, 가까운 장소 안내만 화면 낭독기에 전한다 #}
+      <div class="office-hintbar visually-hidden" aria-live="polite">
         <span id="office-movement-hint">WASD로 이동 · 가까운 장소에서 Enter</span>
-        <span>🎁 하루를 마치면 100G 획득 · DAY 4/7에 사무실 성장</span>
       </div>
+
+      {% comment %}
+        출근 인트로가 끝난 직후 사무실 지도 위 아래쪽 1/4에 뜨는 주인공 대화창.
+        지도를 가리지 않도록 어두운 막 없이 띄우고, 닫으면 바로 이동할 수 있습니다(office_mail.js showTalk).
+      {% endcomment %}
+      <div class="office-talk is-hidden" id="office-talk" role="dialog" aria-modal="false" aria-labelledby="office-talk-name">
+        <div class="story-dialog office-talk-box">
+          <div class="story-portrait"><canvas id="office-talk-portrait"></canvas></div>
+          <b class="story-name" id="office-talk-name">신입사원</b>
+          <p class="story-text"><span class="visually-hidden" id="office-talk-full"></span><span class="story-typed" id="office-talk-typed" aria-hidden="true"></span></p>
+          <button type="button" class="story-next" data-task="close-talk">업무 시작 ▶</button>
+        </div>
+      </div>
+
+      {% comment %}
+        진행·성장 기록 드로어: 기본 닫힘. 헤더 버튼이나 지도에서 Tab으로 열고 닫는다.
+        지도 위 오른쪽에 겹쳐 열리며 지도 크기는 바꾸지 않는다. 닫혀 있을 때는 inert로 초점이 들어가지 않는다.
+      {% endcomment %}
+      <aside class="office-drawer" id="office-drawer" aria-label="학습 진행과 기록" inert>
+        <section class="office-sidecard">
+          <div class="office-eyebrow">MY FIRST 7 DAYS</div>
+          <h2 id="office-mission-name">학습 정보를 불러옵니다</h2>
+          <p id="office-mission-goal">사무실 정보를 불러오고 있어요.</p>
+          {% comment %}7개 DAY 칸은 학습 단계의 진행 정도를 표시할 뿐 날짜를 강제하지 않습니다.{% endcomment %}
+          <div class="office-week-progress" id="office-week-progress" aria-label="DAY 1부터 DAY 7까지 학습 진행"></div>
+          <div class="office-progress" id="office-progress" aria-label="오늘의 세 미션 진행 상황"></div>
+        </section>
+        <section class="office-sidecard">
+          <div class="office-eyebrow">WORK STEPS</div>
+          <h2>지금 업무의 단계</h2>
+          {% comment %}트래커에는 지금 단계 한 줄만, 전체 5단계는 여기에 완료(done)·현재(now)로 표시합니다.{% endcomment %}
+          <ol class="office-steps" id="office-steps" aria-label="업무 5단계"></ol>
+        </section>
+        <section class="office-sidecard">
+          <div class="office-eyebrow">MY LEARNING LOG</div>
+          <h2>나의 성장 기록</h2>
+          <div class="office-log" id="office-logs" aria-live="polite"></div>
+        </section>
+        <section class="office-sidecard office-notes" id="office-notes">
+          <div class="office-eyebrow">GAME NOTES</div>
+          <p class="office-disclaimer">※ <b>문해전자</b>는 학습을 위해 만든 가상 회사입니다. 출근 DAY는 실제 날짜가 아닌 학습 단계이고,
+            일급 G는 실제 돈이 아닌 게임 포인트입니다.
+            진행 기록은 이 브라우저에만 남아서, 쿠키를 지우거나 오래 접속하지 않으면 사라질 수 있어요.</p>
+          <p class="office-disclaimer">스트레스는 게임 속 가상 포인트이며 실제 정신건강 측정 결과가 아닙니다. 10이 되어도 게임을 계속할 수 있어요.</p>
+        </section>
+      </aside>
     </section>
-
-    <aside class="office-sidebar" aria-label="학습 진행과 기록">
-      <section class="office-sidecard">
-        <div class="office-eyebrow">MY FIRST 7 DAYS</div>
-        <h2 id="office-mission-name">학습 정보를 불러옵니다</h2>
-        <p id="office-mission-goal">서버와 연결 중이에요.</p>
-        {% comment %}7개 DAY 칸은 학습 단계의 진행 정도를 표시할 뿐 날짜를 강제하지 않습니다.{% endcomment %}
-        <div class="office-week-progress" id="office-week-progress" aria-label="DAY 1부터 DAY 7까지 학습 진행"></div>
-        <div class="office-progress" id="office-progress" aria-label="오늘의 세 미션 진행 상황"></div>
-        <div class="office-goal" id="office-next-action">메신저에서 업무를 확인하세요.</div>
-        <button type="button" id="office-next-day-btn" class="office-btn office-next-day is-hidden" data-place="nextday">
-          ☀️ 다음 날 출근하기
-        </button>
-        <div class="office-mini-actions">
-          <button type="button" class="office-btn muted small" data-place="messenger">💬 새 업무 메시지</button>
-          <button type="button" class="office-btn muted small" data-place="ai">🤖 AI 선배</button>
-        </div>
-      </section>
-
-      <section class="office-sidecard">
-        <div class="office-eyebrow">OFFICE GUIDE</div>
-        <h2>사무실 사람들</h2>
-        <div class="office-npc-row"><span>🧑‍💼</span><div><b>김 팀장</b><small>지시 의미 · 모호한 조건 질문</small></div></div>
-        <div class="office-npc-row"><span>🤖</span><div><b>AI 선배</b><small>낯선 회사어 설명</small></div></div>
-        <div class="office-npc-row"><span>👨🏻‍💼</span><div><b>유 부장 · 최 대리</b><small>보고와 검토 메일</small></div></div>
-        <div class="office-npc-row"><span>👩🏻‍💻</span><div><b>마케팅 · 인사·총무팀</b><small>부서 협업</small></div></div>
-        <div class="office-npc-row"><span>📚</span><div><b>회사어 도감</b><small>7일 동안 배운 표현 복습</small></div></div>
-        <div class="office-npc-row"><span>💻</span><div><b>내 자리</b><small>메일 읽기 · 작성 · UNDO</small></div></div>
-        <div class="office-npc-row"><span>🛍️</span><div><b>꾸미기 상점</b><small>가상 일급으로 회사 꾸미기</small></div></div>
-      </section>
-
-      <section class="office-sidecard">
-        <div class="office-eyebrow">MY LEARNING LOG</div>
-        <h2>나의 성장 기록</h2>
-        <div class="office-log" id="office-logs" aria-live="polite"></div>
-        <div class="office-mini-actions">
-          <button type="button" class="office-btn muted small" data-place="report">📊 성장 기록</button>
-          <button type="button" class="office-btn muted small" data-place="board">📚 회사어 도감</button>
-        </div>
-      </section>
-    </aside>
   </div>
-
-  <footer class="office-frame-footer">
-    <div class="office-controls" aria-label="게임 조작">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span>
-      <span><kbd>Enter</kbd> 상호작용</span>
-      <span><kbd>Esc</kbd> 닫기</span>
-    </div>
-    <details class="office-frame-notes">
-      <summary>게임 안내</summary>
-      <div class="office-frame-notes-body">
-  <p class="office-disclaimer">※ <b>문해전자</b>는 학습을 위해 만든 가상 회사입니다. 출근 DAY는 실제 날짜가 아닌 학습 단계이고,
-    일급 G는 실제 돈이 아닌 게임 포인트입니다. <span id="office-ai-label">현재 NPC는 규칙 기반 시연이며 실제 AI 미연결입니다.</span>
-    별도 로그인 없이 Django 익명 세션에 기록하므로 쿠키 삭제·세션 만료 시 진행 상태가 사라질 수 있습니다.</p>
-  <p class="office-disclaimer">스트레스는 게임 속 가상 포인트이며 실제 정신건강 측정 결과가 아닙니다. 10이 되어도 게임을 계속할 수 있어요.</p>
-      </div>
-    </details>
-  </footer>
 
   {% comment %}대화·미션·상점 팝업을 모두 같은 모달에서 보여주는 공용 영역입니다.{% endcomment %}
   <div class="office-overlay is-hidden" id="office-overlay" role="presentation">
@@ -175,9 +210,11 @@
 
 {% block extra_js %}
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
-<script src="{% static 'js/office_scene.js' %}?v=20261120-rooms3" defer></script>
+<script src="{% static 'js/josa.js' %}?v=20261121-j1" defer></script>
+<script src="{% static 'js/office_scene.js' %}?v=20261121-x5" defer></script>
+<script src="{% static 'js/office_sprites.js' %}?v=20261121-i8" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
-<script src="{% static 'js/office_movement.js' %}?v=20261120-rooms3" defer></script>
-<script src="{% static 'js/story_scene.js' %}?v=20261120-story6" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261120-workflow1" defer></script>
+<script src="{% static 'js/office_movement.js' %}?v=20261121-f7" defer></script>
+<script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-f9" defer></script>
 {% endblock %}

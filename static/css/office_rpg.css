@@ -42,7 +42,6 @@
 .office-hotspot small { font-size: 10px; color: #cfe7e9; white-space: nowrap; }
 .office-hotspot.manager { left: 24%; top: 34%; }
 .office-hotspot.coworker { left: 74%; top: 37%; }
-.office-hotspot.board { left: 83%; top: 19%; }
 .office-hotspot.desk { left: 48%; top: 73%; }
 .office-hintbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 7px; font-size: 11px; color: #d5e7e8; padding: 10px 12px; background: #2a4557; }
 .office-hintbar b { color: #ffce80; }
@@ -85,17 +84,14 @@
 .office-term-buttons { display: flex; flex-wrap: wrap; gap: 7px; padding: 9px 0; }
 .office-term-buttons button { font-size: 13px; border-radius: 18px; border: 2px solid #b6c7c4; background: #faf9f1; padding: 6px 11px; }
 .office-term-buttons button.active { background: #ccece6; border-color: #469b95; }
-.office-glossary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.office-glossary > div { border: 1px solid #d7c9a8; background: #fffdf6; border-radius: 8px; padding: 10px; font-size: 13px; }
 .office-modal-body small { color: #667783; }
 @media(max-width:1060px) { .office-layout { grid-template-columns: 1fr; } .office-sidebar { grid-template-columns: repeat(2,minmax(0,1fr)); } .office-sidebar .office-sidecard:last-child { grid-column: 1/-1; } }
-@media(max-width:650px) { .office-rpg { padding: 9px; border-radius: 8px; } .office-sidebar { display: block; } .office-sidecard { margin-top: 10px; } .office-hotspot { min-width: 53px; padding: 4px 5px; } .office-hotspot small { display: none; } .office-hotspot.manager { left: 24%; top: 35%; } .office-hotspot.coworker { left: 72%; top: 40%; } .office-hotspot.board { left: 83%; top: 17%; } .office-hotspot.desk { left: 48%; top: 77%; } .office-glossary { grid-template-columns: 1fr; } .office-modal-body { padding: 12px; } }
+@media(max-width:650px) { .office-rpg { padding: 9px; border-radius: 8px; } .office-sidebar { display: block; } .office-sidecard { margin-top: 10px; } .office-hotspot { min-width: 53px; padding: 4px 5px; } .office-hotspot small { display: none; } .office-hotspot.manager { left: 24%; top: 35%; } .office-hotspot.coworker { left: 72%; top: 40%; } .office-hotspot.desk { left: 48%; top: 77%; } .office-modal-body { padding: 12px; } }
 
 /* ==== DAY 1~7 확장 UI: 기존 팀 공통 스타일은 수정하지 않습니다. ==== */
-/* 고정 간판은 게임 안에 DAY 표시를 넣지 않으므로 도감 버튼과 겹치지 않습니다. */
+/* 고정 간판은 게임 안에 DAY 표시를 넣지 않습니다. */
 .office-rpg .office-hotspot.manager { left:24%; top:38%; }
 .office-rpg .office-hotspot.coworker { left:72%; top:48%; }
-.office-rpg .office-hotspot.board { left:85%; top:29%; }
 .office-rpg .office-hotspot.desk { left:47%; top:74%; }
 .office-rpg .office-hotspot.shop { left:86%; top:77%; }
 /* 버튼끼리 겹칠 때 어느 것이 최상단인지 명확하게 합니다. */
@@ -129,7 +125,6 @@
   .office-rpg .office-hotspot small { display:none; }
   .office-rpg .office-hotspot.manager { left:23%; top:41%; }
   .office-rpg .office-hotspot.coworker { left:70%; top:49%; }
-  .office-rpg .office-hotspot.board { left:85%; top:28%; }
   .office-rpg .office-hotspot.desk { left:46%; top:76%; }
   .office-rpg .office-hotspot.shop { left:86%; top:77%; }
   .office-rpg .office-wallet { font-size:12px; padding:5px 8px; }
@@ -150,14 +145,12 @@
 }
 .office-rpg .office-hotspot.manager  { left: 24%; top: 38%; }
 .office-rpg .office-hotspot.coworker { left: 72%; top: 48%; }
-.office-rpg .office-hotspot.board    { left: 86%; top: 32%; }
 .office-rpg .office-hotspot.desk     { left: 47%; top: 74%; }
 .office-rpg .office-hotspot.shop     { left: 86%; top: 78%; }
 /* DAY 표시는 화면 상단과 우측 학습 진행표에만 두고 캔버스에서는 제거했습니다. */
 @media (max-width: 650px) {
   .office-rpg .office-hotspot.manager  { left: 23%; top: 41%; }
   .office-rpg .office-hotspot.coworker { left: 70%; top: 49%; }
-  .office-rpg .office-hotspot.board    { left: 86%; top: 33%; }
   .office-rpg .office-hotspot.desk     { left: 46%; top: 76%; }
   .office-rpg .office-hotspot.shop     { left: 86%; top: 78%; }
 }

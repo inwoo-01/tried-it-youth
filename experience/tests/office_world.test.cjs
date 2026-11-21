@@ -41,14 +41,17 @@ function controller(width=1000,height=600) {
     enable(value) {enabled=value;}, position:()=>({x:parseFloat(player.style.left)*map.width/100,y:parseFloat(player.style.top)*map.height/100}) };
 }
 
-test("WASD reaches the bottom-left toilet and bottom-right pantry through the central aisle", () => {
+test("WASD reaches the bottom-left toilet and bottom-right pantry through the corridors", () => {
   const h=controller();
-  h.walk("KeyS",115);
-  h.walk("KeyA",75);
+  // 세로 복도 → 가로 복도에서 왼쪽 → 아래 줄 복도로 내려가 화장실, 그대로 오른쪽 탕비실(프레임당 3.2px)
+  h.walk("KeyS",49);
+  h.walk("KeyA",76);
+  h.walk("KeyS",67);
+  h.walk("KeyA",70);
   assert.ok(h.movement.isNear("toilet"));
   h.key("Enter",{key:"Enter"});
   assert.deepEqual(h.interactions,["toilet"]);
-  h.walk("KeyD",140);
+  h.walk("KeyD",133);
   assert.ok(h.movement.isNear("pantry"));
   h.key("Enter",{key:"Enter"});
   assert.deepEqual(h.interactions,["toilet","pantry"]);
@@ -98,6 +101,32 @@ test("arrow keys do not move and diagonal WASD keeps the same speed", () => {
   assert.ok(Math.abs(Math.hypot(p.x-map.spawn.x,p.y-map.spawn.y)-16)<.001);
 });
 
+test("a short tap still moves one step and facing follows input even against a wall", () => {
+  const h=controller();
+  h.key("KeyD"); h.docEvents.keyup({code:"KeyD"});
+  assert.ok(Math.abs(h.position().x-(map.spawn.x+12))<1e-6);
+  assert.ok(Math.abs(h.position().y-map.spawn.y)<1e-6);
+  assert.equal(h.movement.facing(),"right");
+  // 위쪽 벽(복도 끝)까지 붙인 뒤 W를 누르면 움직이지 않아도 위를 본다.
+  h.walk("KeyW",200);
+  const blocked=h.position();
+  h.key("KeyA"); h.docEvents.keyup({code:"KeyA"});
+  h.key("KeyW"); h.docEvents.keyup({code:"KeyW"});
+  assert.equal(h.movement.facing(),"up");
+  assert.equal(h.position().y, blocked.y);
+});
+
+test("sliding along a wall with diagonal keys faces the direction actually moved", () => {
+  const h=controller();
+  h.walk("KeyW",200); // 복도 위쪽 끝까지
+  const top=h.position();
+  h.key("KeyD"); h.key("KeyW"); h.advance(10); // 마지막에 W를 눌렀지만 위는 막혀 오른쪽으로만 간다
+  assert.ok(h.position().x>top.x);
+  assert.equal(h.position().y,top.y);
+  assert.equal(h.movement.facing(),"right");
+  h.docEvents.keyup({code:"KeyD"}); h.docEvents.keyup({code:"KeyW"});
+});
+
 test("the whole map stays fixed while the icon moves and reset clears pending movement", () => {
   const h=controller(1000,900);
   const fixedTransform=h.stage.style.transform;
@@ -121,6 +150,19 @@ test("room walls, furniture and the outer boundary block movement", () => {
   assert.equal(world.canStand(map,200,470),false);
   assert.equal(world.canStand(map,800,1100),false);
   assert.equal(world.clearLine(map,{x:780,y:400},{x:755,y:400}),false);
+});
+
+test("drawn doorways match the collision gaps in every room wall", () => {
+  const window={};
+  vm.runInNewContext(readFileSync(join(__dirname,"../../static/js/office_scene.js"),"utf8"),{window});
+  const doors=window.officeDoorways(map);
+  assert.deepEqual(doors.map(d=>d.room).sort(),map.rooms.map(r=>r.id).sort());
+  for(const d of doors) {
+    const mid=(d.y0+d.y1)/2, inside=d.side==="left"?d.x-30:d.x+38, outside=d.side==="left"?d.x+40:d.x-32;
+    assert.ok(world.clearLine(map,{x:outside,y:mid},{x:inside,y:mid}),`${d.room} door is passable`);
+    assert.equal(world.canStand(map,d.x+4,d.y0-2),false,`${d.room} upper frame blocks`);
+    assert.equal(world.canStand(map,d.x+4,d.y1+2),false,`${d.room} lower frame blocks`);
+  }
 });
 
 test("canvas does not draw room titles, corridor names or directions", () => {

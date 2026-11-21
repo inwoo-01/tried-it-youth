@@ -72,15 +72,15 @@ def walk(client, waypoints):
 def go(client, place):
     current = state(client)["state"]["position"]
     layout = office_space.office_map()
-    # 방 안에서는 출입문 높이로 나온 뒤 중앙 동선으로 복귀합니다.
+    # 방 안에서는 출입문 높이로 나온 뒤, 그 방의 복도 경로(route)를 거꾸로 따라 중앙 동선으로 복귀합니다.
     for room in layout["rooms"]:
         x,y,w,h = room["rect"]
         if x < current["x"] < x+w and y < current["y"] < y+h:
-            walk(client,[(current["x"],room["door_y"]),(800,room["door_y"])])
+            walk(client,[(current["x"],room["door_y"])] + [tuple(p) for p in reversed(room["route"])])
             break
     target = layout["places"][place]
     room = next(room for room in layout["rooms"] if room["id"] == target["room"])
-    walk(client, [(800,room["door_y"]),(target["x"],room["door_y"]),(target["x"],target["y"])])
+    walk(client, [tuple(p) for p in room["route"]] + [(target["x"],room["door_y"]),(target["x"],target["y"])])
     return post(client, "visit", place=place)
 
 
@@ -240,8 +240,9 @@ for (const place of ['toilet','pantry']) {
   const target = map.places[place], path = [];
   const currentRoom = map.rooms.find(r=>previous.x>r.rect[0]&&previous.x<r.rect[0]+r.rect[2]&&previous.y>r.rect[1]&&previous.y<r.rect[1]+r.rect[3]);
   const room = map.rooms.find(r=>r.id===target.room);
-  const waypoints = currentRoom ? [{x:previous.x,y:currentRoom.door_y},{x:800,y:currentRoom.door_y}] : [];
-  waypoints.push({x:800,y:room.door_y},{x:target.x,y:room.door_y},{x:target.x,y:target.y});
+  const toPoint = ([x,y]) => ({x,y});
+  const waypoints = currentRoom ? [{x:previous.x,y:currentRoom.door_y}, ...[...currentRoom.route].reverse().map(toPoint)] : [];
+  waypoints.push(...room.route.map(toPoint),{x:target.x,y:room.door_y},{x:target.x,y:target.y});
   for (const to of waypoints) {
     const steps = Math.max(1,Math.ceil(Math.hypot(to.x-previous.x,to.y-previous.y)/20));
     const from = previous;
