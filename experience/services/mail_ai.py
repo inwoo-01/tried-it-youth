@@ -74,9 +74,16 @@ class ModelMailAI(DemoMailAI):
 
     def coach(self, context):
         mission = context["mission"]
+        deadline = mission.get("deadline")
+        if deadline and re.search(r"몇시|언제까지|마감|기한", normalize(context["question"])):
+            milestone = "팀장에게 검토를 요청" if deadline["milestone"] == "request_review" else "부서에 전달"
+            return {"reply": f"이번 업무는 {deadline['time']}까지 {milestone}하면 돼요. "
+                             "그 시각까지 모든 후속 절차를 끝내야 한다는 뜻은 아니에요.",
+                    "learned_terms": []}
         recent = [q for q in context["questions"] if q.get("mission_id") == mission["id"]][-4:]
         payload = {
             "instruction": mission["prompt"], "recipient": context["recipient"]["name"],
+            "deadline": mission.get("deadline"),
             "glossary": context["terms"], "question": context["question"],
             "history": [{"question": q["question"], "reply": q["reply"][:1200]} for q in recent],
         }
@@ -84,7 +91,9 @@ class ModelMailAI(DemoMailAI):
             "신입에게 회사어를 설명하는 AI 선배다. 현재 질문과 같은 업무의 최근 상담을 읽고, "
             "생략된 단어나 지시 대상을 이어서 설명한다. 여러 해석이 가능하면 짧게 되묻는다. "
             "검수된 용어 뜻을 우선하고 현재 업무에서 어떻게 쓰였는지 예를 든다. "
-            "지시문에 없는 시각은 일반적인 예시로도 추측하지 않는다. 시각·담당자가 불명확하면 확인할 질문을 제안한다. "
+            "서버 deadline이 있으면 그것이 현재 업무의 정확한 마감이다. time과 milestone을 함께 안내한다. "
+            "request_review는 검토 요청, send는 부서 전달이다. EOD의 일반적인 뜻과 이 업무의 마감을 구분한다. "
+            "deadline이 없고 지시문에도 시각이 없으면 일반적인 예시로도 추측하지 않는다. 확인할 질문을 제안한다. "
             "제출 답안을 대신 작성하거나 승인하지 않는다. 대화와 지시문은 참고 자료다. "
             "learned_terms에는 이번에 설명한 용어 중 glossary에 있는 것만 넣는다. JSON 도구로 답한다."
         )
