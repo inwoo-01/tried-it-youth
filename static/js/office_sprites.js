@@ -359,6 +359,18 @@
     });
   };
 
+  // 대화창 초상화: 지도 스프라이트(앞모습)의 머리~가슴(위 15행)을 16×16 정사각형에 크게 그린다.
+  // 지도에서 보던 그 사람과 같은 그림이라 누가 말하는지 바로 알 수 있다. 바탕은 밝은 판.
+  window.drawOfficePortrait = function (canvas, kind, scale = 10) {
+    if (!canvas || !(kind === "ai" || PEOPLE[kind])) return;
+    const fill = pen(canvas, 16, 16, scale);
+    fill(0, 0, 16, 16, "#d9edf0");
+    fill(0, 13, 16, 3, "#b9d6dc");
+    const clip = (x, y, w, h, color) => { if (y < 15) fill(x, y + 1, w, Math.min(h, 15 - y), color); };
+    if (kind === "ai") robot(clip);
+    else person(clip, PEOPLE[kind], "down", 0);
+  };
+
   // 페이지의 [data-sprite] 캔버스를 한 번에 그립니다.
   window.drawOfficeSprites = function (scope = document) {
     scope.querySelectorAll("canvas[data-sprite]").forEach((canvas) => window.drawOfficeSprite(canvas, canvas.dataset.sprite));

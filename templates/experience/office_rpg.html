@@ -15,7 +15,7 @@
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261121-t10b">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-f9b">
 <link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-t1c">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
@@ -145,8 +145,8 @@
       </div>
 
       {% comment %}
-        출근 인트로가 끝난 직후 사무실 지도 위 아래쪽 1/4에 뜨는 주인공 대화창.
-        지도를 가리지 않도록 어두운 막 없이 띄우고, 닫으면 바로 이동할 수 있습니다(office_mail.js showTalk).
+        지도 위 아래쪽 1/4에 뜨는 대화창: 출근 직후 주인공 속마음, NPC 대화(초상화 + 대사 1~3줄 + 다음/닫기 + 선택지).
+        지도를 가리지 않도록 어두운 막 없이 띄우고, 닫으면 바로 이동할 수 있습니다(office_mail.js openTalk·npcTalk).
       {% endcomment %}
       <div class="office-talk is-hidden" id="office-talk" role="dialog" aria-modal="false" aria-labelledby="office-talk-name">
         <div class="story-dialog office-talk-box">
@@ -154,6 +154,7 @@
           <b class="story-name" id="office-talk-name">신입사원</b>
           <p class="story-text"><span class="visually-hidden" id="office-talk-full"></span><span class="story-typed" id="office-talk-typed" aria-hidden="true"></span></p>
           <button type="button" class="story-next" data-task="close-talk">업무 시작 ▶</button>
+          <div class="office-talk-choices" id="office-talk-choices" role="group" aria-label="대화 선택지"></div>
         </div>
       </div>
 
@@ -212,9 +213,9 @@
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
 <script src="{% static 'js/josa.js' %}?v=20261121-j1" defer></script>
 <script src="{% static 'js/office_scene.js' %}?v=20261121-x5" defer></script>
-<script src="{% static 'js/office_sprites.js' %}?v=20261121-i8" defer></script>
+<script src="{% static 'js/office_sprites.js' %}?v=20261121-t10" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261121-f7" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-f9" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-t10" defer></script>
 {% endblock %}

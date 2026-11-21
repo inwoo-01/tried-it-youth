@@ -352,3 +352,16 @@
 @media (prefers-reduced-motion: reduce) {
   .office-rpg .select-card canvas, .office-rpg .select-card { animation: none !important; }
 }
+
+/* 6차-10: NPC 대화 선택지(마지막 대사에서만). 대사 아래 왼쪽, 다음/닫기 버튼과 같은 픽셀 버튼 */
+.office-rpg .office-talk-choices { position: absolute; left: 24px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+.office-rpg .office-talk-choices:empty { display: none; }
+.office-rpg .office-talk-choice {
+  padding: 5px 12px; border: 0; font-family: "Galmuri9", sans-serif; font-size: 13px; color: #fff; background: #3c8fb0;
+  box-shadow: 0 -2px #1d3040, 0 2px #1d3040, -2px 0 #1d3040, 2px 0 #1d3040; cursor: pointer;
+}
+.office-rpg .office-talk-choice:hover { background: #4aa3c6; }
+.office-rpg .office-talk-choice:focus-visible { outline: 3px solid #f5bc65; outline-offset: 4px; }
+@media (max-width: 650px) { .office-rpg .office-talk-choices { left: 14px; bottom: 10px; gap: 6px; } .office-rpg .office-talk-choice { font-size: 12px; padding: 4px 8px; } }
+/* 대화창 대사는 어절 단위로만 줄바꿈("쓰였는/지"처럼 끊기지 않게) */
+.office-rpg .office-talk .story-text { word-break: keep-all; overflow-wrap: anywhere; }
