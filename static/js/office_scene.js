@@ -134,9 +134,20 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     fill(x-6,y0,20,y1-y0,"#cfc6b4");
     fill(x-6,y0,2,y1-y0,"#a99f8b"); fill(x+12,y0,2,y1-y0,"#a99f8b");
     for(let y=y0+10;y<y1;y+=14) fill(x-4,y,16,1,"#b8ae99");
-    // 문틀: 양쪽 벽 rect 끝 10px 안에만 그린다
-    fill(x,y0-10,8,10,"#6b4a34"); fill(x+2,y0-8,4,6,"#a8784e");
-    fill(x,y1,8,10,"#6b4a34"); fill(x+2,y1+2,4,6,"#a8784e");
+    // 문 앞 매트(복도 쪽): 고무 테두리 + 코코넛 섬유 결. 바닥에 납작하게 깔린 판이라 그림자 없이 그린다
+    // 문 폭의 절반 길이, 복도 쪽으로 넓게 깐 짧은 매트(길쭉하면 벤치처럼 보인다)
+    const mw=32, mh=Math.round((y1-y0)/2), mx = inward<0 ? x+8+2 : x-2-mw, my=Math.round((y0+y1-mh)/2);
+    fill(mx,my,mw,mh,"#5a4d43");
+    fill(mx+2,my+2,mw-4,mh-4,"#a5845b");
+    fill(mx+5,my+5,mw-10,mh-10,"#8f6f4a");
+    for(let ry=my+7;ry<my+mh-6;ry+=3) fill(mx+7,ry,mw-14,1,"#7d603f");
+    fill(mx+2,my+2,mw-4,1,"#bf9d70");
+    // 문틀: 벽 끝에서 14px, 벽(8px)보다 양옆 3px씩 두꺼운 나무 기둥
+    for(const fy of [y0-14, y1]) {
+      fill(x-3,fy,14,14,"#5a3c28");
+      fill(x-1,fy+2,10,10,"#8f6440"); fill(x-1,fy+2,10,2,"#b98a5a");
+      fill(x-3,fy===y1?fy+14:fy-2,14,2,"#3a271a");
+    }
     // 문짝: 문틀에서 방 안쪽으로 열려 벽과 수직으로 놓인 나무판 + 손잡이
     const leaf=46, thick=10, lx = inward<0 ? x-leaf : x+8;
     for(const ly of [y0, y1-thick]) {
