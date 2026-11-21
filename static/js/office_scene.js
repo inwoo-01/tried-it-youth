@@ -111,17 +111,25 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     // 벽 앞면 아래 바닥에 1px 그림자 줄: 벽이 바닥 위에 서 있는 느낌을 준다
     fill(x+8,top+face,w-16,1,shade(room.floor,.62));
   }
-  // 출입문: 벽이 끊긴 자리에 문지방, 양쪽 벽 끝에 문틀, 방 안쪽에 발판 매트를 둡니다.
+  // 출입문(양여닫이): 벽이 끊긴 자리에 문지방 타일, 양쪽 벽 끝에 나무 문틀,
+  // 문틀에 달린 문짝 두 장이 방 안쪽으로 90° 열린 모양. 모두 그림이라 충돌 판정은 벽 rect 그대로입니다.
   function doorway(door) {
     const {x,y0,y1,side}=door, inward = side==="left" ? -1 : 1;
-    fill(x,y0,8,y1-y0,"#cdbb98");
-    for(let y=y0+6;y<y1;y+=12) fill(x+2,y,4,2,"#b29c76");
-    // 문틀은 양쪽 벽 rect 끝 10px 안에만 그려 충돌 영역 밖으로 나가지 않습니다.
-    fill(x,y0-10,8,10,"#4f5a57"); fill(x+2,y0-8,4,6,"#9aa49d");
-    fill(x,y1,8,10,"#4f5a57"); fill(x+2,y1+2,4,6,"#9aa49d");
-    const matW=26, matX = inward<0 ? x-matW-2 : x+10;
-    box(matX,y0+14,matW,y1-y0-28,"#7d9c8e","#58766b",3);
-    for(let y=y0+22;y<y1-22;y+=8) fill(matX+6,y,matW-12,2,"#6a897c");
+    // 문지방: 벽 두께보다 양옆으로 6px씩 넓게, 바닥과 다른 돌 타일
+    fill(x-6,y0,20,y1-y0,"#cfc6b4");
+    fill(x-6,y0,2,y1-y0,"#a99f8b"); fill(x+12,y0,2,y1-y0,"#a99f8b");
+    for(let y=y0+10;y<y1;y+=14) fill(x-4,y,16,1,"#b8ae99");
+    // 문틀: 양쪽 벽 rect 끝 10px 안에만 그린다
+    fill(x,y0-10,8,10,"#6b4a34"); fill(x+2,y0-8,4,6,"#a8784e");
+    fill(x,y1,8,10,"#6b4a34"); fill(x+2,y1+2,4,6,"#a8784e");
+    // 문짝: 문틀에서 방 안쪽으로 열려 벽과 수직으로 놓인 나무판 + 손잡이
+    const leaf=46, thick=10, lx = inward<0 ? x-leaf : x+8;
+    for(const ly of [y0, y1-thick]) {
+      fill(lx,ly+thick,leaf,3,"#5e534e40");
+      fill(lx,ly,leaf,thick,"#7a5530"); fill(lx+2,ly+2,leaf-4,thick-4,"#b98a5a");
+      fill(lx+2,ly+2,leaf-4,2,"#d3a874");
+      fill(inward<0 ? lx+5 : lx+leaf-9, ly+thick/2-2, 4, 4, "#f5d58a");
+    }
   }
 
   // 아래나 위에 빈 여백을 만들지 않고 지도 전체를 바닥·방·가구로 채웁니다.
