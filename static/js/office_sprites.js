@@ -13,7 +13,7 @@
   const SKIN = "#f2c7a0";
 
   const PEOPLE = {
-    manager:   { hair: "#4a4a52", temple: "#9aa0a6", jacket: "#2b3440", shirt: "#e8eef0", tie: "#b5574f", glasses: true },
+    manager:   { hair: "#4a4a52", temple: "#9aa0a6", jacket: "#2b3440", shirt: "#e8eef0", tie: "#b5574f" },
     director:  { hair: "#20303a", temple: "#9aa0a6", jacket: "#47616e", shirt: "#e8eef0", tie: "#3c8fb0", beard: true },
     assistant: { hair: "#6b4a34", long: true, jacket: "#7a6aa0", shirt: "#faf3e6", skirt: "#2f4a5c" },
     marketing: { hair: "#3a2a24", bob: true, jacket: "#b5716a", shirt: "#faf3e6", skirt: "#2f4a5c", laptop: true },
