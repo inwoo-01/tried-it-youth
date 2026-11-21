@@ -18,7 +18,6 @@
     assistant: { hair: "#6b4a34", long: true, jacket: "#7a6aa0", shirt: "#faf3e6", skirt: "#2f4a5c" },
     marketing: { hair: "#3a2a24", bob: true, jacket: "#b5716a", shirt: "#faf3e6", skirt: "#2f4a5c", laptop: true },
     hr:        { hair: "#3a2a24", jacket: "#557f8b", shirt: "#faf3e6", tie: null, lanyard: true },
-    staff:     { hair: "#20303a", jacket: "#6b8f5e", shirt: "#faf3e6", tie: null, lanyard: true },
     "player-female": { hair: "#3a2a24", long: true, jacket: "#5a7d9a", shirt: "#faf3e6", skirt: "#2f4a5c", badge: true },
     "player-male":   { hair: "#3a2a24", jacket: "#3c5a73", shirt: "#faf3e6", tie: "#f5bc65", badge: true },
   };

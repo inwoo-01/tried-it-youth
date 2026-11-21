@@ -997,12 +997,5 @@
       "icon": "☕",
       "radius": 65
     }
-  },
-  "patrol": {
-    "sprite": "staff",
-    "x": 800,
-    "y0": 470,
-    "y1": 985,
-    "speed": 70
   }
 }

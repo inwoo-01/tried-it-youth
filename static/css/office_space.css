@@ -72,10 +72,6 @@
 }
 @keyframes office-player-ring { 50% { box-shadow: 0 0 0 3px #f5bc65; background: #f5bc6555; } }
 
-/* 복도 순찰 직원: 장식용이라 클릭되지 않고 주인공 아래에 그린다 */
-.office-rpg .office-world .office-patrol { position: absolute; display: flex; flex-direction: column; align-items: center; z-index: 2; pointer-events: none; }
-.office-rpg .office-world .office-patrol.is-walking > .spot-sprite { animation: office-space-walk .3s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce) { .office-rpg .office-world .office-patrol.is-walking > .spot-sprite { animation: none; } }
 
 /* 지금 할 일: 목표 머리 위에 "!" (단계가 넘어가면 다음 목표로 이동) */
 .office-rpg .office-world .office-hotspot.is-quest { z-index: 4; }

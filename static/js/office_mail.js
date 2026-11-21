@@ -170,7 +170,6 @@
       : s.stress === 10 ? "많이 긴장했네요. 잠깐 휴식을 취해보세요." : "업무 사이 화장실·탕비실에서 잠깐 쉬어가도 좋아요.";
     drawOfficeScene($("office-canvas"), s, data.office_map);
     movement.sync(data.office_map, s.position);
-    window.startOfficePatrol?.($("office-world"), data.office_map);
     markQuest();
   }
 
