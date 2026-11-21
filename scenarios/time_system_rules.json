@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "start": "09:00",
+  "end": "18:00",
+  "action_minutes": {
+    "read": 7.5,
+    "ask": 15.0,
+    "chat": 15.0,
+    "save_work": 30.0,
+    "request_review": 30.0,
+    "send": 30.0,
+    "report_sent": 15.0,
+    "rest": 22.5
+  },
+  "tile_pixels": 40,
+  "walk_tiles": 20,
+  "walk_minutes": 7.5,
+  "late_stress": 1,
+  "incomplete_stress": 1,
+  "double_charge_late_and_incomplete": false,
+  "finish_early_when_all_done": true
+}

@@ -6,7 +6,8 @@
 .office-page-main { box-sizing: border-box; width: 100%; min-height: 100vh; min-height: 100dvh; padding: 16px; display: grid; place-items: center; }
 .office-frame {
   box-sizing: border-box; position: relative; isolation: isolate; overflow: hidden;
-  width: min(1560px, 100%); height: min(960px, calc(100vh - 32px)); height: min(960px, calc(100dvh - 32px));
+  /* 큰 화면에서도 최대 크기 제한 없이 화면을 채운다(바깥 여백은 .office-page-main padding 16px만) */
+  width: 100%; height: calc(100vh - 32px); height: calc(100dvh - 32px);
   min-height: min(540px, calc(100vh - 32px)); min-height: min(540px, calc(100dvh - 32px));
   padding: 0; border: 3px solid #839e99; border-radius: 12px;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
@@ -43,6 +44,12 @@
 .office-frame #office-stress-help { font-size: 13px; }
 .office-frame .office-hintbar { min-height: 40px; padding: 10px 16px; gap: 8px; font-size: 13px; border-top: 1px solid #405b64; }
 .office-frame .office-hintbar > span:last-child { display: none; }
+/* 이동 안내 줄은 화면에서 숨기고 화면 낭독기용으로만 둔다(Bootstrap CDN이 막혀도 숨김 유지) */
+.office-frame .office-hintbar.visually-hidden {
+  position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important; border: 0 !important;
+}
 .office-frame .office-sidebar {
   display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
   align-content: start; min-height: 0; gap: 0; overflow: auto; overscroll-behavior: contain;
@@ -109,14 +116,14 @@
 @media (max-width: 760px) {
   .office-page-main { padding: 6px; }
   .office-frame { height: calc(100vh - 12px); height: calc(100dvh - 12px); min-height: 0; border-width: 2px; border-radius: 8px; }
-  .office-frame .office-top { flex-wrap: wrap; gap: 10px; padding: 10px; }
+  .office-frame .office-top { flex-wrap: nowrap; gap: 10px; padding: 10px; }
   .office-frame .office-brand { min-width: 0; }
   .office-frame .office-brand h1 { font-size: 20px; }
   .office-frame .office-brand h1 > span { display: none; }
   .office-frame .brand-symbol { width: 30px; height: 30px; font-size: 20px; border-width: 2px; }
-  .office-frame .office-top-actions { flex: 1 1 100%; justify-content: flex-start; gap: 6px; }
-  .office-frame .office-top-actions .office-btn.small { min-height: 34px; font-size: 12px; padding: 5px 7px; }
-  .office-frame .office-wallet { position: absolute; top: 10px; right: 10px; margin-left: 0; font-size: 12px; padding: 6px; }
+  .office-frame .office-top-actions { flex: 0 0 auto; margin-left: auto; gap: 8px; }
+  .office-frame .office-icon-btn { height: 36px; padding: 0 8px; }
+  .office-frame .office-menu { right: 8px; width: min(300px, calc(100vw - 32px)); }
   .office-frame .office-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 160px; }
   .office-frame .office-panel-head { padding: 8px 10px; font-size: 12px; }
   .office-frame .office-panel-head > span { font-size: 11px; }
@@ -148,3 +155,186 @@
   .office-frame .office-layout { grid-template-rows: minmax(0, 1fr) 110px; }
   .office-frame .office-brand { display: none; }
 }
+
+/* ── 상단 바: 메일·골드·메뉴(☰) 작은 도트 버튼만 ── */
+.office-frame .office-top-actions { flex-wrap: nowrap; }
+.office-frame .office-icon-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 0;
+  font-family: "Galmuri11", system-ui, sans-serif; font-size: 13px; color: #ffe7a3; background: #1d3040; cursor: pointer;
+  box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-icon-btn:hover { background: #24405a; }
+.office-frame .office-icon-btn:focus-visible { outline: 3px solid #80dbd5; outline-offset: 4px; }
+.office-frame .office-icon-btn[aria-expanded="true"] { background: #24405a; box-shadow: 0 -2px #80dbd5, 0 2px #80dbd5, -2px 0 #80dbd5, 2px 0 #80dbd5; }
+.office-frame .office-icon-btn canvas { width: 24px; height: 24px; image-rendering: pixelated; }
+.office-frame .office-badge {
+  position: absolute; top: -8px; right: -8px; min-width: 18px; padding: 1px 4px; text-align: center;
+  font-size: 11px; line-height: 16px; color: #fff; background: #d9534f; box-shadow: 0 0 0 2px #121d28;
+}
+.office-frame .office-badge[hidden] { display: none; }
+
+/* 메뉴: 헤더 오른쪽 아래로 펼치고, 초기화는 맨 아래에 구분합니다. */
+.office-frame .office-top { position: relative; }
+.office-frame .office-menu {
+  position: absolute; z-index: 60; top: calc(100% + 6px); right: 16px; width: 320px; max-height: calc(100vh - 140px); overflow: auto;
+  display: grid; gap: 6px; padding: 12px; font-family: "Galmuri11", system-ui, sans-serif; color: #e6f2f4; background: #1d3040;
+  box-shadow: 0 -3px #47616e, 0 3px #47616e, -3px 0 #47616e, 3px 0 #47616e, 6px 8px #0a121988;
+}
+.office-frame .office-menu.is-hidden { display: none; }
+.office-frame .office-menu-player { margin: 0 0 4px; padding: 6px 8px; font-size: 13px; color: #20303a; background: #f5bc65; }
+.office-frame .office-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; text-align: left;
+  font: inherit; font-size: 14px; color: #e6f2f4; background: #24405a; cursor: pointer;
+}
+.office-frame .office-menu-item:hover, .office-frame .office-menu-item:focus-visible { background: #2f5170; outline: none; box-shadow: inset 3px 0 #80dbd5; }
+.office-frame .office-menu-item canvas { width: 32px; height: 32px; image-rendering: pixelated; } /* 16×16 원본의 2배 */
+.office-frame .office-menu-reset { margin-top: 6px; padding-top: 10px; border-top: 1px solid #80525b; }
+.office-frame .office-menu-item.danger { justify-content: center; font-size: 13px; color: #ffe5e2; background: #5a3940; }
+.office-frame .office-menu-item.danger:hover, .office-frame .office-menu-item.danger:focus-visible { background: #74434a; box-shadow: inset 3px 0 #ffb4ab; }
+.office-frame .office-menu-people { display: grid; gap: 6px; margin-top: 6px; padding-top: 10px; box-shadow: inset 0 2px #2f4555; }
+.office-frame .office-menu-people .office-eyebrow { font-size: 11px; color: #80dbd5; }
+.office-frame .office-menu .office-npc-row { display: flex; align-items: center; gap: 10px; margin: 0; }
+.office-frame .office-menu .office-npc-row canvas { width: 32px; height: 48px; image-rendering: pixelated; flex: none; } /* 16×24 원본의 2배 */
+.office-frame .office-menu .office-npc-row canvas[data-sprite="desk"] { height: 32px; }
+.office-frame .office-menu .office-npc-row b { display: block; font-size: 13px; font-weight: 400; }
+.office-frame .office-menu .office-npc-row small { font-size: 11px; color: #a9c4cc; }
+
+/* ── 2차: 얇은 헤더 + 지도 위 오버레이 HUD + 접이식 드로어 ──
+   사이드바 열과 하단 키 가이드 행을 없애 지도가 프레임을 가득 쓰고, 정보는 지도 위에 겹쳐 띄운다. */
+.office-frame { grid-template-rows: auto minmax(0, 1fr); }
+.office-frame .office-top { padding: 6px 12px; gap: 10px; }
+.office-frame .office-brand { min-width: 0; gap: 10px; }
+.office-frame .brand-symbol { width: 30px; height: 30px; font-size: 18px; border-width: 2px; box-shadow: 2px 2px #080d12; }
+.office-frame .office-brand h1 { font-size: 18px; line-height: 1.1; letter-spacing: -.4px; }
+.office-frame .office-heading { display: block; margin-top: 2px; font-size: 12px; color: #bed8df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.office-frame .office-icon-btn { height: 34px; padding: 0 8px; }
+.office-frame .office-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.office-frame .office-game-panel { grid-template-rows: minmax(0, 1fr); }
+.office-frame .office-toast { bottom: 16px; }
+
+/* HUD: 픽셀 테두리의 반투명 판. 지도 클릭을 막지 않도록 버튼만 누를 수 있다 */
+.office-frame .office-hud {
+  position: absolute; z-index: 6; pointer-events: none; padding: 6px 10px;
+  font-family: "Galmuri11", system-ui, sans-serif; font-size: 12px; line-height: 16px; color: #fff8e5;
+  background: #121d28d0; box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-hud-stress { top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; }
+.office-frame .office-hud-stress label { margin: 0; font-weight: 400; }
+.office-frame .office-hud-stress meter { width: 72px; height: 10px; }
+.office-frame .office-hud-quest { top: 10px; right: 10px; max-width: min(340px, 55%); display: grid; gap: 2px; }
+.office-frame .office-hud-quest small { font-size: 12px; color: #80dbd5; }
+.office-frame .office-hud-quest b { font-weight: 400; }
+.office-frame .office-hud-quest .office-next-day { pointer-events: auto; margin: 4px 0 0; padding: 4px 8px; font-size: 12px; }
+
+/* 키 가이드: 들어올 때 잠깐 보였다가 사라진다(is-shown을 다시 붙이면 다시 재생) */
+.office-frame .office-keyguide {
+  position: absolute; z-index: 6; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 14px; padding: 8px 14px; white-space: nowrap; pointer-events: none; opacity: 0;
+  font-family: "Galmuri11", system-ui, sans-serif; font-size: 12px; color: #d9edf0; background: #121d28e6;
+  box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-keyguide.is-shown { animation: office-keyguide 6s forwards; }
+@keyframes office-keyguide { 0% { opacity: 0; } 6%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.office-frame .office-keyguide kbd, .office-frame .office-guide-keys kbd {
+  padding: 1px 5px; border: 1px solid #597c7a; border-radius: 0; background: #304d55; color: #f1f5df; font-size: 12px; box-shadow: 0 2px #091b23;
+}
+.office-frame .office-guide-keys { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; font-size: 14px; }
+
+/* 드로어: 기본 닫힘(화면 밖), 지도 오른쪽 위에 겹쳐 열림. 지도 크기는 바뀌지 않는다 */
+.office-frame .office-drawer {
+  position: absolute; z-index: 8; top: 0; right: 0; bottom: 0; width: min(340px, 88%); overflow: auto; overscroll-behavior: contain;
+  background: #1a303bf5; border-left: 2px solid #506d70; box-shadow: -8px 0 24px #0006;
+  transform: translateX(102%); visibility: hidden; transition: transform .2s steps(4), visibility 0s .2s;
+}
+.office-frame .office-drawer.is-open { transform: none; visibility: visible; transition: transform .2s steps(4); }
+.office-frame .office-notes .office-disclaimer { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .office-frame .office-drawer, .office-frame .office-drawer.is-open { transition: none; }
+  .office-frame .office-keyguide.is-shown { animation: office-keyguide-static 6s forwards; }
+  @keyframes office-keyguide-static { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+}
+@media (max-width: 760px) {
+  .office-frame .office-layout, .office-frame .office-game-panel { grid-template-rows: minmax(0, 1fr); }
+  .office-frame .office-top { padding: 6px 8px; }
+  .office-frame .office-heading { display: none; }
+  .office-frame .office-hud-quest { max-width: 52%; }
+  .office-frame .office-keyguide { gap: 8px; padding: 6px 8px; font-size: 11px; }
+  .office-frame .office-keyguide > span:nth-child(4) { display: none; }
+}
+@media (max-width: 760px) and (max-height: 650px) {
+  .office-frame .office-layout { grid-template-rows: minmax(0, 1fr); }
+}
+/* 12×12 아이콘을 메뉴 항목(16×16용 32px 칸)에 넣을 때는 2배(24px)로 맞춘다 */
+.office-frame .office-menu-item canvas[data-sprite^="icon-"] { width: 24px; height: 24px; margin: 4px; }
+
+/* 3차: HUD는 지도 위가 아니라 장식 여백에 둔다(fitMap()이 --map-l/t/w/h/wall과 data-layout을 정함)
+   좌우 여백: 스트레스 왼쪽 · 트래커 오른쪽(지도 위쪽 높이에 맞춤) / 위아래 여백: 스트레스 지도 위 · 트래커 지도 아래 */
+.office-frame .office-game-panel[data-layout] .office-hud { max-width: none; box-sizing: border-box; }
+.office-frame .office-game-panel[data-layout="sides"] .office-hud-stress {
+  left: 10px; top: var(--map-t); width: calc(var(--map-l) - var(--map-wall) - 20px);
+  flex-direction: column; align-items: stretch; gap: 4px;
+}
+.office-frame .office-game-panel[data-layout="sides"] .office-hud-stress meter { width: 100%; }
+.office-frame .office-game-panel[data-layout="sides"] .office-hud-quest {
+  right: 10px; top: var(--map-t); width: calc(var(--map-l) - var(--map-wall) - 20px);
+}
+.office-frame .office-game-panel[data-layout="stack"] .office-hud-stress {
+  left: var(--map-l); top: auto; bottom: calc(100% - var(--map-t) + var(--map-wall) + 6px);
+}
+.office-frame .office-game-panel[data-layout="stack"] .office-hud-quest {
+  left: var(--map-l); right: auto; width: var(--map-w); top: calc(var(--map-t) + var(--map-h) + var(--map-wall) + 6px);
+}
+
+/* '다음 날 출근' 버튼: 트래커 글자와 구분되는 금색 픽셀 버튼. 하루 목표를 다 마쳤을 때만 보인다 */
+.office-frame .office-hud-quest .office-next-day {
+  display: block; width: 100%; margin: 8px 0 0; padding: 7px 10px; border: 0; border-radius: 0; text-align: center;
+  font: 400 12px/16px "Galmuri11", system-ui, sans-serif; color: #20303a; background: #f5bc65; cursor: pointer; pointer-events: auto;
+  word-break: keep-all; text-wrap: balance;
+  box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a, 0 5px #af7c3d;
+  animation: office-next-day 1.2s steps(2) infinite;
+}
+.office-frame .office-hud-quest .office-next-day:hover,
+.office-frame .office-hud-quest .office-next-day:focus-visible { background: #ffd38a; outline: 3px solid #80dbd5; outline-offset: 4px; }
+@keyframes office-next-day { 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .office-frame .office-hud-quest .office-next-day { animation: none; } }
+/* 트래커·스트레스 문구는 어절 단위로만 줄바꿈("마쳤어/요!"처럼 끊기지 않게) */
+.office-frame .office-hud { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 4차: 드로어의 업무 5단계 목록(완료·현재 표시). 트래커에는 지금 단계 한 줄만 둔다 */
+.office-frame .office-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; word-break: keep-all; }
+.office-frame .office-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9fb3ba; }
+.office-frame .office-steps li b {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; font: 400 12px/1 "Galmuri11", sans-serif;
+  color: #c3d6db; background: #24405a; box-shadow: 0 0 0 2px #47616e;
+}
+.office-frame .office-steps li.done { color: #8adbb1; }
+.office-frame .office-steps li.done b { color: #144937; background: #8adbb1; box-shadow: 0 0 0 2px #5fae86; }
+.office-frame .office-steps li.now { color: #fff8e5; font-weight: 700; }
+.office-frame .office-steps li.now b { color: #20303a; background: #f5bc65; box-shadow: 0 0 0 2px #af7c3d; }
+.office-frame .office-hud-quest b { white-space: normal; word-break: keep-all; }
+/* 트래커는 한 줄 고정(혹시 넘치면 말줄임). 단계 문구는 HUD 폭에 맞게 짧게 둔다 */
+.office-frame .office-hud-quest b#office-next-action { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 드로어 글도 어절 단위로만 줄바꿈 */
+.office-frame .office-drawer { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 6차-11: 잠긴 일차 칸. 자물쇠 도트 + "DAY N 완료 후 열림" 말풍선(마우스를 올리거나 키보드 초점일 때) */
+.office-frame .office-week-progress .day-cell { position: relative; }
+.office-frame .office-week-progress .day-cell.locked {
+  display: flex; align-items: center; justify-content: center; gap: 2px; color: #8ea2ab; background: #26394a; cursor: help;
+}
+.office-frame .office-week-progress .day-cell.locked canvas { width: 12px; height: 12px; image-rendering: pixelated; flex: none; }
+.office-frame .office-week-progress .day-cell.locked:focus-visible { outline: 2px solid #80dbd5; outline-offset: 1px; }
+.office-frame .office-week-progress .day-cell.locked:hover::after,
+.office-frame .office-week-progress .day-cell.locked:focus-visible::after {
+  content: attr(data-tip); position: absolute; z-index: 5; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  padding: 2px 6px; font: 400 12px/16px "Galmuri11", system-ui, "Noto Sans KR", sans-serif; white-space: nowrap; pointer-events: none;
+  color: #fff8e5; background: #121d28; box-shadow: 0 -2px #121d28, 0 2px #121d28, -2px 0 #121d28, 2px 0 #121d28;
+}
+/* 오른쪽 끝 칸은 말풍선을 오른쪽에 맞춰 드로어 밖으로 넘치지 않게 */
+.office-frame .office-week-progress .day-cell.locked:nth-child(n+5):hover::after,
+.office-frame .office-week-progress .day-cell.locked:nth-child(n+5):focus-visible::after { left: auto; right: 0; transform: none; }
+
+/* 6차-11: 상점 구매 불가 이유. 가격은 따로 보이고, 버튼에는 "구매 완료"·"40G 더 필요" */
+.office-rpg .office-shop-item .office-shop-price { font-size: 12px; color: #8a6a44; }
+.office-rpg .office-shop-item.is-short .office-btn:disabled { color: #8a4b3c; background: #f3e2d8; box-shadow: none; border: 1px dashed #c9937f; opacity: 1; }
+.office-rpg .office-shop-item.is-owned .office-btn:disabled { color: #2f6b53; background: #dff3e8; box-shadow: none; opacity: 1; }

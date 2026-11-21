@@ -72,15 +72,15 @@ def walk(client, waypoints):
 def go(client, place):
     current = state(client)["state"]["position"]
     layout = office_space.office_map()
-    # 방 안에서는 출입문 높이로 나온 뒤 중앙 동선으로 복귀합니다.
+    # 방 안에서는 출입문 높이로 나온 뒤, 그 방의 복도 경로(route)를 거꾸로 따라 중앙 동선으로 복귀합니다.
     for room in layout["rooms"]:
         x,y,w,h = room["rect"]
         if x < current["x"] < x+w and y < current["y"] < y+h:
-            walk(client,[(current["x"],room["door_y"]),(800,room["door_y"])])
+            walk(client,[(current["x"],room["door_y"])] + [tuple(p) for p in reversed(room["route"])])
             break
     target = layout["places"][place]
     room = next(room for room in layout["rooms"] if room["id"] == target["room"])
-    walk(client, [(800,room["door_y"]),(target["x"],room["door_y"]),(target["x"],target["y"])])
+    walk(client, [tuple(p) for p in room["route"]] + [(target["x"],room["door_y"]),(target["x"],target["y"])])
     return post(client, "visit", place=place)
 
 
@@ -150,7 +150,10 @@ def test_both_rooms_reduce_stress_once_and_visits_survive_reload(client):
     assert state(client)["state"]["last_place"] == "pantry"
 
 
-def test_zero_and_maximum_stress_and_no_game_over(client):
+def test_zero_and_maximum_stress_and_no_game_over(client, monkeypatch):
+    from experience.services import office_time
+    # 상한의 반복 실패는 시간 한도와 분리합니다. 실제 시간 경계는 test_office_time에서 검증합니다.
+    monkeypatch.setattr(office_time, "cost", lambda *args: 0)
     start(client)
     go(client,"toilet")
     rested = post(client,"rest",place="toilet")
@@ -163,7 +166,10 @@ def test_zero_and_maximum_stress_and_no_game_over(client):
     assert post(client,"next")["state"]["mission_index"] == 1
 
 
-def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client):
+def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client, monkeypatch):
+    from experience.services import office_time
+    # 여러 날의 휴식·스트레스 보존을 시간 한도와 분리해 확인합니다.
+    monkeypatch.setattr(office_time, "cost", lambda *args: 0)
     start(client)
     for _ in range(4):
         send(client)
@@ -175,7 +181,9 @@ def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client):
     assert advanced["state"]["rest_available"]["pantry"]
     assert post(client,"rest",place="pantry")["state"]["stress"] == 0
     for _ in range(2):
-        send(client,True); post(client,"next")
+        send(client,True)
+        if not state(client)["state"]["day_finished"]:
+            post(client,"next")
     # 다음 날에도 스트레스·휴식·방문 기록 자체는 초기화하지 않습니다.
     before = state(client)["state"]
     after = post(client,"next_day")["state"]
@@ -240,8 +248,9 @@ for (const place of ['toilet','pantry']) {
   const target = map.places[place], path = [];
   const currentRoom = map.rooms.find(r=>previous.x>r.rect[0]&&previous.x<r.rect[0]+r.rect[2]&&previous.y>r.rect[1]&&previous.y<r.rect[1]+r.rect[3]);
   const room = map.rooms.find(r=>r.id===target.room);
-  const waypoints = currentRoom ? [{x:previous.x,y:currentRoom.door_y},{x:800,y:currentRoom.door_y}] : [];
-  waypoints.push({x:800,y:room.door_y},{x:target.x,y:room.door_y},{x:target.x,y:target.y});
+  const toPoint = ([x,y]) => ({x,y});
+  const waypoints = currentRoom ? [{x:previous.x,y:currentRoom.door_y}, ...[...currentRoom.route].reverse().map(toPoint)] : [];
+  waypoints.push(...room.route.map(toPoint),{x:target.x,y:room.door_y},{x:target.x,y:target.y});
   for (const to of waypoints) {
     const steps = Math.max(1,Math.ceil(Math.hypot(to.x-previous.x,to.y-previous.y)/20));
     const from = previous;

@@ -20,6 +20,12 @@ staticfiles/
 .idea/
 .DS_Store
 
-
+# 개인 개발 도구·로컬 작업 파일(서버 실행에 필요 없고 팀과 공유하지 않음)
+# Claude Code 설정·에이전트·UI 점검 보고서, Playwright MCP 설정과 실행 기록
+.claude/
 CLAUDE.md
 .mcp.json
+.playwright-mcp/
+
+
+

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 5,
   "width": 1600,
   "height": 1080,
   "radius": 16,
@@ -26,7 +26,17 @@
       "side": "left",
       "floor": "#d7e7e6",
       "line": "#bfd4d3",
-      "pattern": "wood"
+      "pattern": "wood",
+      "route": [
+        [
+          800,
+          210
+        ]
+      ],
+      "team": {
+        "name": "개발팀",
+        "x": 436
+      }
     },
     {
       "id": "meeting",
@@ -40,7 +50,13 @@
       "side": "right",
       "floor": "#ddd8e9",
       "line": "#c8c0dc",
-      "pattern": "carpet"
+      "pattern": "carpet",
+      "route": [
+        [
+          800,
+          210
+        ]
+      ]
     },
     {
       "id": "marketing",
@@ -54,7 +70,17 @@
       "side": "left",
       "floor": "#efddba",
       "line": "#dbc49e",
-      "pattern": "wood"
+      "pattern": "wood",
+      "route": [
+        [
+          800,
+          555
+        ]
+      ],
+      "team": {
+        "name": "마케팅팀",
+        "x": 392
+      }
     },
     {
       "id": "hr",
@@ -68,35 +94,73 @@
       "side": "right",
       "floor": "#dce7cf",
       "line": "#c2d3b6",
-      "pattern": "wood"
+      "pattern": "wood",
+      "route": [
+        [
+          800,
+          555
+        ]
+      ],
+      "team": {
+        "name": "인사·총무팀",
+        "x": 1064
+      }
     },
     {
       "id": "toilet",
       "rect": [
         24,
         736,
-        716,
+        476,
         320
       ],
       "door_y": 920,
       "side": "left",
       "floor": "#d4e8eb",
       "line": "#b8d4d9",
-      "pattern": "tile"
+      "pattern": "tile",
+      "route": [
+        [
+          800,
+          709
+        ],
+        [
+          560,
+          709
+        ],
+        [
+          560,
+          920
+        ]
+      ]
     },
     {
       "id": "pantry",
       "rect": [
-        860,
+        620,
         736,
-        716,
+        956,
         320
       ],
       "door_y": 920,
       "side": "right",
       "floor": "#ead8bd",
       "line": "#d2ba95",
-      "pattern": "tile"
+      "pattern": "tile",
+      "route": [
+        [
+          800,
+          709
+        ],
+        [
+          560,
+          709
+        ],
+        [
+          560,
+          920
+        ]
+      ]
     }
   ],
   "walls": [
@@ -223,13 +287,13 @@
     [
       24,
       736,
-      716,
+      476,
       8
     ],
     [
       24,
       1048,
-      716,
+      476,
       8
     ],
     [
@@ -239,27 +303,27 @@
       320
     ],
     [
-      732,
+      492,
       736,
       8,
       114
     ],
     [
-      732,
+      492,
       990,
       8,
       66
     ],
     [
-      860,
+      620,
       736,
-      716,
+      956,
       8
     ],
     [
-      860,
+      620,
       1048,
-      716,
+      956,
       8
     ],
     [
@@ -269,13 +333,13 @@
       320
     ],
     [
-      860,
+      620,
       736,
       8,
       114
     ],
     [
-      860,
+      620,
       990,
       8,
       66
@@ -339,12 +403,12 @@
     },
     {
       "id": "meeting-screen",
-      "type": "presentation",
+      "type": "projscreen",
       "rect": [
         1110,
-        48,
+        25,
         200,
-        24
+        42
       ],
       "solid": false
     },
@@ -440,9 +504,9 @@
       "id": "wc-stall-a",
       "type": "stall",
       "rect": [
-        90,
+        44,
         780,
-        120,
+        110,
         120
       ],
       "solid": true
@@ -451,9 +515,9 @@
       "id": "wc-stall-b",
       "type": "stall",
       "rect": [
-        260,
+        164,
         780,
-        120,
+        110,
         120
       ],
       "solid": true
@@ -462,21 +526,10 @@
       "id": "wc-stall-c",
       "type": "stall",
       "rect": [
-        430,
+        284,
         780,
-        120,
+        110,
         120
-      ],
-      "solid": true
-    },
-    {
-      "id": "wc-sink",
-      "type": "sink",
-      "rect": [
-        630,
-        790,
-        65,
-        100
       ],
       "solid": true
     },
@@ -484,9 +537,9 @@
       "id": "wc-dryer",
       "type": "dryer",
       "rect": [
-        650,
-        1005,
-        40,
+        450,
+        816,
+        30,
         22
       ],
       "solid": true
@@ -495,9 +548,9 @@
       "id": "pantry-counter",
       "type": "counter",
       "rect": [
-        940,
+        700,
         780,
-        550,
+        560,
         80
       ],
       "solid": true
@@ -506,7 +559,7 @@
       "id": "pantry-table",
       "type": "table",
       "rect": [
-        1180,
+        820,
         930,
         170,
         75
@@ -567,6 +620,468 @@
         40
       ],
       "solid": false
+    },
+    {
+      "id": "office-whiteboard",
+      "type": "whiteboard",
+      "rect": [
+        96,
+        25,
+        132,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "office-clock",
+      "type": "clock",
+      "rect": [
+        318,
+        26,
+        16,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "office-frame",
+      "type": "frame",
+      "rect": [
+        548,
+        28,
+        30,
+        15
+      ],
+      "solid": false
+    },
+    {
+      "id": "office-printer",
+      "type": "printer",
+      "rect": [
+        36,
+        116,
+        46,
+        52
+      ],
+      "solid": true
+    },
+    {
+      "id": "office-bin",
+      "type": "bin",
+      "rect": [
+        340,
+        190,
+        22,
+        26
+      ],
+      "solid": true
+    },
+    {
+      "id": "meeting-notes",
+      "type": "whiteboard",
+      "rect": [
+        904,
+        25,
+        104,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-calendar",
+      "type": "calendar",
+      "rect": [
+        1406,
+        25,
+        22,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-frame",
+      "type": "frame",
+      "rect": [
+        1318,
+        27,
+        26,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "meeting-water",
+      "type": "water",
+      "rect": [
+        886,
+        74,
+        30,
+        46
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-notice",
+      "type": "noticeboard",
+      "rect": [
+        60,
+        381,
+        120,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-poster-a",
+      "type": "frame",
+      "rect": [
+        236,
+        382,
+        22,
+        17
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-poster-b",
+      "type": "frame",
+      "rect": [
+        282,
+        383,
+        20,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-boxes",
+      "type": "boxes",
+      "rect": [
+        200,
+        612,
+        62,
+        36
+      ],
+      "solid": true
+    },
+    {
+      "id": "marketing-banner",
+      "type": "banner",
+      "rect": [
+        636,
+        448,
+        30,
+        60
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-notice",
+      "type": "noticeboard",
+      "rect": [
+        1304,
+        381,
+        82,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "hr-aircon",
+      "type": "aircon",
+      "rect": [
+        918,
+        383,
+        44,
+        14
+      ],
+      "solid": false
+    },
+    {
+      "id": "hr-frame",
+      "type": "frame",
+      "rect": [
+        1166,
+        383,
+        30,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "hr-sidetable",
+      "type": "sidetable",
+      "rect": [
+        1212,
+        614,
+        40,
+        32
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-coatrack",
+      "type": "coatrack",
+      "rect": [
+        1330,
+        596,
+        24,
+        54
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-vanity",
+      "type": "vanity",
+      "rect": [
+        400,
+        760,
+        86,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-sign",
+      "type": "wcsign",
+      "rect": [
+        40,
+        738,
+        34,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "wc-cart",
+      "type": "cart",
+      "rect": [
+        40,
+        980,
+        56,
+        50
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-bin",
+      "type": "bin",
+      "rect": [
+        410,
+        1012,
+        22,
+        26
+      ],
+      "solid": true
+    },
+    {
+      "id": "wc-wet",
+      "type": "wetsign",
+      "rect": [
+        300,
+        960,
+        20,
+        26
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-menu",
+      "type": "noticeboard",
+      "rect": [
+        1500,
+        737,
+        56,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-clock",
+      "type": "clock",
+      "rect": [
+        694,
+        738,
+        16,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-recycle",
+      "type": "recycle",
+      "rect": [
+        650,
+        1010,
+        64,
+        36
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-water",
+      "type": "water",
+      "rect": [
+        744,
+        330,
+        28,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-board",
+      "type": "standboard",
+      "rect": [
+        828,
+        330,
+        28,
+        50
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-vending",
+      "type": "vending",
+      "rect": [
+        588,
+        1002,
+        28,
+        54
+      ],
+      "solid": true
+    },
+    {
+      "id": "aisle-plant-a",
+      "type": "plant",
+      "rect": [
+        746,
+        288,
+        28,
+        36
+      ],
+      "solid": false
+    },
+    {
+      "id": "aisle-plant-b",
+      "type": "plant",
+      "rect": [
+        826,
+        692,
+        28,
+        36
+      ],
+      "solid": false
+    },
+    {
+      "id": "aisle-plant-c",
+      "type": "plant",
+      "rect": [
+        506,
+        1012,
+        28,
+        40
+      ],
+      "solid": false
+    },
+    {
+      "id": "pantry-table-b",
+      "type": "table",
+      "rect": [
+        1100,
+        930,
+        170,
+        75
+      ],
+      "solid": true
+    },
+    {
+      "id": "pantry-sofa",
+      "type": "sofa",
+      "rect": [
+        1300,
+        780,
+        190,
+        40
+      ],
+      "solid": true
+    },
+    {
+      "id": "dev-rack",
+      "type": "serverrack",
+      "rect": [
+        36,
+        190,
+        40,
+        66
+      ],
+      "solid": true
+    },
+    {
+      "id": "dev-cables",
+      "type": "cables",
+      "rect": [
+        78,
+        238,
+        44,
+        10
+      ],
+      "solid": false
+    },
+    {
+      "id": "dev-figure",
+      "type": "figure",
+      "rect": [
+        614,
+        98,
+        12,
+        16
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-moodboard",
+      "type": "moodboard",
+      "rect": [
+        470,
+        381,
+        84,
+        18
+      ],
+      "solid": false
+    },
+    {
+      "id": "marketing-samples",
+      "type": "samplebox",
+      "rect": [
+        272,
+        616,
+        36,
+        28
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-binders",
+      "type": "binders",
+      "rect": [
+        1356,
+        538,
+        34,
+        44
+      ],
+      "solid": true
+    },
+    {
+      "id": "hr-approval",
+      "type": "approval",
+      "rect": [
+        1232,
+        482,
+        52,
+        28
+      ],
+      "solid": false
     }
   ],
   "places": {
@@ -600,11 +1115,6 @@
       "y": 215,
       "room": "office"
     },
-    "board": {
-      "x": 360,
-      "y": 130,
-      "room": "office"
-    },
     "desk": {
       "x": 520,
       "y": 225,
@@ -624,7 +1134,7 @@
       "room": "pantry"
     },
     "toilet": {
-      "x": 560,
+      "x": 340,
       "y": 965,
       "room": "toilet",
       "name": "화장실",
@@ -632,12 +1142,32 @@
       "radius": 65
     },
     "pantry": {
-      "x": 1010,
+      "x": 760,
       "y": 965,
       "room": "pantry",
       "name": "탕비실",
       "icon": "☕",
       "radius": 65
     }
-  }
+  },
+  "walkways": [
+    [
+      782,
+      20,
+      36,
+      707
+    ],
+    [
+      542,
+      691,
+      276,
+      36
+    ],
+    [
+      542,
+      691,
+      36,
+      353
+    ]
+  ]
 }

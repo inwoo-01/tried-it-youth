@@ -123,7 +123,12 @@ def evaluate(method, context):
 
 def context(mission, people, v, identity, recipient, w):
     rules = mission["workflow"]
-    return {"mission_id": mission["id"], "instruction": mission["prompt"],
+    deadline = mission.get("deadline")
+    instruction = mission["prompt"]
+    if deadline:
+        milestone = "팀장 검토 요청" if deadline["milestone"] == "request_review" else "부서 최종 전달"
+        instruction += f"\n마감: {deadline['time']}까지 {milestone}. 퇴근은 18:00."
+    return {"mission_id": mission["id"], "instruction": instruction,
             "delivery_purpose": rules.get("delivery_purpose", "share"),
             "recipient": {k: people[recipient][k] for k in ("id", "name")},
             "expected_recipients": [{k: people[p][k] for k in ("id", "name")} for p in rules["recipients"]],
@@ -142,7 +147,8 @@ def message(state, mission, sender, text, reply, kind, **fields):
     state.setdefault("messenger", []).append(entry)
 
 
-def handle(state, mission, payload, people):
+def handle(state, mission, payload, people, *, evaluate_fn=None, report_text=None):
+    evaluate_work = evaluate_fn or evaluate
     name = payload["action"]
     w, rules = work(state, mission), mission["workflow"]
     if complete(w, rules):
@@ -168,7 +174,7 @@ def handle(state, mission, payload, people):
         c["delivery_recipients"] = c["expected_recipients"]
         c["expected_recipients"] = [c["recipient"]]
         c["approval"] = {"required": False, "status": "not_required", "approved_version": ""}
-        result = evaluate("review", c)
+        result = evaluate_work("review", c)
         record.update(status=result["status"], reply=result["reply"])
         w["reviews"].append(record)
         message(state, mission, people[rules["reviewer"]], "결과물 검토 요청", record["reply"], "review",
@@ -184,7 +190,7 @@ def handle(state, mission, payload, people):
         for item in state["mail"]:
             if item["id"] == d["id"]:
                 item["reported"] = True
-        message(state, mission, people[rules["reviewer"]], "유관부서 정상 수신·노티 완료 보고",
+        message(state, mission, people[rules["reviewer"]], report_text or "유관부서 정상 수신·노티 완료 보고",
                 "현재 승인 버전의 정상 수신과 완료 보고를 확인했어요.", "report",
                 version=v["version"], delivery_id=d["id"], status="completed")
         return {}
@@ -207,7 +213,7 @@ def handle(state, mission, payload, people):
         if existing:
             if existing["recipient"] != recipient or existing["version"] != v["version"]:
                 raise GameError("이미 사용한 발송 요청 ID입니다.", 409)
-            return {}
+            return {"sent_id": existing["id"]}
         record = {"id": "delivery-" + uuid4().hex, "request_id": request_id, "version": v["version"],
                   "recipient": recipient, "at": stamp(), "status": "pending",
                   "dispatch_status": "recorded", "feedback_status": "pending"}
@@ -218,7 +224,7 @@ def handle(state, mission, payload, people):
                               "at": stamp(), "read": True, "success": False,
                               "assisted": any(q["mission_id"] == mission["id"] for q in state["questions"])})
     c = context(mission, people, v, record["id"], record["recipient"], w)
-    result = evaluate("recipient", c)
+    result = evaluate_work("recipient", c)
     # 수신자·승인은 모델에 맡기지 않고 서버 기록으로 확인합니다.
     status = result["status"]
     if status != "error":
@@ -234,7 +240,7 @@ def handle(state, mission, payload, people):
         if item["id"] == record["id"]:
             item.update(success=status == "accepted", delivery_status=status, feedback=record["reply"])
     if status == "error":
-        return {"operation_error": record["reply"]}
+        return {"operation_error": record["reply"], "sent_id": record["id"]}
     key = "recipient-feedback:" + hashlib.sha256(f"{mission['id']}:{record['id']}:{v['version']}:{record['recipient']}".encode()).hexdigest()[:24]
     record["event_key"] = key
     if not any(m.get("event_key") == key for m in state.get("messenger", [])):
@@ -243,4 +249,4 @@ def handle(state, mission, payload, people):
                 submission_id=record["id"], version=v["version"], status=status, next_action=record["next_action"])
         if status == "revision_required":
             office_space.event(state, key, "npc_correction", 1, mission["id"])
-    return {}
+    return {"sent_id": record["id"]}

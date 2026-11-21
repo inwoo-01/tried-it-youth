@@ -1,0 +1,149 @@
+/*
+  6차-13: 메일 앱·공용 모달(상점·퇴근·성장 기록·확인창 등)을 지도 게임 프레임과 같은 디자인 토큰으로 맞춥니다.
+  - 마지막에 불러와 office_rpg.css·office_mail.css·office_frame.css의 같은 요소를 덮습니다(그 파일들은 그대로).
+  - 게임 UI 규칙: 둥근 모서리 대신 box-shadow로 만든 각진 픽셀 테두리, 제목·메뉴·버튼·라벨은 Galmuri11,
+    남색 패널(#1d3040·테두리 #47616e), 금색 버튼(#f5bc65·#af7c3d), 민트 초점(#80dbd5), 종이색 대화창(#faf3e6).
+  - 메일 본문·대화처럼 긴 글은 읽기 쉬운 시스템 글꼴을 유지해 "사내 시스템" 느낌을 남깁니다.
+*/
+.office-rpg {
+  --office-blue: #3c8fb0; --office-navy: #1d3040; --office-navy-2: #24405a; --office-gold-dark: #af7c3d;
+  --office-frame-line: #839e99; --office-dialog-line: #2e414b; --office-paper-head: #efe3c6; --office-paper-line: #d9c7a1;
+  --office-sheet: #fffdf7; --office-sheet-line: #c9d8dc; --office-danger: #d9534f;
+  --office-font: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+  --office-text-font: system-ui, "Noto Sans KR", sans-serif;
+}
+
+/* ── 버튼: 각진 금색 버튼 + 짙은 금색 픽셀 테두리. 보조 버튼은 남색 ── */
+.office-rpg .office-btn {
+  border: 0; border-radius: 0; padding: 7px 12px; font-family: var(--office-font); font-size: 14px; font-weight: 400; line-height: 1.4;
+  color: var(--office-ink); background: var(--office-yellow);
+  box-shadow: 0 -2px var(--office-gold-dark), 0 2px var(--office-gold-dark), -2px 0 var(--office-gold-dark), 2px 0 var(--office-gold-dark), 0 5px #0000002e;
+}
+.office-rpg .office-btn:hover { filter: brightness(1.06); }
+.office-rpg .office-btn:active { transform: translateY(1px); }
+.office-rpg .office-btn:focus-visible { outline: 3px solid var(--office-mint); outline-offset: 4px; }
+.office-rpg .office-btn.muted { color: #e6f2f4; background: var(--office-navy-2); box-shadow: 0 -2px var(--office-border), 0 2px var(--office-border), -2px 0 var(--office-border), 2px 0 var(--office-border), 0 5px #0000002e; }
+.office-rpg .office-btn.danger { color: #ffe5e2; background: #5a3940; box-shadow: 0 -2px #8d545b, 0 2px #8d545b, -2px 0 #8d545b, 2px 0 #8d545b; }
+.office-rpg .office-btn.small { padding: 5px 9px; font-size: 13px; }
+.office-rpg .office-btn:disabled { opacity: .55; filter: none; transform: none; }
+
+/* ── 공용 모달(이야기 장면 모달 .is-story는 제외): 종이색 대화창 + 짙은 픽셀 테두리 ── */
+.office-rpg .office-modal:not(.is-story) {
+  border: 0; border-radius: 0; background: var(--office-paper);
+  box-shadow: 0 -4px var(--office-dialog-line), 0 4px var(--office-dialog-line), -4px 0 var(--office-dialog-line), 4px 0 var(--office-dialog-line), 8px 10px #060d14aa;
+}
+.office-rpg .office-modal:not(.is-story) .office-modal-head { background: var(--office-paper-head); border-bottom: 0; box-shadow: inset 0 -2px var(--office-paper-line); }
+.office-rpg .office-modal:not(.is-story) .office-modal-head h2 { font-family: var(--office-font); font-size: 17px; font-weight: 400; color: var(--office-ink); }
+.office-rpg .office-modal-stress { font-family: var(--office-font); font-size: 13px; }
+.office-rpg .office-close {
+  width: 32px; height: 32px; border: 0; border-radius: 0; font-family: var(--office-font); font-size: 18px; font-weight: 400; line-height: 1;
+  color: var(--office-ink); background: var(--office-sheet);
+  box-shadow: 0 -2px var(--office-dialog-line), 0 2px var(--office-dialog-line), -2px 0 var(--office-dialog-line), 2px 0 var(--office-dialog-line);
+}
+.office-rpg .office-close:hover { background: var(--office-yellow); }
+.office-rpg .office-close:focus-visible { outline: 3px solid var(--office-mint); outline-offset: 4px; }
+.office-rpg .office-modal-body { color: #25333b; }
+.office-rpg .office-modal-body h3 { font-family: var(--office-font); font-weight: 400; }
+.office-rpg .office-paper,
+.office-rpg .office-note,
+.office-rpg .office-speech { border: 0; border-radius: 0; }
+.office-rpg .office-paper { background: var(--office-sheet); box-shadow: 0 0 0 2px var(--office-paper-line); margin: 12px 2px; }
+.office-rpg .office-note { background: #fff2d8; box-shadow: inset 4px 0 #d9a355, 0 0 0 2px #ecd3a2; margin: 12px 2px; }
+.office-rpg .office-speech { background: #e3f3f0; box-shadow: inset 4px 0 #56a9a7, 0 0 0 2px #b9ddd6; margin: 12px 2px; }
+.office-rpg .office-speech b, .office-rpg .office-paper > b { font-family: var(--office-font); font-weight: 400; }
+.office-rpg .office-modal-body textarea, .office-rpg .office-modal-body input[type=text] {
+  border: 0; border-radius: 0; background: var(--office-sheet); box-shadow: 0 0 0 2px var(--office-sheet-line);
+}
+.office-rpg .office-modal-body textarea:focus, .office-rpg .office-modal-body input[type=text]:focus { outline: none; box-shadow: 0 0 0 2px var(--office-mint), 0 0 0 4px var(--office-dialog-line); }
+.office-rpg .office-day-result strong { font-family: var(--office-font); font-weight: 400; color: #216e67; }
+.office-rpg .office-certificate { border-radius: 0; }
+
+/* ── 상점: 각진 카드, 가격·잔액은 게임 글꼴 ── */
+.office-rpg .office-shop-balance {
+  border: 0; border-radius: 0; margin: 12px 2px 18px; font-family: var(--office-font); font-size: 14px;
+  background: #fff3d6; box-shadow: 0 0 0 2px #d9b872;
+}
+.office-rpg .office-shop-balance b { font-weight: 400; color: #8a5a1c; }
+.office-rpg .office-shop-grid { gap: 14px; padding: 2px; }
+.office-rpg .office-shop-item { border: 0; border-radius: 0; padding: 12px 14px; background: var(--office-sheet); box-shadow: 0 0 0 2px var(--office-paper-line); }
+.office-rpg .office-shop-item b { font-family: var(--office-font); font-size: 15px; font-weight: 400; color: var(--office-ink); }
+.office-rpg .office-shop-item p { margin: 2px 0 8px; font-size: 14px; }
+.office-rpg .office-shop-item .office-shop-price { font-family: var(--office-font); }
+.office-rpg .office-shop-item .office-btn { font-size: 13px; padding: 5px 10px; }
+.office-rpg .office-shop-item.is-short .office-btn:disabled { border: 0; color: #8a4b3c; background: #f3e2d8; box-shadow: 0 -2px #c9937f, 0 2px #c9937f, -2px 0 #c9937f, 2px 0 #c9937f; }
+.office-rpg .office-shop-item.is-owned .office-btn:disabled { color: #2f6b53; background: #dff3e8; box-shadow: 0 -2px #8ccbb0, 0 2px #8ccbb0, -2px 0 #8ccbb0, 2px 0 #8ccbb0; }
+
+/* ── 메일 앱: 사무실 게임 프레임과 같은 틀(테두리·머리줄) 안의 "사내 시스템" ── */
+.office-frame .mail-workspace {
+  inset: 16px; width: auto; height: auto; color: #294553; background: #e9f0f1;
+  border: 3px solid var(--office-frame-line); border-radius: 12px; box-shadow: 0 0 0 5px #09151b, 0 22px 60px #0006; overflow: hidden;
+}
+.office-rpg .mail-header {
+  padding: 12px 18px; color: #f4fcff; border-bottom: 2px solid #54706d;
+  background: linear-gradient(110deg, #1b3c43, #192f3c);
+}
+.office-rpg .mail-header h2 { font-family: var(--office-font); font-size: 22px; font-weight: 400; }
+.office-rpg .mail-header h2 span { font-size: 11px; letter-spacing: 2px; color: var(--office-yellow); }
+.office-rpg .mail-header small { font-family: var(--office-font); font-size: 13px; color: #a9c4cc; }
+.office-rpg .mail-toolbar {
+  padding: 8px 18px; font-family: var(--office-font); font-size: 13px; color: #cfe3e8;
+  background: #213a49; border-bottom: 2px solid #142333;
+}
+/* 왼쪽 메뉴: 게임 메뉴(☰)와 같은 남색 패널·항목 */
+.office-rpg .mail-nav { padding: 12px 10px; background: var(--office-navy); border-right: 0; box-shadow: inset -2px 0 var(--office-border); }
+.office-rpg .mail-nav h3 { margin: 16px 8px 6px; font-family: var(--office-font); font-size: 11px; font-weight: 400; letter-spacing: 1px; color: var(--office-mint); }
+.office-rpg .mail-nav button {
+  margin: 0 0 4px; padding: 9px 10px; border-radius: 0; font-family: var(--office-font); font-size: 14px; font-weight: 400;
+  color: #e6f2f4; background: var(--office-navy-2);
+}
+.office-rpg .mail-nav button:hover { color: #e6f2f4; background: #2f5170; box-shadow: inset 3px 0 var(--office-mint); }
+.office-rpg .mail-nav button.active { color: var(--office-ink); background: var(--office-yellow); box-shadow: inset 3px 0 var(--office-gold-dark); }
+.office-rpg .mail-nav button:focus-visible { outline: 3px solid var(--office-mint); outline-offset: 2px; }
+.office-rpg .mail-counter { border-radius: 0; padding: 0 5px; font-family: var(--office-font); font-size: 12px; background: var(--office-danger); box-shadow: 0 0 0 2px var(--office-navy); }
+/* 가운데 목록: 흰 종이, 각진 구분선 */
+.office-rpg .mail-list { border-right: 0; box-shadow: inset -2px 0 var(--office-sheet-line); }
+.office-rpg .mail-list-head { border-bottom: 2px solid #e1eaee; }
+.office-rpg .mail-list-head h3 { font-family: var(--office-font); font-size: 17px; font-weight: 400; }
+.office-rpg .mail-item .mail-sender b { font-family: var(--office-font); font-weight: 400; }
+.office-rpg .mail-item.unread, .office-rpg .mail-item.mail-thread.selected { border-left-color: var(--office-blue); }
+.office-rpg .mail-list-task { border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--office-sheet-line); }
+.office-rpg .mail-list-task b { font-family: var(--office-font); font-weight: 400; color: var(--office-blue); }
+/* 읽는 칸: 밝은 종이 위 각진 카드 */
+.office-rpg .mail-reader { background: #f5f8f7; }
+.office-rpg .mail-reader h2 { font-family: var(--office-font); font-size: 22px; font-weight: 400; color: var(--office-ink); }
+.office-rpg .mail-reader h3, .office-rpg .mail-reader summary { font-family: var(--office-font); font-weight: 400; }
+.office-rpg .mail-reader label { font-family: var(--office-font); font-size: 13px; font-weight: 400; color: #3d5866; }
+.office-rpg .mail-body, .office-rpg .mail-card, .office-rpg .mail-chat, .office-rpg .mail-helper { border: 0; border-radius: 0; }
+.office-rpg .mail-body { background: #fff; box-shadow: 0 0 0 2px var(--office-sheet-line); margin: 2px; }
+.office-rpg .mail-card { background: #fff; box-shadow: 0 0 0 2px var(--office-sheet-line); margin: 14px 2px; }
+.office-rpg .mail-card > b, .office-rpg .mail-card h3 { font-family: var(--office-font); font-weight: 400; }
+.office-rpg .mail-helper { background: #e3f0f0; box-shadow: inset 4px 0 #56a9a7; }
+.office-rpg .mail-meta { border-bottom: 2px solid #d1e0e7; }
+.office-rpg .mail-chat { background: #e6ecef; box-shadow: 0 0 0 2px var(--office-sheet-line); margin: 2px; }
+.office-rpg .mail-bubble { border: 0; border-radius: 0; box-shadow: 0 0 0 2px #d2dbe0; }
+.office-rpg .mail-bubble.mine { background: #dbefe7; box-shadow: 0 0 0 2px #a1ccbd; }
+.office-rpg .mail-bubble b { font-family: var(--office-font); font-weight: 400; }
+.office-rpg .mail-reader input, .office-rpg .mail-reader select, .office-rpg .mail-reader textarea {
+  border: 0; border-radius: 0; background-color: #fff; box-shadow: 0 0 0 2px var(--office-sheet-line); margin: 2px; width: calc(100% - 4px);
+}
+.office-rpg .mail-reader input:focus, .office-rpg .mail-reader select:focus, .office-rpg .mail-reader textarea:focus {
+  outline: none; box-shadow: 0 0 0 2px var(--office-mint), 0 0 0 4px var(--office-dialog-line);
+}
+.office-rpg .mail-actions { gap: 12px; padding: 2px; }
+.office-rpg .mail-reader form > .office-btn { margin-top: 12px; }
+/* 긴 글은 어절 단위로만 줄바꿈("정/상", "디/벨롭"처럼 끊기지 않게). 아주 긴 주소 등은 어디서든 끊음 */
+.office-rpg .office-modal-body, .office-rpg .mail-reader, .office-rpg .mail-list { word-break: keep-all; overflow-wrap: anywhere; }
+.office-rpg .mail-result { font-family: var(--office-font); font-weight: 400; }
+
+/* 좁은 화면: 모달 머리줄의 스트레스(지도 HUD에도 있음)를 숨겨 제목과 닫기 버튼을 한 줄에 */
+@media (max-width: 650px) {
+  .office-frame .office-modal-head { flex-wrap: nowrap; }
+  .office-frame .office-modal-stress { display: none; }
+  .office-rpg .office-close { flex: none; margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .office-frame .mail-workspace { inset: 5px; border-radius: 10px; }
+  .office-rpg .mail-nav { box-shadow: inset 0 -2px var(--office-border); }
+  .office-rpg .mail-nav button { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .office-rpg .office-btn:active { transform: none; } }

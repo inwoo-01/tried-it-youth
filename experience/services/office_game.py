@@ -34,7 +34,7 @@ SHOP_ITEMS = (
     {"id": "plant", "name": "싱그러운 화분", "price": 60, "description": "내 자리 옆에 초록 식물을 놓아요."},
     {"id": "art", "name": "응원 포스터", "price": 90, "description": "벽에 회사어 응원 포스터를 걸어요."},
     {"id": "rug", "name": "컬러 카펫", "price": 110, "description": "사무실 중앙의 카펫을 바꿔요."},
-    {"id": "monitor", "name": "듀얼 모니터", "price": 120, "description": "내 책상에 모니터를 하나 더 설치해요."},
+    {"id": "desk-clock", "name": "디지털 탁상시계", "price": 120, "description": "내 책상에 작은 디지털 시계를 놓아요."},
     {"id": "lamp", "name": "무드 조명", "price": 140, "description": "책상 옆의 조명을 업그레이드해요."},
     {"id": "sofa", "name": "휴게실 쿠션", "price": 160, "description": "휴게실을 더 포근하게 꾸며요."},
 )

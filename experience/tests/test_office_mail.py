@@ -57,6 +57,9 @@ def finish_day(client):
         success_mail(client)
         if "report_sent" in state(client)["workflow"]["allowed_actions"]:
             post(client, "report_sent")
+        current = state(client)
+        if current["state"]["day_finished"]:
+            break
         current = post(client, "next")
     return current
 
@@ -67,6 +70,8 @@ def test_page_preserves_office_and_adds_mail_workspace(client):
     body = response.content.decode()
     assert 'id="office-canvas"' in body
     assert 'id="mail-workspace"' in body
+    assert 'data-mail="compose">✏️ 메일쓰기</button>' in body
+    assert '결과물 작성·전달' not in body
     assert "office_scene.js" in body and "office_mail.js" in body
     assert 'src="/static/js/office_rpg.js' not in body  # 두 게임의 이벤트를 중복 실행하지 않음
 
@@ -78,7 +83,7 @@ def test_home_entry_and_game_load_story_with_movement_assets(client):
     assert response.status_code == 302 and response.url == home_url
     home = client.get(home_url)
     assert home.status_code == 200
-    assert f'href="{game_url}"' in home.content.decode()
+    assert f'href="{game_url}?start=1"' in home.content.decode()
     body = client.get(game_url).content.decode()
     assert f'data-home-url="{home_url}"' in body
     # 시작·스토리 그림과 맵 이동이 함께 동작하도록 의존 파일을 한 번씩 로드합니다.
@@ -90,20 +95,37 @@ def test_home_entry_and_game_load_story_with_movement_assets(client):
         assert f"/static/css/{css}.css?" in body
 
 
+def test_new_game_replaces_saved_character_only_after_explicit_action(client):
+    saved = start(client)
+    revision = saved["state"]["revision"]
+    client.get(reverse("experience:office_page"), {"start": "1"})
+    assert state(client) == saved
+
+    post(client, "choose_character", status=409, gender="male")
+    post(client, "start_new_game", status=400, gender="unknown")
+    post(client, "start_new_game", status=409, gender="male", revision=revision - 1)
+    assert state(client) == saved
+
+    new_game = post(client, "start_new_game", gender="male")
+    assert new_game["state"]["revision"] == revision + 1
+    assert new_game["state"]["character"]["name"] == "영철"
+    assert new_game["state"]["day"] == 1 and new_game["state"]["intro_pending"]
+    assert new_game["mail"] == []
+
+
 @pytest.mark.parametrize("gender,name", [("female", "영자"), ("male", "영철")])
 def test_character_intro_task_and_unread_survive_reload(client, gender, name):
     data = post(client, "choose_character", gender=gender)
     assert data["state"]["character"]["name"] == name
     assert data["state"]["intro_pending"] and not data["mail"]
     data = post(client, "finish_intro")
-    assert len(data["mail"]) == 1 and data["mail"][0]["folder"] == "messenger"
-    assert data["state"]["unread_count"] == 0
+    assert [item["folder"] for item in data["mail"]] == ["inbox"] * 3
+    assert data["state"]["unread_count"] == 3
     assert name in data["mail"][0]["body"]
     assert state(client)["mail"] == data["mail"]
     data = post(client, "read", mail_id=data["mail"][0]["id"])
-    assert data["state"]["unread_count"] == 0
-    data = post(client, "finish_intro")
-    assert len(data["mail"]) == 1  # 재요청으로 지시 중복 발행 방지
+    assert data["state"]["unread_count"] == 2
+    assert post(client, "finish_intro")["mail"] == data["mail"]
 
 
 def test_no_answer_rules_are_exposed(client):
@@ -140,7 +162,7 @@ def test_wrong_recipient_and_undo_preserve_both_messages(client):
     post(client, "report_sent", status=409)
     next_state = post(client, "next")
     assert next_state["state"]["mission_index"] == 1
-    assert next_state["mail"][:-1] == reported["mail"]
+    assert next_state["mail"] == reported["mail"]
 
 
 def test_mentor_optional_and_history_is_retained(client):
@@ -171,7 +193,9 @@ def test_all_21_missions_daily_reward_and_graduation(client):
             data = post(client, "next_day")
             assert data["state"]["day"] == day + 1
             assert data["state"]["intro_pending"]
-            post(client, "finish_intro")
+            morning = post(client, "finish_intro")
+            today = [item for item in morning["mail"] if item["kind"] == "task" and item["day"] == day + 1]
+            assert len(today) == 3 and all(item["folder"] == "inbox" and not item["read"] for item in today)
     assert not data["state"]["complete"]
     graduated = post(client, "graduate")
     assert graduated["state"]["complete"] and graduated["state"]["ending_seen"]
@@ -221,25 +245,71 @@ def test_separate_browsers_do_not_share_mail(client):
     assert not state(other)["mail"]
 
 
-def test_manager_chat_uses_current_mail_mission_and_keeps_report_separate(client, monkeypatch):
-    current = start(client)
-    captured = []
+def test_questions_go_to_ai_senior(client):
+    start(client)
+    post(client, "chat", status=400, text="그다음에는요?")
+    result = post(client, "ask", question="EOD가 무슨 뜻이에요?")
+    assert not result["messenger"]
+    assert result["questions"][-1]["question"] == "EOD가 무슨 뜻이에요?"
 
-    class FakeClient:
-        def complete(self, messages, tools):
-            captured.append(messages)
-            answer = {"messages": [{"npc": "manager", "text": "먼저 검토를 요청해 주세요."}],
-                      "focus": "sequence", "evidence_ids": [], "proposed_actions": []}
-            return {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)}
 
-    monkeypatch.setattr(office_mail.ModelClient, "from_env", lambda: FakeClient())
-    post(client, "chat", text="자료를 보냈습니다.")
-    post(client, "report_sent", status=409)
-    result = post(client, "chat", text="그다음에는요?")
-    assert result["messenger"] == state(client)["messenger"]
-    assert current["mission"]["id"] in captured[-1][0]["content"]
-    assert "먼저 검토를 요청해 주세요." in captured[-1][0]["content"]
-    assert state(Client())["messenger"] == []
+def test_old_task_messages_move_to_inbox_without_losing_read_status(client):
+    previous = start(client)
+    session = client.session
+    stored = session[office_mail.SESSION_KEY]
+    old_task = dict(stored["mail"][0], folder="messenger")
+    stored["mail"] = [old_task]
+    session[office_mail.SESSION_KEY] = stored
+    session.save()
+
+    current = state(client)
+    assert current["mail"][0] == dict(old_task, folder="inbox")
+    assert current["state"]["unread_count"] == 2
+    assert current["state"]["mission_index"] == previous["state"]["mission_index"]
+    assert state(client)["mail"] == current["mail"]
+
+
+def test_composed_mail_runs_review_delivery_and_report(client):
+    post(client, "choose_character", gender="female")
+    current = post(client, "finish_intro")
+    mission = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
+    body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in mission["must"])
+    payload = {"recipient": current["mission"]["reviewer"], "subject": "기획안 검토 요청",
+               "body": body, "work_version": 0, "request_id": uuid4().hex}
+    post(client, "send_mail", status=409, **payload)
+    post(client, "read", mail_id="task-" + mission["id"])
+
+    review = post(client, "send_mail", **payload)
+    assert review["workflow"]["phase"] == "approved"
+    assert review["mail"][-1]["purpose"] == "review"
+    assert review["sent_id"] == review["mail"][-1]["id"]
+    assert review["clock"]["now"] == "10:07"
+    assert review["daily_tasks"][0]["timing"]["submitted_at"] == review["clock"]["minutes"]
+    repeated_review = post(client, "send_mail", **payload)
+    assert repeated_review["mail"] == review["mail"]
+    assert repeated_review["clock"] == review["clock"]
+
+    payload.update(recipient=current["mission"]["to"], work_version=1, request_id=uuid4().hex)
+    delivered = post(client, "send_mail", **payload)
+    assert delivered["workflow"]["phase"] == "accepted"
+    assert delivered["last_attempt"]["id"] == delivered["sent_id"]
+    assert delivered["last_attempt"]["body"] == body
+    assert delivered["clock"]["now"] == "10:37"
+
+    payload.update(recipient=current["mission"]["reviewer"], request_id=uuid4().hex,
+                   subject="노티 완료 보고", body="업무 메일을 발송했고 담당 부서의 정상 수신을 확인했습니다.")
+    reported = post(client, "send_mail", **payload)
+    assert reported["workflow"]["phase"] == "completed"
+    assert reported["workflow"]["current"] == delivered["workflow"]["current"]
+    assert reported["last_attempt"]["reported"]
+    assert reported["mail"][-1]["purpose"] == "report"
+    assert reported["mail"][-1]["body"] == payload["body"]
+    assert reported["clock"]["now"] == "10:52"
+    assert reported["daily_tasks"][0]["timing"]["completed_at"] == reported["clock"]["minutes"]
+    repeated_report = post(client, "send_mail", **payload)
+    assert repeated_report["mail"] == reported["mail"]
+    assert repeated_report["clock"] == reported["clock"]
+    assert post(client, "next")["state"]["mission_index"] == 1
 
 
 def test_stale_revision_and_old_mission_are_rejected(client):
@@ -325,4 +395,4 @@ def test_root_redirects_to_home_and_home_links_to_game(client):
     assert response.status_code == 302 and response["Location"] == reverse("experience:home")
     home = client.get(reverse("experience:home"))
     assert home.status_code == 200
-    assert f'href="{reverse("experience:office_page")}"' in home.content.decode()
+    assert f'href="{reverse("experience:office_page")}?start=1"' in home.content.decode()

@@ -20,7 +20,7 @@ def demo(settings):
 def save(client, body=None):
     current = state(client)
     task = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
-    body = body or " / ".join(g.split("|")[0] for g in task["must"])
+    body = body or "안녕하세요. " + " / ".join(g.split("|")[0] for g in task["must"])
     return post(client, "save_work", work_version=(current["workflow"]["current"] or {}).get("version", 0),
                 subject="업무 결과물", body=body)
 
@@ -95,7 +95,7 @@ def test_review_requests_do_not_apply_final_delivery_approval_gate(client):
     failed = post(client, "request_review", work_version=1)
     assert failed["workflow"]["review"]["status"] == "needs_revision"
     assert not failed["workflow"]["deliveries"]
-    assert not failed["mail"][1:]
+    assert all(item["folder"] == "inbox" for item in failed["mail"])
     assert failed["state"]["stress"] == 1
     duplicate = post(client, "request_review", work_version=1)
     assert duplicate["workflow"]["reviews"] == failed["workflow"]["reviews"]
@@ -278,7 +278,7 @@ def test_manager_progress_uses_current_receipt_and_report(client):
     start(client)
     success_mail(client)
     def ask(question):
-        return post(client, "chat", text=question)["messenger"][-1]["reply"]
+        return office_mail.manager_reply(client.session[office_mail.SESSION_KEY], question)
 
     assert "완료 보고해 주세요" in ask("팀장님, 다 된 건가요?")
     save(client, "현재 결과물을 수정하여 새 버전을 저장합니다.")
