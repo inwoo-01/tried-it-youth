@@ -37,6 +37,7 @@
       && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
       && $("office-menu").classList.contains("is-hidden")),
     onInteract: (place) => run(() => openPlace(place)),
+    onFacing: () => drawPlayer(true),
     onIdle: () => {
       clearTimeout(saveTimer);
       // 클릭 자동 이동 중에는 저장하지 않습니다(저장 중엔 이동이 멈춤). 도착하면 장소를 열면서 함께 저장됩니다.
@@ -133,12 +134,7 @@
     $("office-heading").textContent = `🏢 문해전자 · 신입사원 ${ordinal} 출근`;
     $("office-day").textContent = `DAY ${s.day} / 7 · ${s.complete ? "과정 완료" : s.day_title}`;
     $("office-player").textContent = s.character ? `${s.character.name} · 문해전자 신입사원` : "입사 전";
-    const playerSprite = s.character?.gender === "male" ? "player-male" : "player-female";
-    const playerCanvas = $("office-player-sprite");
-    if (playerCanvas.dataset.sprite !== playerSprite || !playerCanvas.width) {
-      playerCanvas.dataset.sprite = playerSprite;
-      window.drawOfficeSprite?.(playerCanvas, playerSprite);
-    }
+    drawPlayer();
     $("office-player-name").textContent = s.character?.name || "신입사원";
     $("office-wallet").textContent = `${s.coins}G`;
     const unread = $("office-unread");
@@ -176,6 +172,17 @@
     drawOfficeScene($("office-canvas"), s, data.office_map);
     movement.sync(data.office_map, s.position);
     markQuest();
+  }
+
+  // 주인공 스프라이트: 고른 캐릭터와 지금 바라보는 방향(WASD·자동 이동)에 맞춰 그린다.
+  function drawPlayer(force = false) {
+    const canvas = $("office-player-sprite");
+    const sprite = data?.state.character?.gender === "male" ? "player-male" : "player-female";
+    const facing = movement.facing();
+    if (!force && canvas.dataset.sprite === sprite && canvas.dataset.facing === facing && canvas.width) return;
+    canvas.dataset.sprite = sprite;
+    canvas.dataset.facing = facing;
+    window.drawOfficeSprite?.(canvas, sprite, facing);
   }
 
   /**

@@ -98,6 +98,21 @@ test("arrow keys do not move and diagonal WASD keeps the same speed", () => {
   assert.ok(Math.abs(Math.hypot(p.x-map.spawn.x,p.y-map.spawn.y)-16)<.001);
 });
 
+test("a short tap still moves one step and facing follows input even against a wall", () => {
+  const h=controller();
+  h.key("KeyD"); h.docEvents.keyup({code:"KeyD"});
+  assert.ok(Math.abs(h.position().x-(map.spawn.x+12))<1e-6);
+  assert.ok(Math.abs(h.position().y-map.spawn.y)<1e-6);
+  assert.equal(h.movement.facing(),"right");
+  // 위쪽 벽(복도 끝)까지 붙인 뒤 W를 누르면 움직이지 않아도 위를 본다.
+  h.walk("KeyW",200);
+  const blocked=h.position();
+  h.key("KeyA"); h.docEvents.keyup({code:"KeyA"});
+  h.key("KeyW"); h.docEvents.keyup({code:"KeyW"});
+  assert.equal(h.movement.facing(),"up");
+  assert.equal(h.position().y, blocked.y);
+});
+
 test("the whole map stays fixed while the icon moves and reset clears pending movement", () => {
   const h=controller(1000,900);
   const fixedTransform=h.stage.style.transform;

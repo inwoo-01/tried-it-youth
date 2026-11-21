@@ -191,7 +191,56 @@
     return (x, y, fw, fh, color) => { c.fillStyle = color; c.fillRect(x, y, fw, fh); };
   }
 
-  function person(fill, look) {
+  // 뒷모습(위쪽으로 걸을 때): 얼굴 대신 뒷머리, 셔츠·넥타이 없는 재킷 등판
+  function personBack(fill, look) {
+    if (look.skirt) {
+      fill(4, 18, 8, 3, O); fill(5, 18, 6, 2, look.skirt);
+      fill(5, 21, 2, 2, SKIN); fill(9, 21, 2, 2, SKIN);
+      fill(4, 23, 3, 1, O); fill(9, 23, 3, 1, O);
+    } else {
+      fill(4, 18, 8, 6, O); fill(5, 18, 2, 4, "#20303a"); fill(9, 18, 2, 4, "#20303a");
+      fill(4, 22, 3, 2, "#121d28"); fill(9, 22, 3, 2, "#121d28");
+    }
+    fill(2, 10, 12, 9, O);
+    fill(3, 11, 10, 7, look.jacket);
+    fill(7, 12, 2, 5, O);
+    fill(3, 16, 1, 2, SKIN); fill(12, 16, 1, 2, SKIN);
+    fill(4, 0, 8, 10, O);
+    fill(5, 1, 6, 8, look.hair);
+    if (look.long) { fill(4, 9, 8, 5, O); fill(5, 9, 6, 4, look.hair); }
+    if (look.bob) { fill(3, 2, 10, 7, O); fill(4, 3, 8, 5, look.hair); }
+  }
+
+  // 옆모습(오른쪽): 왼쪽을 볼 때는 이 그림을 좌우로 뒤집어 그린다
+  function personSide(fill, look) {
+    if (look.long) { fill(3, 2, 5, 11, O); fill(4, 3, 3, 10, look.hair); }
+    if (look.skirt) {
+      fill(5, 18, 6, 3, O); fill(6, 18, 4, 2, look.skirt);
+      fill(7, 21, 2, 2, SKIN); fill(6, 23, 4, 1, O);
+    } else {
+      fill(5, 18, 6, 6, O); fill(6, 18, 4, 4, "#20303a"); fill(6, 22, 6, 2, "#121d28");
+    }
+    fill(4, 10, 8, 9, O);
+    fill(5, 11, 6, 7, look.jacket);
+    fill(10, 10, 1, 4, look.shirt);
+    fill(7, 12, 2, 5, O); fill(7, 17, 2, 1, SKIN);
+    if (look.lanyard || look.badge) fill(10, 11, 1, 3, "#80dbd5");
+    fill(4, 1, 8, 9, O);
+    fill(5, 2, 6, 7, SKIN);
+    fill(5, 1, 6, 2, look.hair);
+    fill(5, 3, 2, 5, look.hair);
+    fill(7, 5, 1, 1, "#d99d7a");
+    fill(9, 5, 1, 2, O);
+    fill(9, 7, 1, 1, "#f0a090");
+    fill(10, 8, 1, 1, "#b5716a");
+    if (look.bob) { fill(3, 2, 2, 6, O); fill(4, 3, 1, 4, look.hair); }
+    if (look.glasses) { fill(8, 5, 3, 1, O); }
+  }
+
+  function person(fill, look, facing = "down") {
+    if (facing === "up") return personBack(fill, look);
+    if (facing === "right") return personSide(fill, look);
+    if (facing === "left") return personSide((x, y, w, h, color) => fill(16 - x - w, y, w, h, color), look);
     // 긴 머리는 몸·얼굴 뒤에 먼저
     if (look.long) { fill(3, 2, 10, 11, O); fill(4, 3, 8, 10, look.hair); }
     // 다리·하의
@@ -242,10 +291,11 @@
     fill(4, 21, 3, 3, O); fill(9, 21, 3, 3, O);
   }
 
-  window.drawOfficeSprite = function (canvas, kind) {
+  // facing: "down"(기본, 앞모습) | "up" | "left" | "right" — 사람 스프라이트에만 적용된다
+  window.drawOfficeSprite = function (canvas, kind, facing = "down") {
     if (!canvas) return;
     if (kind === "ai") { robot(pen(canvas, 16, 24)); return; }
-    if (PEOPLE[kind]) { person(pen(canvas, 16, 24), PEOPLE[kind]); return; }
+    if (PEOPLE[kind]) { person(pen(canvas, 16, 24), PEOPLE[kind], facing); return; }
     const art = ART[kind];
     if (!art) return;
     const fill = pen(canvas, art.size[0], art.size[1]);
