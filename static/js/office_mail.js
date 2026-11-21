@@ -86,9 +86,9 @@
     const task = taskMail();
     if (task && !task.read) return { index: null, done: false, line: "0/5 · 업무 지시 확인" };
     const phase = data.workflow?.phase;
-    if (phase === "completed") return { index: 5, done: true, line: "5/5 · 완료" };
+    if (phase === "completed") return { index: 5, done: true, name: "완료", line: "5/5 · 완료" };
     const [index, name] = PHASE_STEP[phase] || PHASE_STEP.not_started;
-    return { index, done: false, line: `${index}/5 · ${name}` };
+    return { index, done: false, name, line: `${index}/5 · ${name}` };
   }
   const sentMail = () => data.mail.filter((item) => item.kind === "sent");
   const currentActive = () => !data.state.complete && !data.state.day_finished;
@@ -167,12 +167,14 @@
     unread.hidden = !s.unread_count;
     $("office-mail-btn").setAttribute("aria-label", `문해메일 열기 · 안 읽은 메일 ${s.unread_count}통`);
     $("office-mission-name").textContent = s.complete ? "🎓 7일 회사어 적응 수료" : `DAY ${s.day} · ${s.day_title}`;
+    // 트래커: 지금 단계 한 줄("2/5 · 팀장 검토"), 전체 단계 목록은 드로어.
+    // 드로어 맨 위 설명도 같은 단계 이름("1단계 결과물 작성 · 업무")으로 써서 아래 단계 목록과 어긋나지 않게 한다.
+    const step = currentStep();
     $("office-mission-goal").textContent = say(s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘의 미션을 마쳤어요. 일급으로 사무실을 꾸미고 다음 출근을 준비해요."
-        : `김 팀장의 업무 메시지 · ${data.mission.task}`);
-    // 트래커: 지금 단계 한 줄("2/5 · 팀장 검토"), 전체 단계 목록은 드로어
-    const step = currentStep();
+        : step.index === null ? `업무 지시 확인 · 김 팀장 메신저에서 "${data.mission.task}" 지시를 확인해요.`
+          : `${step.index}단계 ${step.name} · ${data.mission.task}`);
     $("office-next-action").textContent = step.line;
     $("office-steps").innerHTML = WORK_STEPS.map((name, i) => {
       const state = step.index === null ? "" : i + 1 < step.index || step.done ? "done" : i + 1 === step.index ? "now" : "";
