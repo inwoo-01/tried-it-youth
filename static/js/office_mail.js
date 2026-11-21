@@ -132,7 +132,6 @@
     const s = data.state;
     const ordinal = ["첫", "두 번째", "세 번째", "네 번째", "다섯 번째", "여섯 번째", "일곱 번째"][s.day - 1];
     $("office-heading").textContent = `🏢 문해전자 · 신입사원 ${ordinal} 출근`;
-    $("office-day").textContent = `DAY ${s.day} / 7 · ${s.complete ? "과정 완료" : s.day_title}`;
     $("office-player").textContent = s.character ? `${s.character.name} · 문해전자 신입사원` : "입사 전";
     drawPlayer();
     $("office-player-name").textContent = s.character?.name || "신입사원";

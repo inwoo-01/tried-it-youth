@@ -44,6 +44,12 @@
 .office-frame #office-stress-help { font-size: 13px; }
 .office-frame .office-hintbar { min-height: 40px; padding: 10px 16px; gap: 8px; font-size: 13px; border-top: 1px solid #405b64; }
 .office-frame .office-hintbar > span:last-child { display: none; }
+/* 이동 안내 줄은 화면에서 숨기고 화면 낭독기용으로만 둔다(Bootstrap CDN이 막혀도 숨김 유지) */
+.office-frame .office-hintbar.visually-hidden {
+  position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important; border: 0 !important;
+}
 .office-frame .office-sidebar {
   display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
   align-content: start; min-height: 0; gap: 0; overflow: auto; overscroll-behavior: contain;

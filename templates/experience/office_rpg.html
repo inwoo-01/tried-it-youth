@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261120-map2">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-p5">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261120-map2">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-p6">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -75,7 +75,6 @@
     <section class="office-game-panel" aria-label="사무실 이동·휴식 게임">
       <div class="office-panel-head">
         <strong id="office-heading">🏢 문해전자 · 신입사원 첫 출근</strong>
-        <span id="office-day">DAY 1 / 7</span>
       </div>
       <div class="office-stress-panel" aria-live="polite">
         <label for="office-stress-gauge" id="office-stress">😌 스트레스 0 / 10</label>
@@ -113,9 +112,9 @@
         <button type="button" class="office-hotspot is-object" data-place="pantry" aria-label="탕비실 이용"><span class="spot-sprite"><canvas data-sprite="pantry"></canvas></span></button>
         </div>
       </div>
-      <div class="office-hintbar">
+      {# 이동 안내는 하단 키 가이드와 겹쳐 화면에서는 숨기고, 가까운 장소 안내만 화면 낭독기에 전한다 #}
+      <div class="office-hintbar visually-hidden" aria-live="polite">
         <span id="office-movement-hint">WASD로 이동 · 가까운 장소에서 Enter</span>
-        <span>🎁 하루를 마치면 100G 획득 · DAY 4/7에 사무실 성장</span>
       </div>
 
       {% comment %}
@@ -195,5 +194,5 @@
 <script src="{% static 'js/office_movement.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/office_patrol.js' %}?v=20261121-p5" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261121-p5" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261121-p6" defer></script>
 {% endblock %}
