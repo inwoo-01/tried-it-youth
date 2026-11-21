@@ -266,3 +266,5 @@
 @media (max-width: 760px) and (max-height: 650px) {
   .office-frame .office-layout { grid-template-rows: minmax(0, 1fr); }
 }
+/* 12×12 아이콘을 메뉴 항목(16×16용 32px 칸)에 넣을 때는 2배(24px)로 맞춘다 */
+.office-frame .office-menu-item canvas[data-sprite^="icon-"] { width: 24px; height: 24px; margin: 4px; }
