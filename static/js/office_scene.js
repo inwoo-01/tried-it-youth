@@ -129,8 +129,8 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     for(let x=0;x<map.width;x+=72) fill(x+(y/36%2)*36,y,1,35,"#c9cec7");
   }
   map.rooms.forEach(roomFloor);
-  // 중앙 동선은 실제 출입문을 이어 줍니다. 추가적인 하단 빈 복도를 만들지 않습니다.
-  fill(782,20,36,map.height-40,"#d4d7cc");
+  // 복도 바닥의 밝은 동선 줄. 맵 JSON의 walkways(세로 복도 → 가로 복도 → 아래 줄 복도)를 따릅니다.
+  (map.walkways || [[782,20,36,map.height-40]]).forEach(([x,y,w,h]) => fill(x,y,w,h,"#d4d7cc"));
   if(owned.has("rug")) box(360,220,300,96,"#a2c5b7","#789d92",5);
 
   map.rooms.forEach(wallFace);

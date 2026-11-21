@@ -41,14 +41,17 @@ function controller(width=1000,height=600) {
     enable(value) {enabled=value;}, position:()=>({x:parseFloat(player.style.left)*map.width/100,y:parseFloat(player.style.top)*map.height/100}) };
 }
 
-test("WASD reaches the bottom-left toilet and bottom-right pantry through the central aisle", () => {
+test("WASD reaches the bottom-left toilet and bottom-right pantry through the corridors", () => {
   const h=controller();
-  h.walk("KeyS",115);
-  h.walk("KeyA",75);
+  // 세로 복도 → 가로 복도에서 왼쪽 → 아래 줄 복도로 내려가 화장실, 그대로 오른쪽 탕비실(프레임당 3.2px)
+  h.walk("KeyS",49);
+  h.walk("KeyA",76);
+  h.walk("KeyS",67);
+  h.walk("KeyA",70);
   assert.ok(h.movement.isNear("toilet"));
   h.key("Enter",{key:"Enter"});
   assert.deepEqual(h.interactions,["toilet"]);
-  h.walk("KeyD",140);
+  h.walk("KeyD",133);
   assert.ok(h.movement.isNear("pantry"));
   h.key("Enter",{key:"Enter"});
   assert.deepEqual(h.interactions,["toilet","pantry"]);

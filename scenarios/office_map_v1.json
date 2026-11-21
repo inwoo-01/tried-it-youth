@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "width": 1600,
   "height": 1080,
   "radius": 16,
@@ -26,7 +26,13 @@
       "side": "left",
       "floor": "#d7e7e6",
       "line": "#bfd4d3",
-      "pattern": "wood"
+      "pattern": "wood",
+      "route": [
+        [
+          800,
+          210
+        ]
+      ]
     },
     {
       "id": "meeting",
@@ -40,7 +46,13 @@
       "side": "right",
       "floor": "#ddd8e9",
       "line": "#c8c0dc",
-      "pattern": "carpet"
+      "pattern": "carpet",
+      "route": [
+        [
+          800,
+          210
+        ]
+      ]
     },
     {
       "id": "marketing",
@@ -54,7 +66,13 @@
       "side": "left",
       "floor": "#efddba",
       "line": "#dbc49e",
-      "pattern": "wood"
+      "pattern": "wood",
+      "route": [
+        [
+          800,
+          555
+        ]
+      ]
     },
     {
       "id": "hr",
@@ -68,35 +86,69 @@
       "side": "right",
       "floor": "#dce7cf",
       "line": "#c2d3b6",
-      "pattern": "wood"
+      "pattern": "wood",
+      "route": [
+        [
+          800,
+          555
+        ]
+      ]
     },
     {
       "id": "toilet",
       "rect": [
         24,
         736,
-        716,
+        476,
         320
       ],
       "door_y": 920,
       "side": "left",
       "floor": "#d4e8eb",
       "line": "#b8d4d9",
-      "pattern": "tile"
+      "pattern": "tile",
+      "route": [
+        [
+          800,
+          709
+        ],
+        [
+          560,
+          709
+        ],
+        [
+          560,
+          920
+        ]
+      ]
     },
     {
       "id": "pantry",
       "rect": [
-        860,
+        620,
         736,
-        716,
+        956,
         320
       ],
       "door_y": 920,
       "side": "right",
       "floor": "#ead8bd",
       "line": "#d2ba95",
-      "pattern": "tile"
+      "pattern": "tile",
+      "route": [
+        [
+          800,
+          709
+        ],
+        [
+          560,
+          709
+        ],
+        [
+          560,
+          920
+        ]
+      ]
     }
   ],
   "walls": [
@@ -223,13 +275,13 @@
     [
       24,
       736,
-      716,
+      476,
       8
     ],
     [
       24,
       1048,
-      716,
+      476,
       8
     ],
     [
@@ -239,27 +291,27 @@
       320
     ],
     [
-      732,
+      492,
       736,
       8,
       114
     ],
     [
-      732,
+      492,
       990,
       8,
       66
     ],
     [
-      860,
+      620,
       736,
-      716,
+      956,
       8
     ],
     [
-      860,
+      620,
       1048,
-      716,
+      956,
       8
     ],
     [
@@ -269,13 +321,13 @@
       320
     ],
     [
-      860,
+      620,
       736,
       8,
       114
     ],
     [
-      860,
+      620,
       990,
       8,
       66
@@ -440,9 +492,9 @@
       "id": "wc-stall-a",
       "type": "stall",
       "rect": [
-        90,
+        44,
         780,
-        120,
+        110,
         120
       ],
       "solid": true
@@ -451,9 +503,9 @@
       "id": "wc-stall-b",
       "type": "stall",
       "rect": [
-        260,
+        164,
         780,
-        120,
+        110,
         120
       ],
       "solid": true
@@ -462,9 +514,9 @@
       "id": "wc-stall-c",
       "type": "stall",
       "rect": [
-        430,
+        284,
         780,
-        120,
+        110,
         120
       ],
       "solid": true
@@ -473,7 +525,7 @@
       "id": "wc-dryer",
       "type": "dryer",
       "rect": [
-        690,
+        450,
         816,
         30,
         22
@@ -484,9 +536,9 @@
       "id": "pantry-counter",
       "type": "counter",
       "rect": [
-        940,
+        700,
         780,
-        550,
+        560,
         80
       ],
       "solid": true
@@ -495,7 +547,7 @@
       "id": "pantry-table",
       "type": "table",
       "rect": [
-        1180,
+        820,
         930,
         170,
         75
@@ -781,9 +833,9 @@
       "id": "wc-vanity",
       "type": "vanity",
       "rect": [
-        588,
+        400,
         760,
-        124,
+        86,
         44
       ],
       "solid": true
@@ -814,8 +866,8 @@
       "id": "wc-bin",
       "type": "bin",
       "rect": [
-        612,
-        1010,
+        410,
+        1012,
         22,
         26
       ],
@@ -847,7 +899,7 @@
       "id": "pantry-clock",
       "type": "clock",
       "rect": [
-        900,
+        660,
         748,
         22,
         22
@@ -858,7 +910,7 @@
       "id": "pantry-recycle",
       "type": "recycle",
       "rect": [
-        880,
+        650,
         1010,
         64,
         36
@@ -891,7 +943,7 @@
       "id": "aisle-vending",
       "type": "vending",
       "rect": [
-        828,
+        588,
         1002,
         28,
         54
@@ -924,12 +976,34 @@
       "id": "aisle-plant-c",
       "type": "plant",
       "rect": [
-        746,
+        506,
         1012,
         28,
         40
       ],
       "solid": false
+    },
+    {
+      "id": "pantry-table-b",
+      "type": "table",
+      "rect": [
+        1100,
+        930,
+        170,
+        75
+      ],
+      "solid": true
+    },
+    {
+      "id": "pantry-sofa",
+      "type": "sofa",
+      "rect": [
+        1300,
+        780,
+        190,
+        40
+      ],
+      "solid": true
     }
   ],
   "places": {
@@ -982,7 +1056,7 @@
       "room": "pantry"
     },
     "toilet": {
-      "x": 560,
+      "x": 340,
       "y": 965,
       "room": "toilet",
       "name": "화장실",
@@ -990,12 +1064,32 @@
       "radius": 65
     },
     "pantry": {
-      "x": 1010,
+      "x": 760,
       "y": 965,
       "room": "pantry",
       "name": "탕비실",
       "icon": "☕",
       "radius": 65
     }
-  }
+  },
+  "walkways": [
+    [
+      782,
+      20,
+      36,
+      707
+    ],
+    [
+      542,
+      691,
+      276,
+      36
+    ],
+    [
+      542,
+      691,
+      36,
+      353
+    ]
+  ]
 }
