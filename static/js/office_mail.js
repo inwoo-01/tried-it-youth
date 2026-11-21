@@ -106,6 +106,31 @@
     toastTimer = setTimeout(() => $("office-toast").classList.remove("visible"), 4000);
   }
 
+  // 장소 상호작용 결과: 토스트 한 줄 + 주인공 머리 위로 떠오르는 효과 글자(스트레스 -2, -100G 등).
+  // effects: [{ text, tone: "good"|"cost"|"none" }]. 효과가 없으면 "변화 없음"을 회색으로 띄운다.
+  function feedback(message, effects = []) {
+    toast(message);
+    const player = root.querySelector(".office-world .office-hotspot.player");
+    if (!player || workspace.classList.contains("is-hidden") === false) return;
+    (effects.length ? effects : [{ text: "변화 없음", tone: "none" }]).forEach((effect, i) => {
+      const float = document.createElement("span");
+      float.className = `office-float is-${effect.tone}`;
+      float.textContent = effect.text;
+      float.setAttribute("aria-hidden", "true"); // 내용은 토스트(role=status)가 읽어 준다
+      float.style.left = player.style.left;
+      float.style.top = player.style.top;
+      float.style.animationDelay = `${i * 180}ms`;
+      $("office-world").appendChild(float);
+      float.addEventListener("animationend", () => float.remove());
+      setTimeout(() => float.remove(), 2500); // 움직임 줄이기(애니메이션 없음)일 때도 지운다
+    });
+    if (effects.some((effect) => effect.stress)) {
+      const hud = root.querySelector(".office-hud-stress");
+      hud?.classList.remove("is-changed"); void hud?.offsetWidth; hud?.classList.add("is-changed");
+    }
+  }
+  const stressEffect = (delta) => delta ? { text: `스트레스 ${delta > 0 ? "+" : ""}${delta}`, tone: delta < 0 ? "good" : "cost", stress: true } : null;
+
   async function refresh() {
     const response = await fetch(root.dataset.mailStateUrl, { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) throw new Error(`상태 조회에 실패했습니다 (${response.status}).`);
@@ -813,7 +838,7 @@
       return;
     }
     if (place === "desk") return openMail();
-    if (place === "meeting") return openModal("회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="close">사무실로 돌아가기</button></div>');
+    if (place === "meeting") return openModal("🪑 회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="meeting-look">회의 자료 훑어보기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>');
     if (place === "ai") return openMail("ai");
     if (place === "shop") return showShop();
     if (place === "report") return showReport();
@@ -866,6 +891,10 @@
 
   async function handleTask(name) {
     if (name === "close") return closeModal();
+    if (name === "meeting-look") {
+      closeModal();
+      return feedback("🪑 회의실 자료를 훑어봤어요 · 회의 요청이 오면 일정·참석자·자료부터 확인해요");
+    }
     if (name === "confirm-frame") { if (confirmation) await confirmation(); return; }
     if (name === "next-scene") {
       // 대사가 아직 나오는 중이면 첫 클릭은 대사를 끝까지 보여주기만 합니다.
@@ -940,10 +969,15 @@
       if (button.dataset.work) return workAction(button.dataset.work);
       if (button.dataset.thread) return openMail("messenger", null, button.dataset.thread === "all" ? null : button.dataset.thread);
       if (button.dataset.rest) {
-        const result = await action("rest", { place: button.dataset.rest });
-        const delta = result.rest_result.delta;
-        openModal("잠깐 쉬어가기", `<div class="office-rest-scene"><span class="office-rest-icon">${button.dataset.rest === "toilet" ? "🌿" : "☕"}</span><p>${html(result.rest_result.message)}</p><b>스트레스 ${data.state.stress} / 10</b></div><div class="office-action-row"><button type="button" class="office-btn" data-task="close">업무로 돌아가기</button></div>`);
-        toast(delta < 0 ? `☕ 잠시 휴식했습니다. 스트레스 ${delta}` : result.rest_result.message);
+        const place = button.dataset.rest, target = data.office_map.places[place], before = data.state.stress;
+        const result = await action("rest", { place });
+        const { delta, applied } = result.rest_result;
+        // 결과는 지도 위에서 바로 보이게: 창을 닫고 토스트 + 머리 위 효과
+        closeModal(true);
+        feedback(delta < 0 ? `${target.icon} ${result.rest_result.message} · 스트레스 ${before} → ${data.state.stress}`
+          : applied ? `${target.icon} ${target.name}에서 쉬었어요 · 이미 마음이 편안해요(스트레스 0)`
+            : `${target.icon} 이번 업무에서는 ${target.name} 휴식을 이미 했어요 · 스트레스 변화 없음`,
+          [stressEffect(delta)].filter(Boolean));
       } else if (button.dataset.choose) {
         await action("choose_character", { gender: button.dataset.choose });
         sceneIndex = 0;
@@ -953,7 +987,12 @@
       else if (button.dataset.mailItem) await openMail(section, button.dataset.mailItem);
       else if (button.dataset.mail) await handleMail(button.dataset.mail);
       else if (button.dataset.task) await handleTask(button.dataset.task);
-      else if (button.dataset.buy) { await action("buy", { item_id: button.dataset.buy }); showShop(); toast("사무실에 소품을 설치했어요."); }
+      else if (button.dataset.buy) {
+        const item = data.shop.find((entry) => entry.id === button.dataset.buy);
+        await action("buy", { item_id: item.id });
+        showShop();
+        feedback(`🛍️ ${item.name} 설치 완료 · -${item.price}G (남은 일급 ${data.state.coins}G)`, [{ text: `-${item.price}G`, tone: "cost" }]);
+      }
       else if (button.dataset.preview) {
         const day = Number(button.dataset.preview);
         confirmInFrame("DAY 이동 확인", "선택한 DAY로 이동합니다. 현재 날짜와 미션이 바뀌고 이전 기록은 남아 있어요. 이동할까요?", async () => {

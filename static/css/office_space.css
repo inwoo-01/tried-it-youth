@@ -72,3 +72,27 @@
 }
 /* 모바일은 지도가 작아 명패가 사람 이름표와 겹치므로 숨긴다 */
 @media (max-width: 650px) { .office-rpg .office-world .office-room-plate { display: none; } }
+
+/* 6차-9: 장소 상호작용 결과 효과 글자. 주인공 머리 위에서 떠올라 사라진다(office_mail.js feedback) */
+.office-rpg .office-world .office-float {
+  position: absolute; z-index: 6; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 30px));
+  padding: 1px 6px; font: 400 12px/16px "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+  color: #fff8e5; background: #121d28e0; box-shadow: 0 -2px #121d28e0, 0 2px #121d28e0, -2px 0 #121d28e0, 2px 0 #121d28e0;
+  animation: office-float-up 1.4s ease-out both;
+}
+.office-rpg .office-world .office-float.is-good { color: #a8ffdf; }
+.office-rpg .office-world .office-float.is-cost { color: #f5bc65; }
+.office-rpg .office-world .office-float.is-none { color: #b8c4c8; }
+@keyframes office-float-up {
+  0% { opacity: 0; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 22px)); }
+  15%, 70% { opacity: 1; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 34px)); }
+  100% { opacity: 0; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 46px)); }
+}
+/* 스트레스가 바뀌면 HUD 게이지를 한 번 반짝 */
+.office-frame .office-hud-stress.is-changed { animation: office-hud-flash .9s ease-out; }
+@keyframes office-hud-flash { 0%, 40% { box-shadow: 0 0 0 2px #a8ffdf; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .office-world .office-float { animation: none; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 34px)); }
+  .office-frame .office-hud-stress.is-changed { animation: none; }
+}
