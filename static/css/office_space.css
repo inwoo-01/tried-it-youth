@@ -32,23 +32,15 @@
 
 /* ── 지도 위 사람·소품: 도트 스프라이트 + 머리 위 이름표(배경판) ──
    이름표는 그림을 가리지 않게 머리 위에 두고, 소품(.is-object) 이름표는 가까이·마우스·지금 목표일 때만 보인다. */
-/* 지도 칸을 컨테이너로 삼아 스프라이트 크기를 화면 폭이 아니라 지도 크기에 맞춘다 */
-.office-rpg .office-stage { container-type: size; }
 .office-rpg .office-world .office-hotspot {
-  /* 스프라이트 원본 높이(사람 24px, 소품 16px)의 정수배로만 키워 도트가 고르게 보이게 한다.
-     크기 = 지도 배율(가로·세로 중 작은 쪽) × 월드 높이(사람 96, 소품 64)를 정수배로 내림 */
-  --spot-h: clamp(30px, 4.2vw, 58px); --spot-unit: 24px;
-  --spot-h: calc(min(100cqw / 1600, 100cqh / 1080) * 96);
   width: auto; height: auto; padding: 0; gap: 3px; border-radius: 0;
   font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
 }
-.office-rpg .office-world .office-hotspot.is-object { --spot-h: calc(min(100cqw / 1600, 100cqh / 1080) * 64); --spot-unit: 16px; }
 .office-rpg .office-world .office-hotspot > .spot-sprite { display: block; line-height: 0; font-size: 0; filter: drop-shadow(0 2px 0 #13263866); }
-.office-rpg .office-world .spot-sprite canvas {
-  display: block; width: auto; image-rendering: pixelated;
-  height: var(--spot-h); /* round()를 모르는 브라우저용 */
-  height: max(var(--spot-unit), round(down, var(--spot-h), var(--spot-unit)));
-}
+/* 크기는 office_mail.js paintSprite()가 지도 배율에 맞춰 기기 픽셀로 그린 뒤 그 크기 그대로(1:1) 지정한다 */
+.office-rpg .office-world .spot-sprite canvas { display: block; image-rendering: pixelated; }
+/* 발밑 그림자도 같은 배율(--sprite-px = 도트 1칸의 화면 크기)로 */
+.office-rpg .office-world .office-hotspot::after { width: calc(var(--sprite-px, 2.4px) * 12); height: calc(var(--sprite-px, 2.4px) * 3); }
 .office-rpg .office-world .office-hotspot > b {
   /* Galmuri11은 12px 원본 크기로 써야 획이 번지지 않는다 */
   padding: 1px 6px; font-size: 12px; font-weight: 400; line-height: 16px; white-space: nowrap;

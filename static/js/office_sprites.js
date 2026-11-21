@@ -199,13 +199,19 @@
     },
   };
 
-  function pen(canvas, w, h) {
-    canvas.width = w;
-    canvas.height = h;
+  // scale: 도트 1칸을 기기 픽셀 몇 개로 그릴지(정수가 아니어도 됨). 칸 경계를 기기 픽셀에 맞춰
+  // 반올림해 그리므로 CSS로 늘리지 않아도 되고, 지도 배율에 맞춘 임의의 크기에서도 번지지 않는다.
+  function pen(canvas, w, h, scale = 1) {
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
     const c = canvas.getContext("2d");
     c.imageSmoothingEnabled = false;
-    c.clearRect(0, 0, w, h);
-    return (x, y, fw, fh, color) => { c.fillStyle = color; c.fillRect(x, y, fw, fh); };
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    return (x, y, fw, fh, color) => {
+      const X0 = Math.round(x * scale), Y0 = Math.round(y * scale);
+      const X1 = Math.max(X0 + 1, Math.round((x + fw) * scale)), Y1 = Math.max(Y0 + 1, Math.round((y + fh) * scale));
+      c.fillStyle = color; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    };
   }
 
   // 뒷모습(위쪽으로 걸을 때): 얼굴 대신 뒷머리, 셔츠·넥타이 없는 재킷 등판
@@ -309,13 +315,14 @@
   }
 
   // facing: "down"(기본, 앞모습) | "up" | "left" | "right" — 사람 스프라이트에만 적용된다
-  window.drawOfficeSprite = function (canvas, kind, facing = "down") {
+  // scale: 도트 1칸당 기기 픽셀 수. 생략하면 원본 크기(1칸=1px)로 그려 CSS가 정수배로 키운다(헤더·메뉴 아이콘).
+  window.drawOfficeSprite = function (canvas, kind, facing = "down", scale = 1) {
     if (!canvas) return;
-    if (kind === "ai") { robot(pen(canvas, 16, 24)); return; }
-    if (PEOPLE[kind]) { person(pen(canvas, 16, 24), PEOPLE[kind], facing); return; }
+    if (kind === "ai") { robot(pen(canvas, 16, 24, scale)); return; }
+    if (PEOPLE[kind]) { person(pen(canvas, 16, 24, scale), PEOPLE[kind], facing); return; }
     const art = ART[kind];
     if (!art) return;
-    const fill = pen(canvas, art.size[0], art.size[1]);
+    const fill = pen(canvas, art.size[0], art.size[1], scale);
     art.rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) if (art.colors[row[x]]) fill(x, y, 1, 1, art.colors[row[x]]);
     });

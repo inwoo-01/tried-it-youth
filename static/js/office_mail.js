@@ -182,15 +182,34 @@
     markQuest();
   }
 
+  // ── 지도 위 스프라이트는 가구와 같은 배율 하나로 그린다 ──
+  // 도트 1칸 = 월드 80/24px(사람 24칸 → 월드 80px, 소품 16칸 → 약 53px). 화면에서는 여기에 지도 배율 k를 곱한다.
+  // 그래서 해상도가 달라도 캐릭터·소품·가구의 상대 크기가 같다. 기기 픽셀 크기로 직접 그려 번지지 않는다.
+  const SPRITE_WORLD_PX = 80 / 24;
+  function paintSprite(canvas, kind, facing = "down") {
+    const dpr = window.devicePixelRatio || 1;
+    window.drawOfficeSprite?.(canvas, kind, facing, SPRITE_WORLD_PX * (mapK || 1) * dpr);
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
+    canvas.dataset.k = String(mapK);
+  }
+  function paintMapSprites() {
+    root.querySelectorAll(".office-world canvas[data-sprite]").forEach((canvas) => {
+      if (canvas.id !== "office-player-sprite") paintSprite(canvas, canvas.dataset.sprite);
+    });
+    $("office-world").style.setProperty("--sprite-px", `${SPRITE_WORLD_PX * mapK}px`);
+    drawPlayer(true);
+  }
+
   // 주인공 스프라이트: 고른 캐릭터와 지금 바라보는 방향(WASD·자동 이동)에 맞춰 그린다.
   function drawPlayer(force = false) {
     const canvas = $("office-player-sprite");
     const sprite = data?.state.character?.gender === "male" ? "player-male" : "player-female";
     const facing = movement.facing();
-    if (!force && canvas.dataset.sprite === sprite && canvas.dataset.facing === facing && canvas.width) return;
+    if (!force && canvas.dataset.sprite === sprite && canvas.dataset.facing === facing && canvas.dataset.k === String(mapK)) return;
     canvas.dataset.sprite = sprite;
     canvas.dataset.facing = facing;
-    window.drawOfficeSprite?.(canvas, sprite, facing);
+    paintSprite(canvas, sprite, facing);
   }
 
   /**
@@ -271,9 +290,11 @@
     const w = Math.round(MW * k), h = Math.round(MH * k), left = Math.floor((W - w) / 2), top = Math.floor((H - h) / 2);
     const key = [W, H, w, h].join();
     if (key === mapFit) return;
+    const scaleChanged = k !== mapK;
     mapFit = key; mapK = k;
     Object.assign(mapBox.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
     drawOfficeScene($("office-canvas"), data.state, data.office_map);
+    if (scaleChanged) paintMapSprites();
     window.drawOfficeExterior?.($("office-exterior"), { left, top, width: w, height: h }, k);
   }
   // 지도 칸 크기가 바뀌면 배율을 다시 계산해 지도·바깥 타일을 그 크기로 다시 그린다.
