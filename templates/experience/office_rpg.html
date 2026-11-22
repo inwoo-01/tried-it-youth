@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261122-fx2">
 <link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-integrated">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261122-map">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261122-fx2">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261122-rot2">
 {# 메일 앱·공용 모달·상점을 지도 게임 프레임과 같은 디자인으로(마지막에 불러와 위 스타일을 덮음) #}
 <link rel="stylesheet" href="{% static 'css/office_theme.css' %}?v=20261122-integrated">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
@@ -157,6 +157,26 @@
       </div>
 
       {% comment %}
+        꾸미기 소품 자리 고르기(상점에서 산 직후·'자리 옮기기'). 지도 위 번호 표시와 아래 목록이 같은 자리를 가리킨다.
+        고르면 지도에 미리 그려 보이고, '이 자리에 두기'를 누르면 서버에 저장한다(office_mail.js openPlacement).
+      {% endcomment %}
+      <div class="office-placer is-hidden" id="office-placer" role="dialog" aria-modal="false" aria-labelledby="office-placer-title">
+        <div class="office-placer-box">
+          <p class="office-placer-head"><b class="office-placer-title" id="office-placer-title">소품 놓을 자리</b>
+            <span class="office-placer-facing" id="office-placer-facing" aria-live="polite" hidden></span>
+            <span class="office-placer-help">지도 번호나 목록에서 고르면 미리 보여 줘요<span class="keys"> · ← →로 고르고 Space로 두기 · Esc 나중에</span></span></p>
+          <div class="office-placer-row">
+            <div class="office-placer-slots" id="office-placer-slots" role="radiogroup" aria-labelledby="office-placer-title"></div>
+            <div class="office-placer-actions">
+              <button type="button" class="office-btn muted" data-task="place-rotate" id="office-placer-rotate" hidden>↻ 방향 바꾸기 <kbd>R</kbd></button>
+              <button type="button" class="office-btn" data-task="place-confirm">이 자리에 두기</button>
+              <button type="button" class="office-btn muted" data-task="place-cancel">나중에</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% comment %}
         진행·성장 기록 드로어: 기본 닫힘. 헤더 버튼이나 지도에서 Tab으로 열고 닫는다.
         지도 위 오른쪽에 겹쳐 열리며 지도 크기는 바꾸지 않는다. 닫혀 있을 때는 inert로 초점이 들어가지 않는다.
       {% endcomment %}
@@ -208,10 +228,10 @@
 {% block extra_js %}
 {# 공용 fetch 유틸 api.js는 팀원 작성 base.html에서 이미 불러옵니다. #}
 <script src="{% static 'js/josa.js' %}?v=20261121-j1" defer></script>
-<script src="{% static 'js/office_scene.js' %}?v=20261121-p3" defer></script>
+<script src="{% static 'js/office_scene.js' %}?v=20261122-rot2" defer></script>
 <script src="{% static 'js/office_sprites.js' %}?v=20261122-p3-merge" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261122-fx3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261122-integrated" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261122-integrated-place" defer></script>
 {% endblock %}

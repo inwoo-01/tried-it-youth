@@ -15,7 +15,7 @@ from experience.services.office_game import GameError
 def mail_state(request):
     response = JsonResponse(office_mail.snapshot(office_mail.load_state(request)))
     response["Cache-Control"] = "no-store"
-    return response
+    return office_mail.keep_session(request, response)
 
 
 @require_POST
@@ -34,4 +34,4 @@ def mail_action(request):
         return JsonResponse({"error": str(exc)}, status=exc.status)
     response = JsonResponse(result)
     response["Cache-Control"] = "no-store"
-    return response
+    return office_mail.keep_session(request, response)

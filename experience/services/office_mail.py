@@ -8,11 +8,15 @@ import copy
 import json
 import logging
 import re
+import time
+from datetime import timedelta
 from functools import lru_cache
 from uuid import uuid4
 
 from django.conf import settings
+from django.contrib.sessions.models import Session
 from django.utils import timezone
+from django.utils.http import http_date
 from django.utils.module_loading import import_string
 
 from experience.services.office_game import GameError, SHOP_ITEMS, clean_text
@@ -37,6 +41,102 @@ CHARACTERS = {
 }
 
 
+# 꾸미기 소품을 놓을 수 있는 자리(지도 좌표, 소품 그림의 가운데). 첫 자리가 기본 자리입니다.
+# 화면(office_scene.js)은 이 좌표에 소품을 그리고, 서버는 고른 자리 ID만 저장합니다.
+# 바닥에 두는 소품(화분·조명·소파)은 지도 가구·벽과 겹치지 않는 빈 바닥만 자리로 둡니다(test_office_decor.py).
+DECOR_SLOTS = {
+    "plant": (
+        {"id": "desk-right", "label": "개발팀 · 내 자리 오른쪽", "x": 666, "y": 290},
+        {"id": "manager-side", "label": "개발팀 · 팀장님 자리 앞", "x": 360, "y": 150},
+        {"id": "meeting-floor", "label": "회의실 · 테이블 앞", "x": 1240, "y": 280},
+        {"id": "marketing-floor", "label": "마케팅팀 · 자료함 옆", "x": 360, "y": 630},
+        {"id": "pantry-sofa-side", "label": "탕비실 · 소파 옆", "x": 1530, "y": 820},
+    ),
+    "art": (
+        {"id": "meeting-wall", "label": "회의실 · 오른쪽 벽", "x": 1417, "y": 76},
+        {"id": "office-wall", "label": "개발팀 · 화이트보드 옆 벽", "x": 275, "y": 76},
+        {"id": "marketing-wall", "label": "마케팅팀 · 오른쪽 벽", "x": 600, "y": 410},
+        {"id": "hr-wall", "label": "인사·총무팀 · 오른쪽 벽", "x": 1250, "y": 410},
+    ),
+    "rug": (
+        {"id": "desk-floor", "label": "개발팀 · 내 자리 아래", "x": 510, "y": 268},
+        {"id": "meeting-floor", "label": "회의실 · 테이블 앞", "x": 1210, "y": 273},
+        {"id": "marketing-floor", "label": "마케팅팀 · 가운데", "x": 330, "y": 573},
+        {"id": "hr-floor", "label": "인사·총무팀 · 소파 앞", "x": 1110, "y": 565},
+        {"id": "pantry-floor", "label": "탕비실 · 테이블 앞", "x": 1050, "y": 913},
+    ),
+    "desk-clock": (
+        {"id": "my-desk", "label": "개발팀 · 내 책상", "x": 453, "y": 274},
+        {"id": "manager-desk", "label": "개발팀 · 팀장님 책상", "x": 290, "y": 165},
+        {"id": "meeting-table", "label": "회의실 · 회의 테이블", "x": 1360, "y": 195},
+        {"id": "hr-desk", "label": "인사·총무팀 · 책상", "x": 1040, "y": 500},
+    ),
+    "lamp": (
+        {"id": "desk-left", "label": "개발팀 · 내 자리 왼쪽", "x": 375, "y": 270},
+        {"id": "meeting-corner", "label": "회의실 · 입구 쪽", "x": 1008, "y": 150},
+        {"id": "hr-sofa-side", "label": "인사·총무팀 · 소파 옆", "x": 933, "y": 615},
+        {"id": "pantry-tables", "label": "탕비실 · 테이블 사이", "x": 1048, "y": 950},
+    ),
+    # 새 소파 한 개를 빈 바닥에 놓는다. 정면·뒤는 120×56, 옆(왼쪽·오른쪽)은 56×84라 두 크기가 다 들어가는 자리만 둔다.
+    "sofa": (
+        {"id": "pantry-open", "label": "탕비실 · 오른쪽 빈자리", "x": 1330, "y": 880},
+        {"id": "meeting-front", "label": "회의실 · 테이블 앞", "x": 1160, "y": 265},
+        {"id": "marketing-middle", "label": "마케팅팀 · 가운데", "x": 380, "y": 560},
+        {"id": "hr-open", "label": "인사·총무팀 · 왼쪽 빈자리", "x": 940, "y": 500},
+        {"id": "manager-front", "label": "개발팀 · 팀장님 자리 앞", "x": 290, "y": 265},
+    ),
+}
+# 방향을 돌릴 수 있는 소품과 방향(바라보는 쪽). 첫 방향이 기본(정면)입니다.
+DECOR_ROTATABLE = {"sofa"}
+FACINGS = ("down", "right", "up", "left")
+FACING_LABELS = {"down": "정면", "right": "오른쪽", "up": "뒤쪽", "left": "왼쪽"}
+
+
+def _chosen(state, item_id):
+    """저장된 자리: 예전 형식(자리 ID 문자열)과 새 형식({slot, facing})을 모두 읽습니다."""
+    raw = (state.get("placements") or {}).get(item_id)
+    if isinstance(raw, dict):
+        return raw.get("slot"), raw.get("facing")
+    return raw, None
+
+
+def placements(state):
+    """산 소품마다 지금 놓인 자리(와 돌릴 수 있는 소품은 방향). 고르지 않았으면 첫 자리·정면입니다."""
+    result = {}
+    for item_id in state["purchased"]:
+        slots = DECOR_SLOTS.get(item_id)
+        if not slots:
+            continue
+        slot_id, facing = _chosen(state, item_id)
+        slot = next((s for s in slots if s["id"] == slot_id), slots[0])
+        result[item_id] = {"slot": slot["id"], "label": slot["label"], "x": slot["x"], "y": slot["y"]}
+        if item_id in DECOR_ROTATABLE:
+            result[item_id]["facing"] = facing if facing in FACINGS else FACINGS[0]
+    return result
+
+
+def keep_session(request, response):
+    """마지막 접속·저장 시점부터 SESSION_COOKIE_AGE(기본 14일) 동안 진행 기록을 유지합니다.
+
+    게임 행동은 다른 탭의 저장을 덮어쓰지 않도록 save_state에서 DB를 직접 비교·갱신하므로
+    Django가 만료일과 쿠키 수명을 늘려 주지 않습니다. 그래서 응답마다 만료일만 따로 늘리고
+    세션 쿠키도 같은 수명으로 다시 보냅니다. 저장 내용(session_data)은 건드리지 않습니다.
+    """
+    key = request.session.session_key
+    if not key or request.session.modified:
+        # 새 세션이나 일반 저장은 SessionMiddleware가 만료일과 쿠키를 새로 정합니다.
+        return response
+    age = settings.SESSION_COOKIE_AGE
+    Session.objects.filter(session_key=key).update(expire_date=timezone.now() + timedelta(seconds=age))
+    response.set_cookie(
+        settings.SESSION_COOKIE_NAME, key, max_age=age, expires=http_date(time.time() + age),
+        domain=settings.SESSION_COOKIE_DOMAIN, path=settings.SESSION_COOKIE_PATH,
+        secure=settings.SESSION_COOKIE_SECURE or None, httponly=settings.SESSION_COOKIE_HTTPONLY or None,
+        samesite=settings.SESSION_COOKIE_SAMESITE,
+    )
+    return response
+
+
 @lru_cache(maxsize=1)
 def scenario():
     return json.loads((settings.SCENARIOS_DIR / "office_mail_v1.json").read_text(encoding="utf-8"))
@@ -47,7 +147,7 @@ def initial_state():
         "version": 1, "revision": 0, "character": None, "day": 1, "mission_index": 0,
         "seen_days": [], "day_finished": False, "complete": False, "ending_seen": False,
         "mail": [], "questions": [], "learned_terms": [], "log": [],
-        "coins": 0, "rewarded_days": [], "purchased": [], "workflows": {},
+        "coins": 0, "rewarded_days": [], "purchased": [], "placements": {}, "workflows": {},
         **office_space.defaults(), **office_time.defaults(),
     }
 
@@ -485,6 +585,7 @@ def snapshot(state):
             "messenger_unread_count": sum(item["kind"] == "task" and item["day"] == state["day"] and not item["read"]
                                           for item in state["mail"]) + sum(m.get("read") is False for m in messages),
             **office_space.public_state(state),
+            "placements": placements(state),
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.
         "mission": {**{key: mission[key] for key in ("id", "task", "terms", "from")},
@@ -504,7 +605,9 @@ def snapshot(state):
         "work_files": mission.get("files", []),
         "messenger_history": [m for m in history if m["mission_id"] != mission["id"]],
         "mail": state["mail"], "questions": state["questions"], "contacts": list(CONTACTS),
-        "shop": list(SHOP_ITEMS), "scenes": scenes(state), "last_attempt": latest_attempt(state),
+        "shop": [{**item, "slots": [dict(slot) for slot in DECOR_SLOTS.get(item["id"], ())],
+                  "rotatable": item["id"] in DECOR_ROTATABLE} for item in SHOP_ITEMS],
+        "scenes": scenes(state), "last_attempt": latest_attempt(state),
         "ai": {"mode": backend.mode, "label": backend.label},
         "office_map": office_space.office_map(),
     }
@@ -706,6 +809,31 @@ def perform_action(state, data, *, preview=False, action_times=None):
             state["coins"] -= item["price"]
             state["purchased"].append(item_id)
             add_log(state, f"{item['name']} 구매 · {item['price']}G")
+        elif action == "place":
+            # 산 소품을 정해진 자리 중 하나로 옮깁니다. 게임 시간은 쓰지 않고, 하루를 마친 뒤에도 꾸밀 수 있습니다.
+            item_id, slot_id = data.get("item_id"), data.get("slot_id")
+            item = next((item for item in SHOP_ITEMS if item["id"] == item_id), None)
+            if not item or item_id not in state["purchased"]:
+                raise GameError("구매한 소품만 놓을 수 있어요.", 409)
+            slot = next((s for s in DECOR_SLOTS.get(item_id, ()) if s["id"] == slot_id), None)
+            if not slot:
+                raise GameError("이 소품을 놓을 수 없는 자리예요.")
+            facing = data.get("facing")
+            placed = state.setdefault("placements", {})
+            if item_id in DECOR_ROTATABLE:
+                # 방향을 보내지 않으면 지금 방향을 유지합니다.
+                facing = placements(state)[item_id]["facing"] if facing is None else facing
+                if facing not in FACINGS:
+                    raise GameError("소품 방향은 정면·오른쪽·뒤쪽·왼쪽 중 하나여야 해요.")
+                new = {"slot": slot_id, "facing": facing}
+                where = f"{slot['label']}에 {FACING_LABELS[facing]}을 보게"
+            elif facing is not None:
+                raise GameError("이 소품은 방향을 바꿀 수 없어요.")
+            else:
+                new, where = slot_id, f"{slot['label']}에"
+            if placed.get(item_id) != new:
+                placed[item_id] = new
+                add_log(state, f"{item['name']}을(를) {where} 두었습니다.")
         elif action == "preview_day":
             # 참고 HTML의 빠른 체험 기능. 기록·구매·이미 받은 일급은 보존합니다.
             target = data.get("day")

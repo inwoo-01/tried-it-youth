@@ -34,6 +34,14 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   c.imageSmoothingEnabled = false;
   const tier = state.tier || 1;
   const owned = new Set(state.purchased || []);
+  // 꾸미기 소품 자리: 서버가 보낸 state.placements[소품] = {slot, x, y}(소품 그림의 가운데).
+  // 예전 상태처럼 자리 정보가 없으면 원래 기본 자리에 그린다(서버 DECOR_SLOTS의 첫 자리와 같은 좌표).
+  const DEFAULT_SPOT = { plant: [666,290], art: [1417,76], rug: [510,268], "desk-clock": [453,274], lamp: [375,270], sofa: [1330,880] };
+  const spot = (id) => {
+    const p = state.placements && state.placements[id];
+    return p ? { slot: p.slot, x: p.x, y: p.y, facing: p.facing || "down" }
+      : { slot: null, x: DEFAULT_SPOT[id][0], y: DEFAULT_SPOT[id][1], facing: "down" };
+  };
   // 월드 좌표 사각형을 기기 픽셀 경계에 맞춰 칠한다. 아주 얇은 선도 최소 1px은 남긴다.
   const fill = (x,y,w,h,color) => {
     if (w <= 0 || h <= 0) return;
@@ -75,6 +83,40 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     if(variant%3===1) { fill(x+w*.15,y+4,w*.3,12,"#6bb29a"); fill(x+w*.55,y+8,w*.35,12,"#80bea0"); fill(x+w*.3,y-2,w*.35,10,"#80bea0"); }
     else if(variant%3===2) { fill(x+w*.1,y+12,w*.8,10,"#4f9a80"); fill(x+w*.25,y+2,w*.5,12,"#6bb29a"); }
     else { fill(x,y+9,w*.65,14,"#6bb29a"); fill(x+w*.4,y+3,w*.6,17,"#80bea0"); }
+  }
+  // 쿠션 소파: 바라보는 방향(facing)마다 다르게 그린다. 정면·뒤쪽은 120×56, 옆(왼쪽·오른쪽)은 56×84.
+  function sofa({x:cx, y:cy, facing="down"}) {
+    const BACK="#7fa39d", SEAT="#8fb3ac", ARM="#76988f", EDGE="#557a77", ARM_EDGE="#4f706b", LEG="#5b4a3e", SHINE="#a9c7c0";
+    const CREAM=["#f0d7ab","#bfa384"], LILAC=["#dacbe7","#a697b2"];
+    if (facing === "left" || facing === "right") {
+      // 옆모습: 등받이가 바라보는 반대쪽에 세로로 길게, 팔걸이는 위아래, 쿠션은 바라보는 쪽에 기대어 있다
+      const x=cx-28, y=cy-42, toRight = facing === "right";
+      const backX = toRight ? x : x+38, seatX = toRight ? x+14 : x, cushionX = toRight ? x+20 : x+12;
+      fill(seatX+4,y+80,6,4,LEG); fill(seatX+32,y+80,6,4,LEG);
+      box(seatX,y+6,42,72,SEAT,EDGE,4);
+      fill(seatX+(toRight?14:6),y+16,22,52,SHINE);
+      box(backX,y,18,84,BACK,EDGE,4);
+      box(seatX,y,42,14,ARM,ARM_EDGE,4); box(seatX,y+68,42,14,ARM,ARM_EDGE,4);
+      box(cushionX,y+18,24,22,...CREAM,3); box(cushionX,y+44,24,22,...LILAC,3);
+      return;
+    }
+    const x=cx-60, y=cy-28;
+    fill(x+10,y+50,8,6,LEG); fill(x+102,y+50,8,6,LEG);
+    if (facing === "up") {
+      // 뒷모습: 앞쪽(아래)에 등받이 뒷면이 크게 보이고, 그 위로 쿠션 윗부분만 살짝 보인다
+      box(x,y+4,120,26,SEAT,EDGE,4);
+      box(x+26,y+2,30,12,...CREAM,3); box(x+64,y+2,30,12,...LILAC,3);
+      box(x,y+8,20,40,ARM,ARM_EDGE,4); box(x+100,y+8,20,40,ARM,ARM_EDGE,4);
+      box(x+6,y+16,108,36,BACK,EDGE,4);
+      fill(x+16,y+26,88,4,"#6c918a"); fill(x+16,y+38,88,4,"#6c918a");
+      return;
+    }
+    // 정면: 위쪽 등받이, 아래 좌석, 양옆 팔걸이, 쿠션 두 개
+    box(x+8,y,104,26,BACK,EDGE,4);
+    box(x,y+20,120,32,SEAT,EDGE,4);
+    fill(x+20,y+32,80,6,SHINE);
+    box(x,y+10,20,42,ARM,ARM_EDGE,4); box(x+100,y+10,20,42,ARM,ARM_EDGE,4);
+    box(x+26,y+8,30,22,...CREAM,3); box(x+64,y+8,30,22,...LILAC,3);
   }
   function monitor(x,y,w=70,h=48) {
     box(x,y,w,h,"#a4d8df","#496773",4);
@@ -167,7 +209,7 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
   map.rooms.forEach(roomFloor);
   // 복도 바닥의 밝은 동선 줄. 맵 JSON의 walkways(세로 복도 → 가로 복도 → 아래 줄 복도)를 따릅니다.
   (map.walkways || [[782,20,36,map.height-40]]).forEach(([x,y,w,h]) => fill(x,y,w,h,"#d4d7cc"));
-  if(owned.has("rug")) box(360,220,300,96,"#a2c5b7","#789d92",5);
+  if(owned.has("rug")) { const r = spot("rug"); box(r.x-150,r.y-48,300,96,"#a2c5b7","#789d92",5); }
 
   map.rooms.forEach(wallFace);
   for(const wall of map.walls) {
@@ -236,10 +278,6 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
     } else if(object.type==="sofa") {
       box(x,y,w,h,"#8ba7a2","#617d7f",5);
       fill(x+12,y+8,w-24,10,"#b9c9ba");
-      if(owned.has("sofa")) {
-        box(x+40,y+15,34,20,"#f0d7ab","#bfa384",3);
-        box(x+w-74,y+15,34,20,"#dacbe7","#a697b2",3);
-      }
     } else if(object.type==="stall") {
       // 칸막이 화장실: 양옆 칸막이 벽, 안쪽 변기(물탱크+변좌), 아래쪽 반쯤 열린 문
       fill(x,y,w,h,"#dcebec");
@@ -415,18 +453,23 @@ window.drawOfficeScene = function (canvas, state = {}, map = null) {
 
   // 예전에 구매한 모니터는 기존 자리에 둡니다.
   if(owned.has("monitor")) monitor(584,236,40,30);
+  // 아래 소품은 자리 좌표(가운데)를 기준으로 그린다. 크기: 시계 30×20, 조명 35×61, 화분 32×40, 포스터 55×56.
   if(owned.has("desk-clock")) {
-    box(438,264,30,20,"#d28e6a","#20303a",2);
-    fill(442,268,22,12,"#385962");
-    fill(445,271,2,6,"#b7efc6"); fill(450,271,2,2,"#b7efc6"); fill(450,275,2,2,"#b7efc6");
-    box(455,270,6,8,"#385962","#b7efc6",1);
+    const {x:cx,y:cy}=spot("desk-clock"), x=cx-15, y=cy-10;
+    box(x,y,30,20,"#d28e6a","#20303a",2);
+    fill(x+4,y+4,22,12,"#385962");
+    fill(x+7,y+7,2,6,"#b7efc6"); fill(x+12,y+7,2,2,"#b7efc6"); fill(x+12,y+11,2,2,"#b7efc6");
+    box(x+17,y+6,6,8,"#385962","#b7efc6",1);
   }
   if(owned.has("lamp")) {
-    fill(650,254,7,47,"#8d7c6b"); box(636,240,35,21,"#f3dc9f","#b7a37b",3);
+    const {x:cx,y:cy}=spot("lamp"), x=cx-3, y=cy-30;
+    fill(x,y+14,7,47,"#8d7c6b"); box(x-14,y,35,21,"#f3dc9f","#b7a37b",3);
   }
-  if(owned.has("plant")) plant(650,270);
+  if(owned.has("plant")) { const {x,y}=spot("plant"); plant(x-16,y-20); }
+  if(owned.has("sofa")) sofa(spot("sofa"));
   if(owned.has("art")) {
-    box(1390,48,55,56,"#f5e4be","#9c927b",5);symbol("star",1403,88,29);
+    const {x:cx,y:cy}=spot("art"), x=cx-27, y=cy-28;
+    box(x,y,55,56,"#f5e4be","#9c927b",5);symbol("star",x+13,y+40,29);
   }
   if(tier>=2) { plant(750,345);plant(810,690); }
   if(tier>=3) {
