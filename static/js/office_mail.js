@@ -842,7 +842,7 @@
           <div class="mail-from"><span class="mail-meta-label">보낸 사람</span><strong>${html(from.name)}</strong><span>&lt;${html(from.address)}&gt;</span></div>
           <div><span class="mail-meta-label">받는 사람</span> ${html(to.name)} &lt;${html(to.address)}&gt;</div>
         </div>
-        <span class="mail-meta-date">DAY ${html(item.day)} · ${html(item.at)}</span>
+        <span class="mail-meta-date">DAY ${html(item.day)}${item.at ? ` · ${html(item.at)}` : ""}</span>
       </div>
       <div class="mail-body">${html(item.body)}</div>`;
     const current = currentActive() && item.mission_id === data.mission.id;
@@ -993,7 +993,7 @@
       w.versions.forEach(v => lines.push(`v${v.version}: ${v.subject}`, v.body));
       w.reviews.forEach(r => lines.push(`검토 v${r.version}: ${workStatus(r.status)}`, r.reply));
       w.deliveries.forEach(d => lines.push(`${person(d.recipient).name} v${d.version}: ${workStatus(d.status)}`, d.reply || ""));
-      if (w.report) lines.push(`노티 완료 보고 v${w.report.version} · ${w.report.at}`);
+      if (w.report) lines.push(`노티 완료 보고 v${w.report.version}${w.report.at ? ` · ${w.report.at}` : ""}`);
     });
     const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");

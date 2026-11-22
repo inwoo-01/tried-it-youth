@@ -36,6 +36,7 @@ def test_start_at_nine_and_release_three_distinct_deadlines(client):
     assert len({t["deadline"]["time"] for t in current["daily_tasks"]}) == 3
     assert all(t["deadline"]["milestone"] in ("send", "request_review") for t in current["daily_tasks"])
     assert len(current["mail"]) == 3
+    assert {item["at"] for item in current["mail"]} == {"09:00"}
     assert post(client, "finish_intro")["mail"] == current["mail"]
     assert current["clock"]["now"] == "09:00"
 
@@ -65,7 +66,8 @@ def test_read_save_ask_and_undo_clock_costs_and_duplicate_reads(client):
     same = save(client, saved["workflow"]["current"]["body"])
     assert same["clock"]["now"] == "09:37"
     assert post(client, "undo")["clock"]["now"] == "09:37"
-    assert post(client, "ask", question="EOD가 무슨 뜻인가요?")["clock"]["now"] == "09:52"
+    asked = post(client, "ask", question="EOD가 무슨 뜻인가요?")
+    assert asked["questions"][-1]["at"] == asked["clock"]["now"] == "09:52"
     for _ in range(3):
         assert state(client)["clock"]["now"] == "09:52"
 
@@ -195,6 +197,17 @@ def test_ai_error_does_not_consume_game_time_and_is_reported_at_checkout(client,
     assert checked["clock"]["summary"]["tasks"][0]["system_delayed"]
 
 
+def test_failed_composed_review_timestamps_use_the_unchanged_game_time(client, monkeypatch):
+    start(client)
+    monkeypatch.setattr(DemoWorkflowAI, "review", lambda *args: {"status": "invalid", "reply": "오류"})
+    result = post(client, "send_mail", recipient="manager", work_version=0, request_id=uuid4().hex,
+                  subject="검토 요청", body="업무 메일 검토를 요청드립니다.")
+    assert result["operation_error"]
+    assert result["clock"]["now"] == "09:07"
+    assert result["workflow"]["current"]["at"] == result["workflow"]["review"]["at"] == "09:07"
+    assert result["mail"][-1]["at"] == result["messenger"][-1]["at"] == "09:07"
+
+
 def test_retry_feedback_cost_is_charged_only_when_reply_succeeds(client, monkeypatch):
     start(client)
     save(client)
@@ -250,9 +263,12 @@ def test_successful_retry_records_delivery_deadline_and_lateness(client, monkeyp
     monkeypatch.setattr(DemoWorkflowAI, "recipient", lambda *args: {"status": "invalid", "reply": "오류"})
     failed = post(client, "send", work_version=1, recipient=state(client)["mission"]["to"], request_id=uuid4().hex)
     assert failed["clock"]["now"] == "14:50"
+    assert failed["last_attempt"]["at"] == "14:50"
     monkeypatch.setattr(DemoWorkflowAI, "recipient", original)
     retried = post(client, "retry_delivery", work_version=1, delivery_id=failed["workflow"]["delivery"]["id"])
     assert retried["clock"]["now"] == "15:20"
+    assert retried["last_attempt"]["at"] == retried["workflow"]["delivery"]["at"] == "14:50"
+    assert [m["at"] for m in retried["messenger"] if m["kind"] in ("recipient_feedback", "deadline")] == ["15:20", "15:20"]
     assert retried["daily_tasks"][2]["timing"]["late"]
 
 
