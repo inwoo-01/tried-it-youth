@@ -257,16 +257,43 @@ def test_old_task_messages_move_to_inbox_without_losing_read_status(client):
     previous = start(client)
     session = client.session
     stored = session[office_mail.SESSION_KEY]
-    old_task = dict(stored["mail"][0], folder="messenger")
+    old_task = dict(stored["mail"][0], folder="messenger", at="2026-11-22 14:14")
     stored["mail"] = [old_task]
     session[office_mail.SESSION_KEY] = stored
     session.save()
 
     current = state(client)
-    assert current["mail"][0] == dict(old_task, folder="inbox")
+    assert current["mail"][0] == dict(old_task, folder="inbox", at="09:00")
     assert current["state"]["unread_count"] == 2
     assert current["state"]["mission_index"] == previous["state"]["mission_index"]
     assert state(client)["mail"] == current["mail"]
+
+
+def test_legacy_wall_clock_is_hidden_across_mail_and_workflow_records(client):
+    start(client)
+    success_mail(client)
+    post(client, "report_sent")
+    post(client, "ask", question="EOD가 무슨 뜻이에요?")
+
+    session = client.session
+    stored = session[office_mail.SESSION_KEY]
+    workflow = stored["workflows"]["d1-m1"]
+    records = [*stored["mail"], *stored["questions"], *stored["messenger"],
+               *workflow["versions"], *workflow["reviews"], *workflow["deliveries"], workflow["report"]]
+    for item in records:
+        item["at"] = "2026-11-22 14:14"
+    session[office_mail.SESSION_KEY] = stored
+    session.save()
+
+    current = state(client)
+    assert [m["at"] for m in current["mail"] if m["kind"] == "task"] == ["09:00"] * 3
+    assert current["last_attempt"]["at"] is None
+    assert all(m["at"] is None for m in current["mail"] if m["kind"] != "task")
+    assert all(m["at"] is None for m in current["messenger"] + current["questions"])
+    for key in ("current", "review", "delivery", "report"):
+        assert current["workflow"][key]["at"] is None
+    assert current["workflow_history"][0]["report"]["at"] is None
+    assert current["workflow"]["phase"] == "completed"
 
 
 def test_composed_mail_runs_review_delivery_and_report(client):
@@ -284,6 +311,8 @@ def test_composed_mail_runs_review_delivery_and_report(client):
     assert review["mail"][-1]["purpose"] == "review"
     assert review["sent_id"] == review["mail"][-1]["id"]
     assert review["clock"]["now"] == "10:07"
+    assert review["workflow"]["current"]["at"] == "09:37"
+    assert review["mail"][-1]["at"] == review["workflow"]["review"]["at"] == review["messenger"][-1]["at"] == "10:07"
     assert review["daily_tasks"][0]["timing"]["submitted_at"] == review["clock"]["minutes"]
     repeated_review = post(client, "send_mail", **payload)
     assert repeated_review["mail"] == review["mail"]
@@ -295,6 +324,7 @@ def test_composed_mail_runs_review_delivery_and_report(client):
     assert delivered["last_attempt"]["id"] == delivered["sent_id"]
     assert delivered["last_attempt"]["body"] == body
     assert delivered["clock"]["now"] == "10:37"
+    assert delivered["last_attempt"]["at"] == delivered["workflow"]["delivery"]["at"] == delivered["messenger"][-1]["at"] == "10:37"
 
     payload.update(recipient=current["mission"]["reviewer"], request_id=uuid4().hex,
                    subject="노티 완료 보고", body="업무 메일을 발송했고 담당 부서의 정상 수신을 확인했습니다.")
@@ -305,6 +335,7 @@ def test_composed_mail_runs_review_delivery_and_report(client):
     assert reported["mail"][-1]["purpose"] == "report"
     assert reported["mail"][-1]["body"] == payload["body"]
     assert reported["clock"]["now"] == "10:52"
+    assert reported["mail"][-1]["at"] == reported["workflow"]["report"]["at"] == reported["messenger"][-1]["at"] == "10:52"
     assert reported["daily_tasks"][0]["timing"]["completed_at"] == reported["clock"]["minutes"]
     repeated_report = post(client, "send_mail", **payload)
     assert repeated_report["mail"] == reported["mail"]

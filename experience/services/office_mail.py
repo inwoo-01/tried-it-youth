@@ -107,10 +107,6 @@ def add_log(state, text):
     state["log"] = state["log"][-100:]
 
 
-def now():
-    return timezone.localtime().strftime("%Y-%m-%d %H:%M")
-
-
 def add_daily_tasks(state):
     for mission in office_time.tasks(state, scenario()):
         add_task(state, mission)
@@ -125,7 +121,7 @@ def add_task(state, mission):
         "id": mail_id, "kind": "task", "folder": "inbox", "from": mission["from"], "to": "me",
         "subject": f"[DAY {state['day']}] {mission['task']}",
         "body": mission["prompt"].replace("영자/영철", state["character"]["name"]) + "\n\n검토 담당: " + PEOPLE[mission["workflow"]["reviewer"]]["name"] + "\n최종 전달 대상: " + " · ".join(PEOPLE[p]["name"] for p in mission["workflow"]["recipients"]),
-        "day": state["day"], "mission_id": mission["id"], "read": False, "at": now(),
+        "day": state["day"], "mission_id": mission["id"], "read": False, "at": office_time.rules()["start"],
         "deadline": mission["deadline"],
     })
     state["mail"][-1]["body"] += f"\n마감: {mission['deadline']['time']}까지 {milestone}"
@@ -238,7 +234,7 @@ def timed_actions(state, mission, payload):
     return [(save_payload, save_minutes), (work_payload, work_minutes)]
 
 
-def send_mail(state, mission, payload, *, evaluate_fn=None):
+def send_mail(state, mission, payload, *, action_times, started_at, evaluate_fn=None):
     """메일 양식으로 보낸 내용을 검토, 전달 또는 완료 보고에 연결합니다."""
     recipient = payload.get("recipient")
     if not isinstance(recipient, str) or recipient not in PEOPLE:
@@ -260,35 +256,38 @@ def send_mail(state, mission, payload, *, evaluate_fn=None):
 
     workflow = office_workflow.work(state, mission)
     work_action = mail_work_action(state, mission, recipient)
+    at = action_times.get(work_action, started_at)
     args = {"work_version": payload.get("work_version")}
     if work_action == "report_sent":
         purpose = "report"
-        result = office_workflow.handle(state, mission, {**args, "action": "report_sent"}, PEOPLE, report_text=body)
+        result = office_workflow.handle(state, mission, {**args, "action": work_action}, PEOPLE, at=at, report_text=body)
         status, feedback = "completed", "현재 승인 버전의 정상 수신과 완료 보고를 확인했어요."
     else:
         office_workflow.handle(state, mission, {
             **args, "action": "save_work", "subject": subject, "body": body,
-        }, PEOPLE)
-        args["work_version"] = office_workflow.version(workflow)["version"]
-        if work_action == "request_review":
-            purpose = "review"
-            result = office_workflow.handle(state, mission, {**args, "action": work_action}, PEOPLE,
-                                            evaluate_fn=evaluate_fn)
-            review = office_workflow.latest_review(workflow)
-            status, feedback = review["status"], review["reply"]
-        else:
-            result = office_workflow.handle(state, mission, {
-                **args, "action": work_action, "recipient": recipient, "request_id": request_id,
-            }, PEOPLE, evaluate_fn=evaluate_fn)
+        }, PEOPLE, at=started_at)
+        current = office_workflow.version(workflow)
+        args["work_version"] = current["version"]
+        result = office_workflow.handle(state, mission, {
+            **args, "action": work_action, "recipient": recipient, "request_id": request_id,
+        }, PEOPLE, at=at, error_at=started_at, evaluate_fn=evaluate_fn)
+        if result.get("operation_error"):
+            at = started_at
+        elif current["version"] != payload.get("work_version"):
+            current["at"] = action_times.get("save_work", started_at)
+        if work_action == "send":
             item = next(item for item in state["mail"] if item["id"] == result["sent_id"])
             item["request_id"] = request_id
             return result
+        purpose = "review"
+        review = office_workflow.latest_review(workflow)
+        status, feedback = review["status"], review["reply"]
 
     sent_id = "mail-" + uuid4().hex
     state["mail"].append({
         "id": sent_id, "kind": "sent", "purpose": purpose, "folder": "sent",
         "from": "me", "to": recipient, "subject": subject, "body": body,
-        "day": state["day"], "mission_id": mission["id"], "read": True, "at": now(),
+        "day": state["day"], "mission_id": mission["id"], "read": True, "at": at,
         "work_version": args["work_version"], "request_id": request_id,
         "status": status, "feedback": feedback,
     })
@@ -361,6 +360,21 @@ def call_ai(method, context):
         raise GameError("응답을 받지 못했어요. 작성한 내용은 그대로 두고 다시 시도해 주세요.", 503) from exc
 
 
+def public_game_times(value):
+    """기존 기록의 실제 시각은 화면에 노출하지 않습니다."""
+    if isinstance(value, list):
+        return [public_game_times(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    if "at" not in value:
+        return {key: public_game_times(item) for key, item in value.items()}
+    at = value["at"]
+    if isinstance(at, str) and re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", at):
+        return value
+    # 업무 지시는 매일 출근할 때 일괄 발행됩니다.
+    return {**value, "at": office_time.rules()["start"] if value.get("kind") == "task" else None}
+
+
 def snapshot(state):
     content = scenario()
     day = content["days"][state["day"] - 1]
@@ -377,7 +391,7 @@ def snapshot(state):
             _, _, details = rest.partition(" · ")
             entry = f"{prefix} · 휴식 · {details.removesuffix(' (스트레스 0 유지)')}"
         log.append(entry)
-    return {
+    result = {
         "scenario": {"name": content["company"], "version": content["version"], "days_total": len(content["days"])},
         "state": {
             **{key: state[key] for key in ("revision", "character", "day", "mission_index", "day_finished", "complete",
@@ -416,6 +430,9 @@ def snapshot(state):
         "ai": {"mode": backend.mode, "label": backend.label},
         "office_map": office_space.office_map(),
     }
+    for key in ("mail", "messenger", "questions", "workflow", "workflow_history", "last_attempt"):
+        result[key] = public_game_times(result[key])
+    return result
 
 
 def require_active(state):
@@ -443,7 +460,12 @@ def apply_action(request, data):
         office_time.checkout(state, scenario())
         extra = {"action_incomplete": record, "operation_error": "시간이 부족해 행동을 완료하지 못하고 18:00 퇴근 정산을 마쳤어요."}
     else:
-        extra = perform_action(state, data)
+        elapsed = state["game_minutes"]
+        action_times = {}
+        for payload, amount in timings:
+            elapsed += amount
+            action_times[payload["action"]] = office_time.display(elapsed)
+        extra = perform_action(state, data, action_times=action_times)
         if not extra.get("operation_error"):
             for payload, amount in timings:
                 office_time.advance(state, before, mission, payload, amount)
@@ -458,8 +480,11 @@ def apply_action(request, data):
     return result
 
 
-def perform_action(state, data, preview=False):
+def perform_action(state, data, *, preview=False, action_times=None):
     action = data.get("action")
+    action_times = action_times or {}
+    started_at = office_time.display(state["game_minutes"])
+    at = action_times.get(action, started_at)
     extra = {}
     if action == "reset":
         previous_revision = state["revision"]
@@ -499,7 +524,7 @@ def perform_action(state, data, preview=False):
             item["read"] = True
         elif action in ("send_mail", "save_work", "request_review", "send", "retry_delivery", "report_sent"):
             if action == "send_mail" and sent_request(state, data):
-                return send_mail(state, mission, data)
+                return send_mail(state, mission, data, action_times=action_times, started_at=started_at)
             require_active(state)
             if not any(m["kind"] == "task" and m["mission_id"] == mission["id"] and m["read"] for m in state["mail"]):
                 raise GameError("먼저 받은편지함에서 현재 업무 메일을 확인해 주세요.", 409)
@@ -508,9 +533,11 @@ def perform_action(state, data, preview=False):
                 def evaluate_fn(method, context):
                     return {"status": "uncertain" if method == "review" else "needs_information", "reply": "검증"}
             if action == "send_mail":
-                extra.update(send_mail(state, mission, data, evaluate_fn=evaluate_fn))
+                extra.update(send_mail(state, mission, data, action_times=action_times,
+                                       started_at=started_at, evaluate_fn=evaluate_fn))
             else:
-                extra.update(office_workflow.handle(state, mission, data, PEOPLE, evaluate_fn=evaluate_fn))
+                extra.update(office_workflow.handle(state, mission, data, PEOPLE, at=at,
+                                                    error_at=started_at, evaluate_fn=evaluate_fn))
             add_log(state, {"send_mail": "업무 메일 발송", "save_work": "결과물 저장", "request_review": "팀장 검토",
                             "send": "부서 전달 시도", "retry_delivery": "부서 회신 재시도",
                             "report_sent": "노티 완료 보고"}[action])
@@ -526,7 +553,7 @@ def perform_action(state, data, preview=False):
             context["question"] = question
             response = {"reply": "", "learned_terms": []} if preview else call_ai("coach", context)
             state["questions"].append({"day": state["day"], "mission_id": mission["id"],
-                                       "question": question, "reply": response["reply"], "at": now()})
+                                       "question": question, "reply": response["reply"], "at": at})
             for term in response.get("learned_terms", []):
                 if term in scenario()["terms"] and term not in state["learned_terms"]:
                     state["learned_terms"].append(term)
