@@ -297,3 +297,78 @@
 .office-rpg .office-shop-item .office-shop-price { font-size: 12px; color: #8a6a44; }
 .office-rpg .office-shop-item.is-short .office-btn:disabled { color: #8a4b3c; background: #f3e2d8; box-shadow: none; border: 1px dashed #c9937f; opacity: 1; }
 .office-rpg .office-shop-item.is-owned .office-btn:disabled { color: #2f6b53; background: #dff3e8; box-shadow: none; opacity: 1; }
+
+/* ── 꾸미기 소품 자리 고르기(office_mail.js openPlacement) ──
+   지도 아래쪽 패널: 자리 목록(번호·이름) + 두기/나중에. 지도는 가리지 않도록 어두운 막 없이 띄운다. */
+.office-frame .office-placer {
+  position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; padding: 0 16px 16px; pointer-events: none;
+  font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+}
+.office-frame .office-placer.is-hidden { display: none; }
+.office-frame .office-placer.is-top { top: 0; bottom: auto; padding: 16px 16px 0; }
+.office-frame .office-placer-box {
+  pointer-events: auto; display: grid; gap: 8px; padding: 10px 14px; color: #fff8e5; background: #121d28f0;
+  box-shadow: 0 -3px #f5bc65, 0 3px #f5bc65, -3px 0 #f5bc65, 3px 0 #f5bc65, 0 8px 18px #0006;
+  word-break: keep-all;
+}
+.office-frame .office-placer-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.office-frame .office-placer-title { font-size: 15px; font-weight: 400; color: #f5bc65; }
+.office-frame .office-placer-help { font-size: 12px; color: #c3d6db; }
+.office-frame .office-placer-facing { font-size: 13px; color: #fff8e5; }
+.office-frame .office-placer-actions kbd { padding: 0 4px; border: 1px solid currentColor; border-radius: 0; font-size: 11px; background: transparent; color: inherit; box-shadow: none; }
+.office-frame .office-placer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.office-frame .office-placer-help .keys { color: #8fa9b3; }
+.office-frame .office-placer-slots { display: flex; flex-wrap: wrap; gap: 8px; }
+.office-frame .office-placer-slot {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border: 0; border-radius: 0;
+  font: 400 13px/18px "Galmuri11", system-ui, sans-serif; color: #e6f2f4; background: #24405a; cursor: pointer;
+  box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
+}
+.office-frame .office-placer-slot b {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; font-weight: 400; color: #121d28; background: #80dbd5;
+}
+.office-frame .office-placer-slot small { font-size: 11px; color: #8adbb1; }
+.office-frame .office-placer-slot:hover { background: #2d4e6b; }
+.office-frame .office-placer-slot.is-selected { color: #20303a; background: #f5bc65; box-shadow: 0 -2px #af7c3d, 0 2px #af7c3d, -2px 0 #af7c3d, 2px 0 #af7c3d; }
+.office-frame .office-placer-slot.is-selected b { background: #fff8e5; }
+.office-frame .office-placer-slot.is-selected small { color: #2f6b53; }
+.office-frame .office-placer-slot:focus-visible { outline: 3px solid #80dbd5; outline-offset: 3px; }
+.office-frame .office-placer-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* 지도 위 자리 번호: 소품이 놓일 가운데에 붙는다. 고른 자리는 금색으로 크게 */
+.office-frame .office-world .office-slot-marker {
+  /* 번호는 소품 위쪽에 띄워 미리 그린 소품을 가리지 않는다(아래 꼬리로 자리를 가리킴) */
+  position: absolute; z-index: 8; transform: translate(-50%, calc(-100% - 8px)); display: grid; place-items: center;
+  width: 26px; height: 26px; padding: 0; border: 0; border-radius: 0; cursor: pointer;
+  font: 400 13px/1 "Galmuri11", system-ui, sans-serif; color: #fff8e5; background: #121d28d9;
+  box-shadow: 0 -2px #80dbd5, 0 2px #80dbd5, -2px 0 #80dbd5, 2px 0 #80dbd5;
+}
+.office-frame .office-world .office-slot-marker::after {
+  content: ""; position: absolute; left: 50%; bottom: -8px; width: 4px; height: 6px; margin-left: -2px; background: inherit;
+}
+.office-frame .office-world .office-slot-marker:hover { background: #24405a; }
+.office-frame .office-world .office-slot-marker.is-selected {
+  z-index: 9; width: 32px; height: 32px; color: #20303a; background: #f5bc65;
+  box-shadow: 0 -3px #fff8e5, 0 3px #fff8e5, -3px 0 #fff8e5, 3px 0 #fff8e5, 0 0 0 8px #f5bc6555;
+}
+/* 자리 고르는 동안 키 가이드는 패널과 겹치지 않게 숨긴다 */
+.office-frame.is-placing .office-keyguide { display: none; }
+
+/* 놓은 자리를 잠깐 깜빡여 보여 주는 표시 */
+.office-frame .office-world .office-slot-flash {
+  position: absolute; z-index: 8; width: 64px; height: 64px; transform: translate(-50%, -50%); pointer-events: none;
+  box-shadow: 0 -3px #f5bc65, 0 3px #f5bc65, -3px 0 #f5bc65, 3px 0 #f5bc65;
+  animation: office-slot-flash .6s steps(2) 4 both;
+}
+@keyframes office-slot-flash { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .office-frame .office-world .office-slot-flash { animation: none; } }
+@media (max-width: 760px) {
+  .office-frame .office-placer { padding: 0 8px 8px; }
+  .office-frame .office-placer-help .keys { display: none; }
+  .office-frame .office-placer-slot { font-size: 12px; }
+}
+
+/* 상점 카드: 놓일 곳·지금 자리, 구매·자리 옮기기 버튼 */
+.office-rpg .office-shop-spot { margin: 0; font-size: 12px; color: #4d6670; }
+.office-rpg .office-shop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.office-rpg .office-shop-spot .nowrap { white-space: nowrap; }

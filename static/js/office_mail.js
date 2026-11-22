@@ -26,6 +26,7 @@
   let messengerPeer = null;
   let sendRequestId = null;
   let busy = false;
+  let placing = null; // 소품 자리 고르는 중: { item, slot(고른 자리 ID), fresh(방금 샀는지) }
   let sceneIndex = 0;
   let lockedModal = false;
   let confirmation = null;
@@ -42,7 +43,7 @@
     hint: $("office-movement-hint"),
     canMove: () => Boolean(data?.state.character && !data.state.intro_pending && !data.state.day_finished && !busy && !document.hidden
       && overlay.classList.contains("is-hidden") && workspace.classList.contains("is-hidden") && talk.classList.contains("is-hidden")
-      && $("office-menu").classList.contains("is-hidden")),
+      && $("office-menu").classList.contains("is-hidden") && !placing),
     onInteract: (place) => run(() => openPlace(place)),
     onFacing: () => drawPlayer(true),
     onIdle: () => {
@@ -155,6 +156,7 @@
   function openModal(title, body, locked = false) {
     movement.pause();
     closeDrawer();
+    hidePlacement();
     talk.classList.add("is-hidden"); // 대화창이 열린 채 다른 장소를 눌렀으면 대화창은 닫는다
     confirmation = null;
     if (overlay.classList.contains("is-hidden")) previousFocus = document.activeElement;
@@ -245,6 +247,7 @@
     // 처음 배치는 fitMap이 그리고, 이후에는 상태(구매 소품·DAY 등)가 바뀔 때 지도만 다시 그린다
     if (mapFit === null) { renderPlates(); fitMap(); }
     else drawOfficeScene($("office-canvas"), s, data.office_map);
+    if (placing) previewPlacement(); // 자리 고르는 중에 상태가 바뀌어 다시 그려도 미리보기를 유지한다
     movement.sync(data.office_map, s.position);
   }
 
@@ -374,6 +377,7 @@
     [["--map-l", left], ["--map-t", top], ["--map-w", w], ["--map-h", h], ["--map-wall", Math.ceil(wall)]]
       .forEach(([name, value]) => panel.style.setProperty(name, `${value}px`));
     drawOfficeScene($("office-canvas"), data.state, data.office_map);
+    if (placing) previewPlacement();
     if (scaleChanged) paintMapSprites();
     window.drawOfficeExterior?.($("office-exterior"), { left, top, width: w, height: h }, k);
   }
@@ -719,6 +723,7 @@
   async function openMail(targetSection = "inbox", itemId = null, recipient = null) {
     movement.pause();
     closeDrawer();
+    hidePlacement();
     talk.classList.add("is-hidden");
     closeModal(true);
     section = targetSection;
@@ -962,10 +967,165 @@
         </div>
         <span class="office-shop-price">가격 ${item.price}G</span>
         <p>${html(item.description)}</p>
-        <button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || need > 0 ? "disabled" : ""} aria-label="${html(`${item.name} · ${label}`)}">${label}</button>
+        ${shopSpotLine(item)}
+        <div class="office-shop-actions">
+          <button type="button" class="office-btn" data-buy="${html(item.id)}" ${owned || need > 0 ? "disabled" : ""} aria-label="${html(`${item.name} · ${label}`)}">${label}</button>
+          ${owned && item.slots?.length > 1 ? `<button type="button" class="office-btn muted" data-move="${html(item.id)}" aria-label="${html(`${item.name} 자리 옮기기`)}">자리 옮기기</button>` : ""}
+        </div>
       </div>`;
     }).join("")}</div>`);
     window.drawOfficeSprites?.(modalBody);
+  }
+
+  // 상점 카드의 위치 줄: 산 소품은 지금 놓인 자리, 아직 안 산 소품은 놓을 수 있는 방들
+  function shopSpotLine(item) {
+    if (!item.slots?.length) return "";
+    const placed = data.state.placements?.[item.id];
+    if (placed) return `<p class="office-shop-spot">📍 지금 자리: <b>${html(placed.label)}</b>${placed.facing ? ` · ${FACING_LABEL[placed.facing]}을 봄` : ""}</p>`;
+    const rooms = [...new Set(item.slots.map((slot) => slot.label.split(" · ")[0]))];
+    return `<p class="office-shop-spot">📍 놓을 수 있는 곳 ${item.slots.length}군데 · ${rooms.map((room) => `<span class="nowrap">${html(room)}</span>`).join(", ")}</p>`;
+  }
+
+  // ── 꾸미기 소품 자리 고르기: 상점에서 산 직후나 '자리 옮기기'에서 연다 ──
+  // 지도 위에 자리 번호를 띄우고, 고른 자리에 소품을 미리 그린다. '이 자리에 두기'를 눌러야 서버에 저장한다.
+  const placer = $("office-placer");
+  const placeSlots = $("office-placer-slots");
+  const slotPos = (slot) => ({ left: `${slot.x / data.office_map.width * 100}%`, top: `${slot.y / data.office_map.height * 100}%` });
+
+  function openPlacement(itemId, fresh = false) {
+    const item = data.shop.find((entry) => entry.id === itemId);
+    if (!item?.slots?.length) return;
+    closeModal(true);
+    if (!workspace.classList.contains("is-hidden")) closeMail();
+    talk.classList.add("is-hidden");
+    closeDrawer();
+    movement.pause();
+    const current = data.state.placements?.[itemId]?.slot || item.slots[0].id;
+    placing = { item, slot: current, fresh, facing: data.state.placements?.[itemId]?.facing || "down" };
+    $("office-placer-rotate").hidden = !item.rotatable;
+    $("office-placer-facing").hidden = !item.rotatable;
+    showFacing();
+    $("office-placer-title").textContent = fresh ? `${item.name} 구매 완료 · 놓을 자리를 고르세요` : `${item.name} · 옮길 자리를 고르세요`;
+    placeSlots.innerHTML = item.slots.map((slot, i) => `<button type="button" class="office-placer-slot" role="radio" aria-checked="false" data-slot="${html(slot.id)}">
+        <b>${i + 1}</b><span>${html(slot.label)}</span>${slot.id === current ? "<small>지금 자리</small>" : ""}</button>`).join("");
+    const world = $("office-world");
+    world.querySelectorAll(".office-slot-marker").forEach((marker) => marker.remove());
+    item.slots.forEach((slot, i) => {
+      const marker = document.createElement("button");
+      marker.type = "button";
+      marker.className = "office-slot-marker";
+      marker.dataset.slot = slot.id;
+      marker.tabIndex = -1; // 키보드로는 아래 목록에서 고른다(같은 자리를 두 번 읽지 않게)
+      marker.setAttribute("aria-hidden", "true");
+      marker.textContent = String(i + 1);
+      Object.assign(marker.style, slotPos(slot));
+      world.appendChild(marker);
+    });
+    liftMarkers();
+    placer.classList.remove("is-hidden");
+    root.classList.add("is-placing");
+    selectSlot(current, true);
+  }
+
+  function selectSlot(slotId, focus = false) {
+    if (!placing) return;
+    const slot = placing.item.slots.find((entry) => entry.id === slotId);
+    if (!slot) return;
+    placing.slot = slot.id;
+    // 패널은 지도 아래쪽에 둔다. 고른 자리가 패널에 가려질 때만 위로 올린다(탕비실 등 아래쪽 자리).
+    placer.classList.remove("is-top");
+    const mapRect = mapBox.getBoundingClientRect(), stageRect = stage.getBoundingClientRect();
+    const slotY = mapRect.top + slot.y / data.office_map.height * mapRect.height;
+    placer.classList.toggle("is-top", slotY > stageRect.bottom - placer.offsetHeight - 70);
+    root.querySelectorAll(".office-placer-slot, .office-slot-marker").forEach((el) => {
+      const on = el.dataset.slot === slot.id;
+      el.classList.toggle("is-selected", on);
+      if (el.classList.contains("office-placer-slot")) { el.setAttribute("aria-checked", String(on)); el.tabIndex = on ? 0 : -1; }
+    });
+    previewPlacement();
+    if (focus) placeSlots.querySelector(`[data-slot="${CSS.escape(slot.id)}"]`)?.focus({ preventScroll: true });
+  }
+
+  // 아직 저장하지 않은 자리에 소품을 미리 그린다(산 직후라 목록에 없어도 그린다)
+  function previewPlacement() {
+    if (!placing) return;
+    const s = data.state, { item } = placing;
+    const slot = item.slots.find((entry) => entry.id === placing.slot);
+    const purchased = s.purchased.includes(item.id) ? s.purchased : [...s.purchased, item.id];
+    const placed = { ...slot, slot: slot.id, ...(item.rotatable ? { facing: placing.facing } : {}) };
+    drawOfficeScene($("office-canvas"), { ...s, purchased, placements: { ...s.placements, [item.id]: placed } }, data.office_map);
+  }
+
+  // 돌릴 수 있는 소품(소파): 정면 → 오른쪽 → 뒤쪽 → 왼쪽 순서로 돌린다
+  const FACINGS = ["down", "right", "up", "left"];
+  const FACING_LABEL = { down: "정면", right: "오른쪽", up: "뒤쪽", left: "왼쪽" };
+  function showFacing() {
+    if (placing?.item.rotatable) $("office-placer-facing").textContent = `방향: ${FACING_LABEL[placing.facing]}을 봄`;
+  }
+  function rotatePlacement() {
+    if (!placing?.item.rotatable) return;
+    placing.facing = FACINGS[(FACINGS.indexOf(placing.facing) + 1) % FACINGS.length];
+    showFacing();
+    liftMarkers();
+    previewPlacement();
+  }
+  // 자리 번호는 소품 그림 바로 위에 띄운다(소품 높이의 절반만큼 올림). 옆으로 돌린 소파처럼 키가 크면 더 올린다.
+  const HALF_HEIGHT = { plant: 20, lamp: 30, "desk-clock": 10, rug: 48, art: 28 };
+  function liftMarkers() {
+    if (!placing) return;
+    const id = placing.item.id;
+    const half = id === "sofa" ? (["left", "right"].includes(placing.facing) ? 42 : 28) : HALF_HEIGHT[id] || 20;
+    $("office-world").querySelectorAll(".office-slot-marker").forEach((marker) => { marker.style.marginTop = `${-half * (mapK || 1)}px`; });
+  }
+
+  // 자리 고르기 화면만 접는다(다른 창이 열릴 때). 지도는 저장된 상태로 다시 그린다.
+  function hidePlacement() {
+    if (!placing) return;
+    placing = null;
+    placer.classList.add("is-hidden");
+    root.classList.remove("is-placing");
+    $("office-world").querySelectorAll(".office-slot-marker").forEach((marker) => marker.remove());
+    if (data) drawOfficeScene($("office-canvas"), data.state, data.office_map);
+  }
+
+  // 자리를 정했거나 미뤘을 때: 퇴근 정산 중이면 정산 창으로 돌아가고, 아니면 지도에서 바로 움직일 수 있게 한다
+  function finishPlacement(slot, message) {
+    hidePlacement();
+    if (data.state.day_finished && !data.state.complete) showDayEnd();
+    else stage.focus({ preventScroll: true });
+    flashSlot(slot);
+    toast(message);
+  }
+
+  async function confirmPlacement() {
+    if (!placing) return;
+    const { item, facing } = placing, slot = item.slots.find((entry) => entry.id === placing.slot);
+    const saved = data.state.placements?.[item.id];
+    if (saved?.slot !== slot.id || (item.rotatable && saved?.facing !== facing))
+      await action("place", { item_id: item.id, slot_id: slot.id, ...(item.rotatable ? { facing } : {}) });
+    const where = item.rotatable ? `${slot.label}에 ${FACING_LABEL[facing]}을 보게` : `${slot.label}에`;
+    finishPlacement(slot, `${item.name}을(를) ${where} 두었어요. 상점에서 언제든 옮길 수 있어요.`);
+  }
+
+  function cancelPlacement() {
+    if (!placing) return;
+    const { item, fresh } = placing;
+    const saved = data.state.placements?.[item.id]?.slot || item.slots[0].id;
+    const slot = item.slots.find((entry) => entry.id === saved);
+    finishPlacement(slot, fresh ? `${item.name}은(는) 기본 자리(${slot.label})에 두었어요. 상점에서 언제든 옮길 수 있어요.`
+      : `${item.name}은(는) 원래 자리(${slot.label})에 그대로 있어요.`);
+  }
+
+  // 놓은 자리를 잠깐 깜빡여 어디에 생겼는지 보여 준다
+  function flashSlot(slot) {
+    if (!slot) return;
+    const mark = document.createElement("span");
+    mark.className = "office-slot-flash";
+    mark.setAttribute("aria-hidden", "true");
+    Object.assign(mark.style, slotPos(slot));
+    $("office-world").appendChild(mark);
+    mark.addEventListener("animationend", () => mark.remove());
+    setTimeout(() => mark.remove(), 3500); // 움직임 줄이기(애니메이션 없음)일 때도 지운다
   }
 
   function showReport() {
@@ -1128,7 +1288,10 @@
       else { await action("finish_intro"); closeModal(true); await afterStory(); }
     } else if (name === "close-talk") {
       return talkNext();
-    } else if (name === "next-day") await nextDay();
+    } else if (name === "place-confirm") await confirmPlacement();
+    else if (name === "place-rotate") rotatePlacement();
+    else if (name === "place-cancel") cancelPlacement();
+    else if (name === "next-day") await nextDay();
     else if (name === "shop") showShop();
     else if (name === "report") showReport();
     else if (name === "download") downloadRecord();
@@ -1186,6 +1349,11 @@
       stage.focus({ preventScroll: true });
       return;
     }
+    if (button.dataset.slot && placing) {
+      // 지도 번호나 아래 목록: 누르면 그 자리를 미리 보여 주고, 이미 고른 자리를 한 번 더 누르면(또는 Space) 둔다.
+      if (placing.slot === button.dataset.slot) return run(() => confirmPlacement());
+      return selectSlot(button.dataset.slot, true);
+    }
     if (button.dataset.pick) {
       // 이미 고른 캐릭터를 한 번 더 누르면(또는 Space) 바로 결정합니다.
       if (pickedCharacter === button.dataset.pick) return modalBody.querySelector(".select-confirm")?.click();
@@ -1211,8 +1379,12 @@
       else if (button.dataset.buy) {
         const item = data.shop.find((entry) => entry.id === button.dataset.buy);
         await action("buy", { item_id: item.id });
-        showShop();
-        feedback(`🛍️ ${item.name} 설치 완료 · -${item.price}G (남은 일급 ${data.state.coins}G)`, [{ text: `-${item.price}G`, tone: "cost" }]);
+        // 산 직후 놓을 자리를 고른다. 자리가 정해져 있지 않은 소품이면 예전처럼 상점으로 돌아간다.
+        if (item.slots?.length) openPlacement(item.id, true);
+        else { showShop(); feedback(`🛍️ ${item.name} 설치 완료 · -${item.price}G (남은 일급 ${data.state.coins}G)`, [{ text: `-${item.price}G`, tone: "cost" }]); }
+      }
+      else if (button.dataset.move) {
+        openPlacement(button.dataset.move);
       }
       else if (button.dataset.preview) {
         const day = Number(button.dataset.preview);
@@ -1284,6 +1456,18 @@
       pickCharacter(pickCards[next].dataset.pick);
       pickCards[next].focus();
       return;
+    }
+    if (placing && menu.classList.contains("is-hidden") && overlay.classList.contains("is-hidden")) {
+      const arrows = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+      if (arrows[event.key]) {
+        event.preventDefault();
+        const slots = placing.item.slots, now = slots.findIndex((slot) => slot.id === placing.slot);
+        selectSlot(slots[(now + arrows[event.key] + slots.length) % slots.length].id, true);
+        return;
+      }
+      if (event.key === "Escape") { event.preventDefault(); run(async () => cancelPlacement()); return; }
+      if (event.code === "KeyR" && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); rotatePlacement(); return; }
+      if (event.code === "KeyJ" || event.key === "Tab") return; // 자리 고르는 동안 드로어는 열지 않고 Tab은 원래대로
     }
     if (event.key === "Escape") {
       if (!menu.classList.contains("is-hidden")) { toggleMenu(false); menuButton.focus(); }
