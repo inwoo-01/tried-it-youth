@@ -1,0 +1,676 @@
+/* 기존 사무실·공용 Bootstrap 스타일은 유지하고 메일 화면에만 적용합니다. */
+.office-rpg .daily-brief { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; flex: none; padding: 9px 14px; background: #304b5c; color: #f6f9fb; }
+.office-rpg .daily-brief h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.office-rpg .daily-brief p { margin: 0; color: #d9e8ed; font-size: 13px; }
+.office-rpg .daily-task-strip { display: flex; flex: none; gap: 8px; padding: 8px 12px; overflow-x: auto; background: #e5eff2; border-bottom: 1px solid #b6ccd6; }
+.office-rpg .daily-task { flex: 1 0 190px; display: grid; gap: 4px; padding: 9px 12px; text-align: left; color: #294553; border: 2px solid #b6ccd6; border-radius: 8px; background: #fff; font-size: 14px; }
+.office-rpg .daily-task[aria-pressed="true"] { border-color: #245769; background: #d9ede6; }
+.office-rpg .daily-task small { font-size: 13px; }
+.office-rpg .daily-task-conditions { display: flex; flex-wrap: wrap; gap: 4px; }
+.office-rpg .daily-task-conditions span { padding: 2px 7px; border-radius: 4px; background: #edf3f7; color: #345364; font-size: 12px; }
+.office-rpg .daily-task-conditions .daily-task-route { background: #e2eeea; color: #245647; font-weight: 700; }
+.office-rpg .office-hotspot.manager { left: 20%; top: 41%; }
+.office-rpg .office-hotspot.director { left: 40%; top: 34%; }
+.office-rpg .office-hotspot.assistant { left: 58%; top: 43%; }
+.office-rpg .office-hotspot.marketing { left: 78%; top: 48%; }
+.office-rpg .office-hotspot.hr { left: 83%; top: 64%; }
+.office-rpg .office-hotspot.coworker { left: 65%; top: 78%; border-color: #b8b3ed; background: #3e4264; }
+.office-rpg .office-hotspot.player { left: 31%; top: 68%; background: #654650; border-color: #f2c4ae; }
+.office-rpg .office-hotspot.player span { font-size: 22px; }
+.office-rpg .office-hotspot.senior-gone { opacity: .6; filter: grayscale(.8); }
+.office-rpg .office-player-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.office-rpg .office-character { display: grid; justify-items: center; gap: 9px; padding: 23px; border: 3px solid #c7b998; border-radius: 12px; background: #fffdf6; color: #263f48; }
+.office-rpg .office-character:hover { background: #e2f4ed; border-color: #5daca0; }
+.office-rpg .office-character span { font-size: 64px; }
+.office-rpg .office-character b { font-size: 23px; }
+.office-rpg .office-scene { background: linear-gradient(135deg,#e2f2ec,#f9e1b9); border: 2px solid #d7be90; border-radius: 12px; text-align: center; padding: 26px; }
+.office-rpg .office-scene-emoji { font-size: 64px; }
+.office-rpg .office-scene h3 { font-size: 23px; font-weight: 900; }
+.office-rpg .office-scene p { white-space: pre-wrap; line-height: 1.9; }
+.office-rpg .office-certificate { border: 6px double #bca262; border-radius: 8px; padding: 22px; text-align: center; background: #f1f6e9; }
+.office-rpg .office-history-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.office-rpg .mail-workspace {
+  --mail-ink: #14243b;
+  --mail-muted: #496078;
+  --mail-line: #d2dce8;
+  --mail-surface: #f7f9fc;
+  --mail-gold: #ffd17a;
+  --mail-nav-width: clamp(174px, 15.5vw, 258px);
+  --mail-list-width: clamp(220px, 25vw, 412px);
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 15% 0%, #284665, transparent 55%),
+    linear-gradient(135deg, #142c47, #0d2038 60%, #203957);
+  color: var(--mail-ink);
+  font-family: system-ui, "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+.office-rpg .mail-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(14px, 2vw, 30px);
+  padding: 14px clamp(16px, 2.4vw, 40px);
+  border-bottom: 1px solid #9ab8dc35;
+  color: #f4f7fd;
+  background: radial-gradient(ellipse at 17% -70%, #35567f 12%, #214268 43%, #a5c3e325 43.5%, transparent 44%),
+    linear-gradient(115deg, #0d213c, #1c3554 65%, #243b55);
+}
+.office-rpg .mail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 4px; }
+.office-rpg .mail-title strong { font-size: clamp(22px, 1.9vw, 32px); font-weight: 850; letter-spacing: -.06em; }
+.office-rpg .mail-title-icon { font-size: clamp(24px, 2.25vw, 38px); line-height: 1; }
+.office-rpg .mail-title span:last-child { color: #bacce2; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.office-rpg .mail-header small { display: block; overflow-wrap: anywhere; color: #dce7f5; font-size: 13px; }
+.office-rpg .mail-toolbar { display: grid; grid-template-columns: auto auto; align-items: center; gap: 5px 14px; color: #e4edf8; font-size: 14px; }
+.office-rpg #mail-day { padding-left: 14px; border-left: 1px solid #b1c8e363; }
+.office-rpg #mail-status { grid-column: 1 / -1; color: #d6e4f6; font-size: 12px; }
+.office-rpg .mail-header .mail-exit {
+  min-height: 43px;
+  padding: 8px 12px;
+  border: 1px solid var(--mail-gold);
+  border-radius: 10px;
+  background: #172d49;
+  color: #f8faff;
+  box-shadow: 0 0 14px #ffbd4130, inset 0 0 0 2px #ffd17a16;
+}
+.office-rpg .mail-exit span { margin-right: 4px; color: var(--mail-gold); }
+.office-rpg .mail-layout {
+  display: grid;
+  grid-template-columns: var(--mail-nav-width) var(--mail-list-width) minmax(0, 1fr);
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px;
+}
+.office-rpg .mail-nav,.office-rpg .mail-list,.office-rpg .mail-reader {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #06132646;
+}
+.office-rpg .mail-nav {
+  padding: 14px;
+  border: 1px solid #a6bcdc48;
+  background:
+    radial-gradient(ellipse 190% 29% at 120% 101%, #759ccd55 45%, transparent 46%),
+    radial-gradient(ellipse 190% 29% at -25% 102%, #4e78aa88 44%, transparent 45%),
+    linear-gradient(154deg, #3b5069, #182e49 54%, #24486d);
+  color: #f6f8fc;
+}
+.office-rpg .mail-nav h3 {
+  margin: 14px 7px 6px;
+  padding-top: 13px;
+  border-top: 1px solid #b6cce346;
+  color: #d5e1f0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.office-rpg .mail-nav h3:first-of-type { padding-top: 6px; border-top: 0; }
+.office-rpg .mail-nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 43px;
+  margin: 2px 0;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #f6f8fc;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 650;
+}
+.office-rpg .mail-nav button:hover { background: #eef4fc14; }
+.office-rpg .mail-nav button.active { border-color: #e3ecf9; background: linear-gradient(140deg, #9eb2cd52, #9eb2cd28); box-shadow: 0 3px 10px #05142745; }
+.office-rpg .mail-nav-icon { flex: 0 0 22px; text-align: center; font-size: 17px; filter: grayscale(.75); }
+.office-rpg .mail-nav .mail-compose-button {
+  min-height: 53px;
+  padding: 10px 14px;
+  font-size: 17px;
+  font-weight: 850;
+}
+.office-rpg .mail-nav .mail-compose-button,
+.office-rpg .mail-nav .mail-compose-button:hover,
+.office-rpg .mail-nav .mail-compose-button.active {
+  border-color: #ffe0a4;
+  background: linear-gradient(170deg, #ffe09c, #ffb554 80%);
+  color: #17253a;
+  box-shadow: 0 5px 14px #0719306c, inset 0 1px #fff0c6;
+}
+.office-rpg .mail-nav .mail-compose-button:hover { filter: brightness(1.06); }
+.office-rpg .mail-counter {
+  display: inline-grid;
+  place-items: center;
+  min-width: 23px;
+  min-height: 23px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: var(--mail-gold);
+  color: #263246;
+  font-size: 12px;
+  font-weight: 800;
+}
+.office-rpg .mail-list {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #637f9e;
+  background: linear-gradient(155deg, #f3f6fb, #d9e5f3);
+}
+.office-rpg .mail-list-head {
+  padding: 15px 17px;
+  border-bottom: 1px solid #abbdd43b;
+  color: #f6f8fc;
+  background: linear-gradient(150deg, #3f536b, #233951);
+}
+.office-rpg .mail-list-head h3 { margin: 0 0 3px; font-size: clamp(17px, 1.55vw, 24px); font-weight: 850; letter-spacing: -.04em; }
+.office-rpg .mail-list-head p { margin: 0; color: #dce7f3; font-size: 13px; line-height: 1.5; }
+.office-rpg #mail-list-items { min-height: 0; overflow: auto; padding: 7px; overflow-wrap: anywhere; }
+.office-rpg .mail-workspace[data-section="messenger"] #mail-list-items { padding: 16px; }
+.office-rpg .mail-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 12px 13px 12px 34px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--mail-line);
+  background: #f7f9fc9c;
+  color: var(--mail-ink);
+  text-align: left;
+}
+.office-rpg .mail-item:first-child { border-radius: 10px 10px 0 0; }
+.office-rpg .mail-item:last-child { border-radius: 0 0 10px 10px; }
+.office-rpg .mail-item::before { content: "✉"; position: absolute; top: 12px; left: 12px; color: #536b86; font-size: 15px; }
+.office-rpg .mail-item.unread::before {
+  content: "";
+  top: 18px;
+  left: 15px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f2a02b;
+  box-shadow: inset 0 1px 2px #fff3d0;
+}
+.office-rpg .mail-item:hover { background: #fff; }
+.office-rpg .mail-item.selected {
+  z-index: 1;
+  border-color: #b38540;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fff6e8, #ffecd0);
+  box-shadow: 0 0 0 2px #fff4d7, 0 3px 8px #13294233;
+}
+.office-rpg .mail-item .mail-sender { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+.office-rpg .mail-sender b { font-size: 15px; font-weight: 800; }
+.office-rpg .mail-sender span { flex-shrink: 0; color: var(--mail-muted); font-variant-numeric: tabular-nums; }
+.office-rpg .mail-item .mail-subject,.office-rpg .mail-item .mail-snippet {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.office-rpg .mail-subject { font-size: 14px; font-weight: 650; }
+.office-rpg .mail-item.unread .mail-subject { font-weight: 850; }
+.office-rpg .mail-snippet { margin-top: 4px; color: var(--mail-muted); font-size: 13px; }
+
+.office-rpg .mail-reader {
+  padding: clamp(18px, 2.1vw, 34px);
+  border: 1px solid #f8fbff;
+  background: linear-gradient(158deg, #e1eaf7 0%, #f8fafe 22%, #fbfcfe 62%, #eaf0f9 100%);
+  color: var(--mail-ink);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.office-rpg .mail-reader h2 { margin: 0 0 16px; font-size: clamp(21px, 1.8vw, 30px); line-height: 1.3; font-weight: 850; letter-spacing: -.035em; }
+.office-rpg .mail-reader h3 { font-size: 19px; }
+.office-rpg .mail-meta {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 13px;
+  margin: 0 0 18px;
+  padding: 15px 0;
+  border-block: 1px solid var(--mail-line);
+  color: var(--mail-muted);
+  font-size: 13px;
+}
+.office-rpg .mail-avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #efcc88;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ffebc2, #ffd695);
+  color: #815315;
+  font-size: 19px;
+  font-weight: 800;
+}
+.office-rpg .mail-from { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 9px; }
+.office-rpg .mail-from strong { color: var(--mail-ink); font-size: 17px; }
+.office-rpg .mail-meta-label { margin-right: 5px; }
+.office-rpg .mail-meta-date { align-self: start; font-variant-numeric: tabular-nums; }
+.office-rpg .mail-body { padding: 4px 0 18px; border-bottom: 1px solid var(--mail-line); white-space: pre-wrap; line-height: 1.9; }
+.office-rpg .mail-reader .mail-card .mail-body { padding-bottom: 0; border-bottom: 0; }
+.office-rpg .mail-helper,.office-rpg .mail-card { margin: 13px 0; padding: 13px 16px; border: 1px solid var(--mail-line); border-radius: 10px; background: var(--mail-surface); }
+.office-rpg .mail-helper { color: #38516b; font-size: 14px; }
+.office-rpg .mail-card p { margin: 7px 0; font-size: 14px; }
+.office-rpg .mail-compose-form { max-width: 800px; }
+.office-rpg .mail-reader label { display: block; margin: 15px 0 6px; font-size: 14px; font-weight: 800; }
+.office-rpg .mail-reader input:not([type="checkbox"]),.office-rpg .mail-reader select,.office-rpg .mail-reader textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #a9bad0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--mail-ink);
+  font: inherit;
+}
+.office-rpg .mail-reader textarea { min-height: 180px; resize: vertical; }
+.office-rpg .mail-cc { min-width: 0; margin: 12px 0 0; padding: 8px 12px 12px; border: 1px solid #a9bad0; border-radius: 8px; }
+.office-rpg .mail-cc legend { float: none; width: auto; margin: 0; padding: 0 4px; font-size: 14px; font-weight: 800; }
+.office-rpg .mail-cc > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.office-rpg .mail-cc label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid #c4d2d8;
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.office-rpg .mail-cc input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: #24756d; }
+.office-rpg .mail-cc label:has(input:checked) { border-color: #5a9f94; background: #e0f1ed; }
+.office-rpg .mail-cc label:has(input:disabled) { opacity: .55; cursor: default; }
+.office-rpg .mail-cc label:has(input:focus-visible) { outline: 2px solid #245785; outline-offset: 2px; }
+.office-rpg .mail-file { max-width: 800px; margin-block: 10px; padding: 12px 14px; border: 1px solid var(--mail-line); border-radius: 8px; background: #fff; }
+.office-rpg .mail-file summary { cursor: pointer; }
+.office-rpg .mail-file summary span { margin-inline-start: 10px; color: var(--mail-muted); font-size: 13px; }
+.office-rpg .mail-file p { margin: 12px 0 6px; }
+.office-rpg .mail-file pre { padding: 12px; background: var(--mail-surface); color: inherit; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.office-rpg .mail-file a { text-decoration: none; }
+.office-rpg .mail-attachment { align-items: center; }
+.office-rpg .mail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.office-rpg .mail-reader .office-btn {
+  border: 1px solid #d8a653;
+  background: linear-gradient(170deg, #ffe09c, #ffbc60);
+  color: #1d2a3c;
+  box-shadow: 0 2px 5px #2b233324;
+  font-size: 14px;
+}
+.office-rpg .mail-reader .office-btn.muted { border-color: #aabbd0; background: linear-gradient(#fff, #e9eff8); color: var(--mail-ink); }
+.office-rpg .mail-chat { display: flex; flex-direction: column; gap: 12px; max-height: 40vh; min-height: 150px; overflow: auto; padding: 16px; border: 1px solid var(--mail-line); border-radius: 12px; background: #e6edf7; }
+.office-rpg .mail-bubble { align-self: flex-start; max-width: 92%; padding: 12px 15px; border: 1px solid var(--mail-line); border-radius: 12px; background: #fff; white-space: pre-wrap; }
+.office-rpg .mail-bubble.mine { align-self: flex-end; border-color: #e8c98e; background: #fff3db; }
+.office-rpg .mail-bubble b { display: block; margin-bottom: 5px; color: var(--mail-muted); font-size: 14px; }
+.office-rpg .mail-empty { margin: 0; padding: 14px 10px; color: var(--mail-muted); font-size: 14px; }
+.office-rpg .mail-workspace button:focus-visible { outline: 2px solid #ffc66e; outline-offset: 2px; }
+.office-rpg .mail-workspace .mail-nav button:focus-visible { outline-offset: -3px; }
+.office-rpg .mail-workspace .mail-item:focus-visible,.office-rpg .mail-workspace .mail-reader :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid #245785;
+  outline-offset: 2px;
+}
+.office-rpg .messenger-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.office-rpg .messenger-heading h2, .office-rpg .messenger-heading .mail-actions { margin: 0; }
+.office-rpg .messenger-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+.office-rpg .messenger-form input { min-width: 0; padding: 10px 12px; border: 1px solid var(--mail-line); border-radius: 8px; font: inherit; }
+.office-rpg #messenger-chat > * { flex-shrink: 0; }
+.office-rpg #messenger-chat time { display: block; margin-top: 5px; color: var(--mail-muted); font-size: 11px; }
+.office-rpg .mail-contact-list { container-type: inline-size; max-width: 850px; margin: 0; padding: 0; list-style: none; }
+.office-rpg .mail-contact {
+  display: grid; grid-template-columns: 8rem 7.5rem minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 7px 10px; border-bottom: 1px solid #c7dbe3; font-size: 14px; line-height: 1.4;
+}
+.office-rpg .mail-contact:first-child { border-top: 1px solid #c7dbe3; }
+.office-rpg .mail-contact:nth-child(odd) { background: #fff; }
+.office-rpg .mail-contact b, .office-rpg .mail-contact button { white-space: nowrap; }
+.office-rpg .mail-contact .office-btn.small { padding: 5px 8px; font-size: 13px; line-height: 1.4; }
+.office-rpg .mail-contact-role, .office-rpg .mail-contact-address { color: #4f6e7c; }
+.office-rpg .mail-contact-address { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 550px) {
+  .office-rpg .mail-contact { grid-template-columns: 7rem minmax(0, 1fr) auto; }
+  .office-rpg .mail-contact-role { display: none; }
+}
+@container (max-width: 350px) {
+  .office-rpg .mail-contact { grid-template-columns: 4.75rem minmax(0, 1fr) auto; gap: 6px; padding-inline: 5px; font-size: 13px; }
+  .office-rpg .mail-contact b span { display: none; }
+  .office-rpg .mail-contact .office-btn.small { padding-inline: 6px; }
+}
+.office-rpg .mail-workspace[data-section="compose"] .mail-list,
+.office-rpg .mail-workspace[data-section="files"] .mail-list,
+.office-rpg .mail-workspace[data-section="contacts"] .mail-list,
+.office-rpg .mail-workspace[data-section="logs"] .mail-list { display: none; }
+.office-rpg .mail-workspace[data-section="compose"] .mail-layout,
+.office-rpg .mail-workspace[data-section="files"] .mail-layout,
+.office-rpg .mail-workspace[data-section="contacts"] .mail-layout,
+.office-rpg .mail-workspace[data-section="logs"] .mail-layout { grid-template-columns: var(--mail-nav-width) minmax(0, 1fr); }
+
+@media(max-width:900px) {
+  .office-rpg .office-hotspot { min-width: 72px; padding: 5px 6px; }
+  .office-rpg .office-hotspot span { font-size: 22px; }
+  .office-rpg .office-hotspot small { display: none; }
+}
+@media (max-width: 1020px) {
+  .office-rpg .mail-header { grid-template-columns: minmax(0, 1fr) auto; gap: 9px 14px; }
+  .office-rpg .mail-toolbar { grid-column: 1 / -1; grid-row: 2; grid-template-columns: auto auto minmax(0, 1fr); }
+  .office-rpg #mail-status { grid-column: auto; text-align: right; }
+  .office-rpg .mail-layout { gap: 8px; padding: 9px; }
+  .office-rpg .mail-nav { padding: 9px; }
+  .office-rpg .mail-meta { grid-template-columns: 46px minmax(0, 1fr); }
+  .office-rpg .mail-meta-date { grid-column: 2; }
+}
+@media (max-width: 760px) {
+  .office-rpg .mail-header { padding: 10px 12px; }
+  .office-rpg .mail-title { gap: 4px 8px; }
+  .office-rpg .mail-title span:last-child { display: none; }
+  .office-rpg .mail-header small { font-size: 11px; }
+  .office-rpg .mail-header .mail-exit { min-height: 38px; font-size: 12px; }
+  .office-rpg .mail-toolbar { grid-template-columns: auto minmax(0, 1fr); gap: 5px 8px; font-size: 11px; }
+  .office-rpg #mail-day { padding-left: 8px; }
+  .office-rpg #mail-status { grid-column: 1 / -1; text-align: left; }
+  .office-rpg .mail-layout,.office-rpg .mail-workspace[data-section] .mail-layout { display: flex; flex-direction: column; overflow: auto; }
+  .office-rpg .mail-nav { display: flex; flex-shrink: 0; gap: 4px; padding: 5px; }
+  .office-rpg .mail-nav h3 { display: none; }
+  .office-rpg .mail-nav button { flex-shrink: 0; width: auto; min-height: 40px; margin: 0; padding: 6px 9px; font-size: 13px; }
+  .office-rpg .mail-nav .mail-compose-button { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+  .office-rpg .mail-list { max-height: 180px; flex-shrink: 0; }
+  .office-rpg .mail-list-head { padding: 8px 10px; }
+  .office-rpg .mail-list-head p,.office-rpg .mail-item .mail-snippet { display: none; }
+  .office-rpg .mail-item { padding-block: 7px; }
+  .office-rpg .mail-item::before { top: 7px; }
+  .office-rpg .mail-item.unread::before { top: 12px; }
+  .office-rpg .mail-reader { flex: 1 0 auto; overflow: visible; padding: 16px; }
+  .office-rpg .mail-chat { max-height: 300px; }
+}
+@media(max-width:650px) {
+  /* 320px 화면에서도 인물·상점의 실제 클릭 영역이 겹치지 않는 배치. */
+  .office-rpg .office-hotspot { min-width: 42px; padding: 4px 5px; }
+  .office-rpg .office-hotspot span { font-size: 17px; }
+  .office-rpg .office-hotspot.manager { left: 15%; top: 40%; }
+  .office-rpg .office-hotspot.director { left: 40%; top: 25%; }
+  .office-rpg .office-hotspot.assistant { left: 63%; top: 40%; }
+  .office-rpg .office-hotspot.marketing { left: 86%; top: 50%; }
+  .office-rpg .office-hotspot.hr { left: 86%; top: 78%; }
+  .office-rpg .office-hotspot.coworker { left: 63%; top: 80%; }
+  .office-rpg .office-hotspot.desk { left: 40%; top: 80%; }
+  .office-rpg .office-hotspot.shop { left: 40%; top: 52%; }
+  .office-rpg .office-hotspot.player { left: 15%; top: 78%; }
+  .office-rpg .office-hotspot.player span { font-size: 17px; }
+  .office-rpg .office-player-choices { gap: 8px; }
+  .office-rpg .office-character { padding: 15px 8px; }
+}
+
+/* ── 시작 모달(캐릭터 선택 + 출근 스토리): 모두 같은 고정 크기. 다른 모달은 기본 크기 유지 ── */
+.office-rpg .office-modal.is-story {
+  display: flex; flex-direction: column;
+  /* 높이는 화면(vh)이 아니라 프레임 안 오버레이 기준. 94vh로 잡으면 1366×768에서 프레임 밖으로 넘쳐 아래가 잘린다. */
+  width: min(1120px, 100%); height: min(780px, 100%); max-height: 100%;
+  padding: 0; overflow: hidden; border: 0; border-radius: 0;
+  background: #121d28; color: #20303a;
+  box-shadow: 0 -4px #47616e, 0 4px #47616e, -4px 0 #47616e, 4px 0 #47616e, 8px 12px #060d14;
+}
+.office-rpg .office-modal.is-story .office-modal-head { display: none; }
+.office-rpg .office-modal.is-story .office-modal-body {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; overflow: auto; line-height: 1.6;
+}
+.office-rpg .story { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif; }
+.office-rpg .story-stage { position: relative; flex: 1; min-height: 160px; width: 100%; overflow: hidden; background: #9dd7e8; }
+.office-rpg .story-dialog { flex: none; }
+.office-rpg .story-art { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.office-rpg .story-stage:has(.story-messenger) .story-art { filter: brightness(.55) saturate(.8); }
+.office-rpg .story-caption,
+.office-rpg .story-count {
+  position: absolute; top: 12px; padding: 5px 10px; font-size: 13px;
+  box-shadow: 0 -2px #0a1219, 0 2px #0a1219, -2px 0 #0a1219, 2px 0 #0a1219;
+}
+.office-rpg .story-caption { left: 14px; color: #f5bc65; background: #121d28e6; }
+.office-rpg .story-count { right: 14px; color: #121d28; background: #80dbd5; font-family: "GalmuriMono9", monospace; font-size: 11px; }
+
+/* 장면 위 말풍선(물음표가 떠오르는 장면) */
+.office-rpg .story-bubbles span {
+  position: absolute; padding: 8px 14px; font-size: 22px; font-weight: 700; color: #20303a; background: #fff;
+  box-shadow: 0 -3px #20303a, 0 3px #20303a, -3px 0 #20303a, 3px 0 #20303a, 4px 6px #0a121966;
+  animation: story-bob 1.2s steps(2) infinite;
+}
+.office-rpg .story-bubbles span:nth-child(1) { left: 12%; top: 26%; }
+.office-rpg .story-bubbles span:nth-child(2) { left: 58%; top: 18%; animation-delay: .3s; }
+.office-rpg .story-bubbles span:nth-child(3) { left: 28%; top: 56%; animation-delay: .6s; }
+.office-rpg .story-bubbles span:nth-child(4) { left: 70%; top: 50%; animation-delay: .9s; }
+
+/* 장면 위 메신저 창(팀장 메시지) */
+.office-rpg .story-messenger {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 80%);
+  background: #faf3e6; box-shadow: 0 -4px #20303a, 0 4px #20303a, -4px 0 #20303a, 4px 0 #20303a, 8px 10px #0a121999;
+}
+.office-rpg .story-messenger-bar { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; background: #2f4a5c; color: #d9edf0; font-size: 12px; }
+.office-rpg .story-messenger-bar b { color: #80dbd5; font-size: 14px; }
+.office-rpg .story-messenger-row { display: flex; gap: 12px; padding: 14px; text-align: left; }
+.office-rpg .story-avatar { flex: none; width: 48px; height: 48px; background: #d0ebec; image-rendering: pixelated; }
+.office-rpg .story-messenger-row b { font-size: 13px; }
+.office-rpg .story-messenger-row p { margin: 4px 0; padding: 10px 12px; background: #fff; font-size: 17px; line-height: 1.7; box-shadow: 0 -2px #c4b8a3, 0 2px #c4b8a3, -2px 0 #c4b8a3, 2px 0 #c4b8a3; }
+.office-rpg .story-messenger-row mark { padding: 0 2px; color: #20303a; background: #f5bc65; }
+.office-rpg .story-messenger-row small { color: #61727e; font-size: 11px; }
+
+/* 대화창: 왼쪽 대사, 오른쪽 초상화·이름표 */
+.office-rpg .story-dialog {
+  position: relative; min-height: 170px; margin: 12px; padding: 22px 250px 52px 24px;
+  background: #faf3e6; box-shadow: 0 -4px #2e414b, 0 4px #2e414b, -4px 0 #2e414b, 4px 0 #2e414b;
+}
+.office-rpg .story-dialog.is-narration { padding-right: 24px; }
+.office-rpg .story-text { margin: 0; min-height: 3.6em; font-size: 18px; line-height: 1.8; white-space: pre-wrap; }
+.office-rpg .story-portrait {
+  position: absolute; z-index: 2; right: 20px; bottom: 48px; width: 204px; height: 204px; pointer-events: none;
+}
+.office-rpg .story-portrait canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(4px 4px 0 #0a121955); }
+.office-rpg .story-name {
+  position: absolute; right: 20px; bottom: 14px; width: 204px; padding: 6px 4px; text-align: center;
+  font-size: 16px; color: #fff; background: #3c8fb0;
+  box-shadow: 0 -3px #1d3040, 0 3px #1d3040, -3px 0 #1d3040, 3px 0 #1d3040;
+}
+.office-rpg .story-dialog.is-narration .story-name { position: static; display: inline-block; width: auto; margin-bottom: 8px; }
+.office-rpg .story-next {
+  position: absolute; right: 244px; bottom: 14px; padding: 5px 12px; border: 0;
+  font-family: "Galmuri9", sans-serif; font-size: 13px; color: #20303a; background: #f5bc65;
+  box-shadow: 0 -2px #af7c3d, 0 2px #af7c3d, -2px 0 #af7c3d, 2px 0 #af7c3d;
+  animation: story-nudge 1s steps(2) infinite;
+}
+.office-rpg .story-dialog.is-narration .story-next { right: 20px; }
+.office-rpg .story-next:focus-visible { outline: 3px solid #3c8fb0; outline-offset: 4px; }
+
+/* 인트로 직후 사무실 지도 위 대화창: 지도 영역 아래쪽 1/4, 어두운 막 없이 지도가 그대로 보이게 */
+.office-rpg .office-talk {
+  position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 25%; min-height: 190px;
+  display: flex; align-items: stretch; pointer-events: none; font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+}
+.office-rpg .office-talk.is-hidden { display: none; }
+.office-rpg .office-talk-box { flex: 1; margin: 0 16px 16px; color: #20303a; pointer-events: auto; box-sizing: border-box; }
+.office-rpg .office-talk .story-portrait { width: 168px; height: 168px; }
+.office-rpg .office-talk .story-name { width: 168px; }
+.office-rpg .office-talk .story-dialog { padding-right: 214px; }
+.office-rpg .office-talk .story-next { right: 208px; }
+
+@keyframes story-bob { 50% { transform: translateY(-4px); } }
+@keyframes story-nudge { 50% { transform: translateX(3px); } }
+
+@media (max-width: 650px) {
+  .office-rpg .story-caption { left: 8px; top: 8px; font-size: 11px; }
+  .office-rpg .story-count { right: 8px; top: 8px; }
+  .office-rpg .story-bubbles span { font-size: 13px; padding: 4px 8px; }
+  .office-rpg .story-messenger { top: calc(50% + 16px); }
+  .office-rpg .story-messenger-bar { padding: 4px 10px; }
+  .office-rpg .story-messenger-row { gap: 8px; padding: 8px 10px; }
+  .office-rpg .story-avatar { width: 36px; height: 36px; }
+  .office-rpg .story-messenger-row p { font-size: 12px; line-height: 1.6; padding: 6px 8px; }
+  .office-rpg .story-messenger-row small { display: none; }
+  .office-rpg .story-dialog { margin: 8px; padding: 14px 108px 44px 14px; min-height: 140px; }
+  .office-rpg .story-text { font-size: 14px; }
+  .office-rpg .story-portrait { right: 10px; width: 92px; height: 92px; }
+  .office-rpg .story-name { right: 10px; width: 92px; font-size: 12px; }
+  .office-rpg .story-next { right: 112px; }
+  .office-rpg .office-talk { min-height: 150px; }
+  .office-rpg .office-talk-box { margin: 0 8px 8px; }
+  .office-rpg .office-talk .story-dialog { padding-right: 108px; }
+  .office-rpg .office-talk .story-portrait { width: 92px; height: 92px; }
+  .office-rpg .office-talk .story-name { width: 92px; }
+  .office-rpg .office-talk .story-next { right: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .story-bubbles span, .office-rpg .story-next { animation: none; }
+}
+
+/* ── 캐릭터 선택 화면(시작 모달): 사옥 앞 배경 + 전신 도트 캐릭터 카드 ── */
+.office-rpg .select {
+  position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: auto 1fr auto;
+  overflow: hidden; color: #f4f8f8; background: #121d28;
+  font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+  word-break: keep-all; /* 모바일에서 "것으/로"처럼 어절 중간에서 끊기지 않게 */
+}
+.office-rpg .select-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  image-rendering: pixelated; filter: blur(3px) brightness(.4) saturate(.8); transform: scale(1.04);
+}
+/* 배경 씬 위에 어두운 막을 한 겹 더: 가운데(카드 자리)일수록 진하게 덮어 '문해전자' 간판이 카드와 경쟁하지 않게 */
+/* ::before는 배경 캔버스보다 먼저 그려져 가려지므로 ::after(캔버스 다음, 내용(z-index 1) 아래)에 둔다 */
+.office-rpg .select::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 50% 58%, #0d1620f2, #0d1620d9 70%, #0d1620c4);
+}
+.office-rpg .select > :not(.select-bg) { position: relative; z-index: 1; }
+.office-rpg .select-head { padding: 26px 16px 4px; text-align: center; }
+.office-rpg .select-ep { display: inline-block; padding: 3px 8px; font-family: "GalmuriMono9", monospace; font-size: 12px; color: #121d28; background: #80dbd5; }
+.office-rpg .select-head h3 {
+  margin: 12px 0 6px; font-size: 28px; font-weight: 700; color: #f5bc65;
+  text-shadow: 0 3px #af7c3d, 3px 6px #0a1219;
+}
+.office-rpg .select-head p { margin: 0; font-size: 13px; color: #c3d6db; }
+
+/* 카드: 넓은 모달에서 가운데로 작게 몰리지 않도록 폭 360px, 간격 64px.
+   카드 높이는 남은 공간을 넘지 않는다(max-height: 100%). 공간이 모자라면 그림 영역이 줄어든다. */
+.office-rpg .select-cards {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); grid-template-rows: minmax(0, 1fr);
+  justify-content: center; align-items: end; gap: 64px; min-height: 0; padding: 48px 16px 0;
+}
+.office-rpg .select-cards:focus { outline: none; }
+/* 기본 상태는 원래 밝기·불투명 바탕. 어둡게 누르는 건 다른 카드를 고른 뒤 '안 고른 카드'에만 한다. */
+.office-rpg .select-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  max-height: 100%; min-height: 0;
+  padding: 16px 20px 18px; border: 0; color: #f4f8f8; background: #1d3040; font-family: inherit; cursor: pointer;
+  box-shadow: 0 -4px #6f8d99, 0 4px #6f8d99, -4px 0 #6f8d99, 4px 0 #6f8d99;
+  transition: transform 90ms steps(2), filter 90ms steps(2);
+}
+/* 아직 아무도 안 골랐을 때: 두 카드 테두리가 은은하게 깜빡여 '골라 주세요' 상태를 보여 준다 */
+.office-rpg .select:not(.has-pick) .select-card:not(:hover):not(:focus-visible) { animation: select-wait 1.6s steps(1) infinite; }
+.office-rpg .select-card:hover,
+.office-rpg .select-card:focus-visible { filter: none; transform: translateY(-6px); outline: none; background: #24405a;
+  box-shadow: 0 -4px #a6f0ea, 0 4px #a6f0ea, -4px 0 #a6f0ea, 4px 0 #a6f0ea; }
+.office-rpg .select-card.is-picked { filter: none; transform: translateY(-8px); background: #24405a;
+  box-shadow: 0 -4px #f5bc65, 0 4px #f5bc65, -4px 0 #f5bc65, 4px 0 #f5bc65, 0 0 0 8px #f5bc6533; }
+.office-rpg .select.has-pick .select-card:not(.is-picked) { filter: brightness(.55) grayscale(.45); }
+.office-rpg .select.has-pick .select-card:not(.is-picked):hover,
+.office-rpg .select.has-pick .select-card:not(.is-picked):focus-visible { filter: brightness(.85); }
+
+/* 그림 영역: 기본 288px, 카드가 남은 높이에 걸리면 줄어든다. 캔버스는 영역 높이에 맞춰 가운데 아래에 붙는다. */
+.office-rpg .select-figure { position: relative; flex: 0 1 288px; min-height: 0; width: 100%; }
+.office-rpg .select-figure::after {
+  content: ""; position: absolute; bottom: -4px; left: 50%; width: min(90%, 150px); height: 10px; transform: translateX(-50%);
+  background: #0a121999;
+}
+.office-rpg .select-card.is-picked .select-figure::after { background: #f5bc6566; box-shadow: 0 -2px #f5bc6533; }
+.office-rpg .select-figure canvas {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; margin: 0 auto;
+  height: 100%; width: auto; image-rendering: pixelated;
+}
+.office-rpg .select-card:hover canvas,
+.office-rpg .select-card:focus-visible canvas,
+.office-rpg .select-card.is-picked canvas { animation: select-bob .7s steps(2) infinite; }
+
+.office-rpg .select-name {
+  padding: 4px 24px; font-size: 24px; color: #fff; background: #3f9fc4;
+  box-shadow: 0 -3px #1d3040, 0 3px #1d3040, -3px 0 #1d3040, 3px 0 #1d3040;
+}
+.office-rpg .select-card.is-picked .select-name { color: #20303a; background: #f5bc65;
+  box-shadow: 0 -3px #af7c3d, 0 3px #af7c3d, -3px 0 #af7c3d, 3px 0 #af7c3d; }
+.office-rpg .select-stats { display: grid; gap: 4px; width: 100%; font-size: 14px; text-align: left; }
+.office-rpg .select-stats span { display: flex; gap: 8px; padding: 5px 10px; color: #e6f2f4; background: #2a4357; }
+.office-rpg .select-stats i { min-width: 46px; font-style: normal; font-family: "Galmuri9", sans-serif; color: #80dbd5; }
+
+.office-rpg .select-bubble {
+  position: absolute; z-index: 3; top: 0; left: 50%; transform: translate(-50%, calc(-100% - 12px));
+  padding: 6px 10px; white-space: nowrap; font-size: 13px; color: #20303a; background: #fff; pointer-events: none;
+  box-shadow: 0 -3px #20303a, 0 3px #20303a, -3px 0 #20303a, 3px 0 #20303a; opacity: 0;
+}
+.office-rpg .select-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; background: #20303a; }
+.office-rpg .select-card:hover .select-bubble,
+.office-rpg .select-card:focus-visible .select-bubble,
+.office-rpg .select-card.is-picked .select-bubble { opacity: 1; }
+
+/* 버튼 아래 가운데에 안내 문구(밝게). 키보드 안내는 넓은 화면에서만 덧붙인다. */
+.office-rpg .select-foot { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 20px 16px 18px; }
+.office-rpg .select-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+.office-rpg .select-hint { font-size: 13px; color: #d9edf0; }
+.office-rpg .select-hint .keys { color: #a9c4cc; }
+.office-rpg .select-confirm {
+  padding: 12px 28px; border: 0; font-family: inherit; font-size: 18px; color: #20303a; background: #f5bc65;
+  box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #af7c3d, 0 8px #0a1219;
+}
+.office-rpg .select-confirm:hover:not(:disabled) { background: #ffd28a; }
+.office-rpg .select-confirm:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 -4px #0a1219, -4px 0 #0a1219, 4px 0 #0a1219, 0 4px #0a1219; }
+.office-rpg .select-confirm:focus-visible { outline: 4px solid #80dbd5; outline-offset: 6px; }
+/* 비활성: 버튼 모양(밝은 테두리·아래 단차)은 그대로 두고 바탕을 비우고 글자만 흐리게 → '아직 못 누르는 버튼' */
+.office-rpg .select-confirm:disabled { color: #8fa9b3; background: #1d3040; cursor: not-allowed;
+  box-shadow: 0 -4px #8fa9b3, -4px 0 #8fa9b3, 4px 0 #8fa9b3, 0 4px #8fa9b3, 0 8px #0a1219; }
+
+@keyframes select-bob { 50% { transform: translateY(-4px); } }
+@keyframes select-wait { 50% { box-shadow: 0 -4px #80dbd5, 0 4px #80dbd5, -4px 0 #80dbd5, 4px 0 #80dbd5; } }
+
+@media (max-width: 650px) {
+  .office-rpg .select-head { padding-top: 18px; }
+  .office-rpg .select-head h3 { font-size: 18px; }
+  /* 모바일: 정보 칸 줄 수가 달라도 두 카드 높이를 같게(긴 쪽에 맞춤) 하고 위에서부터 채워 이름표 높이를 맞춘다 */
+  .office-rpg .select-cards { grid-template-columns: 1fr 1fr; grid-template-rows: auto; align-content: end; align-items: stretch; gap: 14px; padding: 40px 16px 0; }
+  .office-rpg .select-card { padding: 10px 8px 12px; gap: 8px; justify-content: flex-start; }
+  .office-rpg .select-figure { flex-basis: 180px; }
+  .office-rpg .select-name { font-size: 18px; padding: 3px 14px; }
+  .office-rpg .select-stats { font-size: 11px; }
+  .office-rpg .select-stats span { flex-direction: column; gap: 0; }
+  .office-rpg .select-bubble { left: 0; width: 100%; transform: translateY(calc(-100% - 12px)); font-size: 11px; white-space: normal; text-align: center; }
+  .office-rpg .select-hint { font-size: 12px; }
+  .office-rpg .select-hint .keys { display: none; }
+  .office-rpg .select-confirm { font-size: 15px; padding: 10px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .select-card canvas, .office-rpg .select-card { animation: none !important; }
+}
+
+/* 6차-10: NPC 대화 선택지(마지막 대사에서만). 대사 아래 왼쪽, 다음/닫기 버튼과 같은 픽셀 버튼 */
+.office-rpg .office-talk-choices { position: absolute; left: 24px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+.office-rpg .office-talk-choices:empty { display: none; }
+.office-rpg .office-talk-choice {
+  padding: 5px 12px; border: 0; font-family: "Galmuri9", sans-serif; font-size: 13px; color: #fff; background: #3c8fb0;
+  box-shadow: 0 -2px #1d3040, 0 2px #1d3040, -2px 0 #1d3040, 2px 0 #1d3040; cursor: pointer;
+}
+.office-rpg .office-talk-choice:hover { background: #4aa3c6; }
+.office-rpg .office-talk-choice:focus-visible { outline: 3px solid #f5bc65; outline-offset: 4px; }
+@media (max-width: 650px) { .office-rpg .office-talk-choices { left: 14px; bottom: 10px; gap: 6px; } .office-rpg .office-talk-choice { font-size: 12px; padding: 4px 8px; } }
+/* 대화창 대사는 어절 단위로만 줄바꿈("쓰였는/지"처럼 끊기지 않게) */
+.office-rpg .office-talk .story-text { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 6차-12: 메신저 가운데 칸 — 지금 업무 카드와 대화 상대 목록(다른 목록과 같은 여백) */
+.office-rpg .mail-list-task { margin: 12px 15px 6px; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: #314c5c; background: #f3f8fa; border: 1px solid #d1e0e6; border-radius: 8px; word-break: keep-all; }
+.office-rpg .mail-list-task b { display: block; margin-bottom: 4px; font-size: 12px; color: #3088b1; }
+.office-rpg .mail-item.mail-thread.selected { border-left: 4px solid #3088b1; padding-left: 31px; }
+.office-rpg .mail-item.mail-thread:not(.unread)::before { content: "💬"; }
+.office-rpg .mail-item.mail-thread .mail-sender span { font-size: 12px; color: #68808e; }

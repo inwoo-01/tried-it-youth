@@ -1,0 +1,85 @@
+/* 지도는 프레임 안에 고정하고 주인공 아이콘의 좌표만 변경합니다. */
+.office-rpg .office-stage { aspect-ratio: 1000/600; position: relative; overflow: hidden; touch-action: manipulation; }
+.office-rpg .office-stage:focus-visible { outline: 3px solid #80dbd5; outline-offset: -3px; }
+.office-rpg .office-world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.office-rpg .office-world canvas { width: 100%; height: 100%; }
+.office-rpg .office-world .office-hotspot {
+  width: clamp(40px, 6vw, 80px); height: clamp(50px, 7vw, 76px); min-width: 0; max-width: none; padding: 0; gap: 3px;
+  background: transparent; border: 0; box-shadow: none; border-radius: 50%;
+  transform: translate(-50%, -100%); justify-content: flex-end;
+}
+.office-rpg .office-world .office-hotspot > span { font-size: clamp(22px, 2.8vw, 38px); filter: drop-shadow(0 3px 1px #13263888); }
+.office-rpg .office-world .office-hotspot > b { font-size: clamp(10px, .95vw, 14px); color: #fff8e5; text-shadow: 0 2px 2px #142638, 1px 0 #142638, -1px 0 #142638; }
+.office-rpg .office-world .office-hotspot > small { display: none; }
+.office-rpg .office-world .office-hotspot:hover,
+.office-rpg .office-world .office-hotspot:focus-visible,
+.office-rpg .office-world .office-hotspot.keyboard-near { background: transparent; transform: translate(-50%, -100%); z-index: 4; outline: none; }
+.office-rpg .office-world .office-hotspot::after { content: ""; position: absolute; bottom: -4px; width: 38px; height: 9px; border-radius: 50%; background: #172c3f55; }
+.office-rpg .office-world .office-hotspot.keyboard-near::after,
+.office-rpg .office-world .office-hotspot:focus-visible::after { box-shadow: 0 0 0 2px #a8ffdf; background: #80dbd56b; }
+.office-rpg .office-world .player { z-index: 3; pointer-events: auto; }
+@media (max-width: 650px) { .office-rpg .office-stage { aspect-ratio: 640/480; } }
+
+/* ── 지도 위 사람·소품: 도트 스프라이트 + 머리 위 이름표(배경판) ──
+   이름표는 그림을 가리지 않게 머리 위에 두고, 소품(.is-object) 이름표는 가까이·마우스·지금 목표일 때만 보인다. */
+.office-rpg .office-world .office-hotspot {
+  width: auto; height: auto; padding: 0; gap: 3px; border-radius: 0;
+  font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+}
+.office-rpg .office-world [data-map-marker] { pointer-events: none; }
+.office-rpg .office-world .office-hotspot > .spot-sprite { display: block; line-height: 0; font-size: 0; filter: drop-shadow(0 2px 0 #13263866); }
+/* 크기는 office_mail.js paintSprite()가 지도 배율에 맞춰 기기 픽셀로 그린 뒤 그 크기 그대로(1:1) 지정한다 */
+.office-rpg .office-world .spot-sprite canvas { display: block; image-rendering: pixelated; }
+/* 발밑 그림자도 같은 배율(--sprite-px = 도트 1칸의 화면 크기)로 */
+.office-rpg .office-world .office-hotspot::after { width: calc(var(--sprite-px, 2.4px) * 12); height: calc(var(--sprite-px, 2.4px) * 3); }
+.office-rpg .office-world .office-hotspot > b {
+  /* Galmuri11은 12px 원본 크기로 써야 획이 번지지 않는다 */
+  padding: 1px 6px; font-size: 12px; font-weight: 400; line-height: 16px; white-space: nowrap;
+  color: #fff8e5; text-shadow: none; background: #121d28e0;
+  box-shadow: 0 -2px #121d28e0, 0 2px #121d28e0, -2px 0 #121d28e0, 2px 0 #121d28e0;
+}
+.office-rpg .office-world .office-hotspot.is-object > b { display: none; }
+.office-rpg .office-world .office-hotspot.is-object:hover > b,
+.office-rpg .office-world .office-hotspot.is-object:focus-visible > b,
+.office-rpg .office-world .office-hotspot.is-object.keyboard-near > b { display: block; }
+.office-rpg .office-world .office-hotspot:hover > .spot-sprite,
+.office-rpg .office-world .office-hotspot:focus-visible > .spot-sprite { filter: drop-shadow(0 2px 0 #13263866) brightness(1.12); }
+.office-rpg .office-world .office-hotspot.senior-gone > .spot-sprite { opacity: .35; }
+
+/* 주인공: NPC와 같은 크기, 같은 발밑 그림자. 금색 이름표로만 구분한다 */
+.office-rpg .office-world .office-hotspot.player { z-index: 5; }
+.office-rpg .office-world .office-hotspot.player > b { color: #20303a; background: #f5bc65;
+  box-shadow: 0 -2px #20303a, 0 2px #20303a, -2px 0 #20303a, 2px 0 #20303a; }
+
+/* 3차: 지도(office-map)는 fitMap()이 원본 비율·같은 배율로 크기와 위치를 정하고, 뒤의 바깥 타일 캔버스가 여백을 채운다 */
+.office-rpg .office-stage .office-exterior { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.office-rpg .office-stage .office-map { position: absolute; inset: 0; }
+/* 팀 명패: 윗벽 앞면에 붙인 놋쇠빛 판. 사람 이름표(어두운 판)와 구분되고, 누를 수 없는 표시일 뿐이다 */
+.office-rpg .office-world .office-room-plate {
+  position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none;
+  padding: 0 6px; font: 400 12px/16px "Galmuri11", system-ui, "Noto Sans KR", sans-serif; white-space: nowrap;
+  color: #3a2a1c; background: #ead9a8;
+  box-shadow: 0 -2px #8a6a44, 0 2px #8a6a44, -2px 0 #8a6a44, 2px 0 #8a6a44, 0 4px #3a2a1c55;
+}
+/* 모바일은 지도가 작아 명패가 사람 이름표와 겹치므로 숨긴다 */
+@media (max-width: 650px) { .office-rpg .office-world .office-room-plate { display: none; } }
+
+/* 6차-9: 장소 상호작용 결과 효과 글자. 주인공 머리 위에서 떠올라 사라진다(office_mail.js feedback) */
+.office-rpg .office-world .office-float {
+  position: absolute; z-index: 6; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 30px));
+  padding: 1px 6px; font: 400 12px/16px "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
+  color: #fff8e5; background: #121d28e0; box-shadow: 0 -2px #121d28e0, 0 2px #121d28e0, -2px 0 #121d28e0, 2px 0 #121d28e0;
+  animation: office-float-up 1.4s ease-out both;
+}
+.office-rpg .office-world .office-float.is-good { color: #a8ffdf; }
+.office-rpg .office-world .office-float.is-cost { color: #f5bc65; }
+.office-rpg .office-world .office-float.is-none { color: #b8c4c8; }
+@keyframes office-float-up {
+  0% { opacity: 0; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 22px)); }
+  15%, 70% { opacity: 1; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 34px)); }
+  100% { opacity: 0; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 46px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-rpg .office-world .office-float { animation: none; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 34px)); }
+}

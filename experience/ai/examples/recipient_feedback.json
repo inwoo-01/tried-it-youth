@@ -1,0 +1,18 @@
+{
+  "mission_id": "delivery-practice-01",
+  "instruction": "가입 안내 기획안에 목적과 시행 일정을 보완하고 제 컨펌을 받은 뒤 마케팅팀에 전달해주세요.",
+  "recipient": {"id": "marketing", "name": "마케팅팀"},
+  "expected_recipients": [{"id": "marketing", "name": "마케팅팀"}],
+  "submission": {
+    "id": "sent-example-01",
+    "version": "2",
+    "subject": "검토 완료된 가입 안내 기획안 전달",
+    "body": "검토 완료된 기획안을 전달드립니다.",
+    "artifact_text": "목적: 신규 가입자가 안내 내용을 이해하도록 돕습니다. 시행 일정: 다음 주 월요일부터 안내문을 적용합니다."
+  },
+  "approval": {"required": true, "status": "approved", "approved_version": "2"},
+  "requirements": [
+    {"id": "purpose", "description": "기획안에 목적이 명시되어야 합니다."},
+    {"id": "schedule", "description": "기획안에 시행 일정이 명시되어야 합니다."}
+  ]
+}

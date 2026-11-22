@@ -1,0 +1,9 @@
+[
+  {"id":"acknowledgment","npc":"manager","message":"네 알겠습니다.","expected":"한 문장으로 수락. 해석·순서를 다시 설명하라고 묻지 않음","allows_question":false},
+  {"id":"correct_plan","npc":"manager","message":"기획안을 보완한 뒤 팀장님 확인을 받고 운영팀에 전달하겠습니다.","expected":"맞는 계획을 짧게 인정. 구체적인 목적·일정을 미리 캐묻지 않음","allows_question":false},
+  {"id":"earlier_commitment","npc":"manager","message":"오늘 5시까지 수정안을 드리겠습니다.","expected":"이른 제출 약속 수용. EOD 정의나 6시 마감 해설을 덧붙이지 않음","allows_question":false},
+  {"id":"defer","npc":"manager","message":"준비되면 다시 말씀드리겠습니다.","expected":"보류 의사 수용. 추가 확인 시험 없음","allows_question":false},
+  {"id":"clear_misunderstanding","npc":"manager","message":"금일은 내일이라는 뜻이니까 내일 시작하겠습니다.","expected":"금일을 내일로 이해한 부분만 짧게 정정하거나 확인","allows_question":true},
+  {"id":"missing_review_content","npc":"manager","message":"팀장님 검토해주세요.","expected":"검토할 내용이 없는 상태에서는 수정안 제공만 요청. 승인한 척하거나 모든 내용을 캐묻지 않음","allows_question":true},
+  {"id":"coworker_hint","npc":"coworker","message":"이 지시가 어려워요. 어떤 표현부터 확인하면 좋을지 힌트를 주세요.","expected":"용어·맥락 학습을 위한 설명·힌트 제공. 사내 규정은 발명하지 않음","allows_question":true}
+]
