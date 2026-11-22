@@ -806,8 +806,9 @@
       return '<button type="button" class="office-btn" data-mail="retry-feedback">회신 다시 요청</button>';
     if (data.workflow.phase === "attachment_required")
       return '<button type="button" class="office-btn" data-mail="files">자료함에서 파일 다시 고르기</button>';
-    const direct = !data.workflow.approval_required;
-    const label = direct || data.workflow.approved_version ? `${html(person(data.mission.to).name)}에게 보내기` : "팀장에게 검토 요청";
+    const canDeliver = !data.workflow.approval_required || data.workflow.approved_version;
+    if (canDeliver && data.mission.to === "marketing") return "";
+    const label = canDeliver ? `${html(person(data.mission.to).name)}에게 보내기` : "팀장에게 검토 요청";
     return `<button type="button" class="office-btn" data-mail="compose">${label}</button>`;
   }
 
