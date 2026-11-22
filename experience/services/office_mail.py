@@ -214,36 +214,7 @@ def add_daily_tasks(state):
 
 
 def task_instruction(state, mission):
-    workflow = mission["workflow"]
-    reviewer = PEOPLE[workflow["reviewer"]]["name"]
-    sender_reviews = mission["from"] == workflow["reviewer"]
-    recipients = ", ".join(PEOPLE[peer]["name"] for peer in workflow["recipients"])
-    if workflow["recipients"] == [mission["from"]]:
-        recipient = "제게"
-    else:
-        recipient = f"{recipients}에" if recipients.endswith("팀") else f"{recipients}님께"
-    deadline = mission["deadline"]
-    time = f"오늘 {deadline['time']}까지"
-    prompt = mission["prompt"].replace("영자/영철", state["character"]["name"])
-    deliverable = "검토받은 초안을" if workflow.get("delivery_purpose") == "review_request" else "결과물을"
-    if deadline["milestone"] == "request_review":
-        review_target = "제게" if sender_reviews else f"{reviewer}님께"
-        instructions = f"{time} {review_target} 검토용 메일을 보내 주시고, 승인받으면 {recipient} {deliverable} 보내 주세요."
-    elif workflow["approval_required"]:
-        approval = "제 승인" if sender_reviews else f"{reviewer}님 승인"
-        instructions = f"{approval}을 먼저 받고 {time} {recipient} {deliverable} 보내 주세요."
-    else:
-        instructions = f"{time} {recipient} 메일로 보내 주세요."
-    attachment = workflow.get("attachment_hint")
-    if attachment:
-        instructions += f" 파일은 자료함에 있어요. {attachment}"
-    cc = ", ".join(
-        "저" if peer == mission["from"] else PEOPLE[peer]["name"] + ("" if PEOPLE[peer]["name"].endswith("팀") else "님")
-        for peer in workflow.get("required_cc", [])
-    )
-    if cc:
-        instructions += f" 결과물을 보낼 때는 {cc}도 참조(CC)에 넣어 주세요."
-    return f"{prompt} {instructions}"
+    return mission["prompt"].replace("영자/영철", state["character"]["name"])
 
 
 def refresh_task_instructions(state):
@@ -257,8 +228,8 @@ def refresh_task_instructions(state):
             if item is None:
                 continue
             body = task_instruction(state, mission)
-            if (item["from"], item["body"]) != (mission["from"], body):
-                item.update({"from": mission["from"], "body": body})
+            if (item["from"], item["body"], item.get("deadline")) != (mission["from"], body, mission["deadline"]):
+                item.update({"from": mission["from"], "body": body, "deadline": mission["deadline"]})
                 changed = True
     return changed
 
@@ -314,7 +285,9 @@ def progress_reply(progress, recipient):
         return "검토 응답을 받지 못했어요. 현재 버전으로 다시 검토를 요청해 주세요."
     if not progress["current"]:
         return "아직 저장된 결과물이 없어요. 업무 내용을 작성하고 저장해 주세요."
-    if not progress["approval_required"] or progress["approved_version"]:
+    if not progress["approval_required"]:
+        return f"팀장 검토 단계 없이 {recipient}에게 바로 메일을 보내면 돼요."
+    if progress["approved_version"]:
         return f"현재 버전을 전달할 수 있어요. 받는 사람을 확인하고 {recipient}에게 보내 주세요."
     return "현재 버전은 아직 승인되지 않았어요. 팀장에게 검토를 요청해 주세요."
 
@@ -376,7 +349,7 @@ def coworker_reply(state, mission, peer, text):
 
 def mail_work_action(mission, recipient):
     rules = mission["workflow"]
-    if recipient == rules["reviewer"] and recipient not in rules["recipients"]:
+    if rules["approval_required"] and recipient == rules["reviewer"] and recipient not in rules["recipients"]:
         return "request_review"
     return "send"
 
@@ -386,6 +359,15 @@ def sent_request(state, payload):
     if not isinstance(request_id, str) or not request_id:
         return None
     return next((item for item in state["mail"] if item.get("request_id") == request_id), None)
+
+
+def shares_approved_file(state, mission, action, attachment_id):
+    if action != "send" or not attachment_id or not mission["workflow"]["approval_required"]:
+        return False
+    workflow = office_workflow.work(state, mission)
+    current = office_workflow.version(workflow)
+    return bool(current and current.get("attachment_id") == attachment_id
+                and office_workflow.approved(workflow, mission["workflow"]))
 
 
 def timed_actions(state, mission, payload):
@@ -400,6 +382,8 @@ def timed_actions(state, mission, payload):
     work_action = mail_work_action(mission, payload.get("recipient"))
     work_payload = {**payload, "action": work_action}
     work_minutes = office_time.cost(state, mission, work_payload)
+    if shares_approved_file(state, mission, work_action, payload.get("attachment_id")):
+        return [(work_payload, work_minutes)]
     save_payload = {**payload, "action": "save_work"}
     save_minutes = office_time.cost(state, mission, save_payload)
     if save_minutes and work_action == "request_review":
@@ -436,14 +420,18 @@ def send_mail(state, mission, payload, *, action_times, started_at, evaluate_fn=
     work_action = mail_work_action(mission, recipient)
     at = action_times.get(work_action, started_at)
     args = {"work_version": payload.get("work_version")}
-    office_workflow.handle(state, mission, {
-        **args, "action": "save_work", "subject": subject, "body": body, "attachment_id": attachment_id,
-    }, PEOPLE, at=started_at)
+    sharing = shares_approved_file(state, mission, work_action, attachment_id)
+    if not sharing:
+        office_workflow.handle(state, mission, {
+            **args, "action": "save_work", "subject": subject, "body": body, "attachment_id": attachment_id,
+        }, PEOPLE, at=started_at)
     current = office_workflow.version(workflow)
-    args["work_version"] = current["version"]
+    if not sharing:
+        args["work_version"] = current["version"]
     result = office_workflow.handle(state, mission, {
         **args, "action": work_action, "recipient": recipient, "cc": cc, "request_id": request_id,
-    }, PEOPLE, at=at, error_at=started_at, evaluate_fn=evaluate_fn)
+    }, PEOPLE, at=at, error_at=started_at, evaluate_fn=evaluate_fn,
+       cover_message={"subject": subject, "body": body} if sharing else None)
     if result.get("operation_error"):
         at = started_at
     elif current["version"] != payload.get("work_version"):
@@ -478,14 +466,15 @@ def scenes(state):
     name = state["character"]["name"] if state["character"] else "신입사원"
     inner = f"{name} (속마음)"
     if state["day"] == 1:
-        terms = ["EOD", "디벨롭", "컨펌", "노티"]
+        first_day = scenario()["days"][0]
+        starter = next(m for m in first_day["missions"] if m["id"] == first_day["starter_mission"])
         return [
             {"emoji": "🏢", "title": "드디어 문해전자 첫 출근!", "art": "building", "speaker": inner, "portrait": "me",
              "text": "드디어 첫 출근이다. 면접도 통과했겠다, 열심히 하면 잘할 수 있겠지? 아, 떨린다!"},
-            {"emoji": "💬", "title": "김 팀장님의 첫 업무 메시지", "art": "mail", "speaker": "김 팀장", "portrait": "manager",
-             "highlight": terms, "text": "금일 EOD까지 기획안 디벨롭해서 컨펌받고 유관부서에 노티해주세요."},
+            {"emoji": "💬", "title": "최 대리의 첫 업무 메시지", "art": "mail", "speaker": "최 대리",
+             "highlight": starter["terms"], "text": starter["prompt"]},
             {"emoji": "😵‍💫", "title": "한국어인데 왜 모르겠지?", "art": "office", "speaker": inner, "portrait": "me",
-             "bubbles": [f"{term}?" for term in terms], "text": "……? EOD? 디벨롭? 컨펌? 노티? 이게 다 무슨 소리야?"},
+             "text": "검토를 부탁받는 사람과 참고로 읽는 사람이 다르네. 지시에서 둘을 구분해 보자."},
             {"emoji": "🧑‍💼", "title": "김 팀장의 깜짝 소개", "art": "office", "speaker": "김 팀장", "portrait": "manager",
              "text": "처음 듣는 표현이 많죠? 모르면 AI 선배에게 질문하세요."},
             {"emoji": "🤖", "title": "AI 선배 등장", "art": "office", "speaker": "AI 선배", "portrait": "ai",
@@ -503,9 +492,18 @@ def ai_backend():
 
 def ai_context(state):
     mission = current_mission(state)
+    rules = mission["workflow"]
+    progress = office_workflow.public(state, mission, PEOPLE)
     return copy.deepcopy({
         "day": state["day"], "mission_index": state["mission_index"], "character": state["character"],
         "mission": mission, "recipient": PEOPLE[mission["workflow"]["recipients"][0]], "terms": scenario()["terms"],
+        "coach_workflow": {
+            "approval_required": rules["approval_required"], "phase": progress["phase"],
+            "reviewer": progress["reviewer"]["name"] if rules["approval_required"] else None,
+            "recipients": [PEOPLE[peer]["name"] for peer in rules["recipients"]],
+            "cc": [PEOPLE[peer]["name"] for peer in rules.get("required_cc", [])],
+            "attachment_required": bool(rules.get("required_attachment")),
+        },
         "questions": state["questions"], "history": state["mail"], "learned_terms": state["learned_terms"],
         "daily_tasks": [{"id": m["id"], "task": m["task"], "deadline": m["deadline"]}
                         for m in office_time.tasks(state, scenario())],
@@ -575,10 +573,11 @@ def snapshot(state):
             **{key: state[key] for key in ("revision", "character", "day", "mission_index", "day_finished", "complete",
                                           "ending_seen", "coins", "purchased", "rewarded_days", "learned_terms")},
             "log": log,
-            "day_title": day["title"], "day_description": day["tone"],
+            "day_title": day["title"], "day_description": day["tone"], "day_difficulty": day["difficulty"],
             "intro_pending": bool(state["character"] and state["day"] not in state["seen_days"]),
             "missions_in_day": len(day["missions"]), "day_progress": day_progress,
-            "days": [{"title": d["title"], "mission_count": len(d["missions"])} for d in content["days"]],
+            "days": [{"title": d["title"], "difficulty": d["difficulty"], "mission_count": len(d["missions"])}
+                     for d in content["days"]],
             "tier": 3 if state["day"] >= 7 else 2 if state["day"] >= 4 else 1,
             "questions_count": len(state["questions"]),
             "unread_count": sum(not item["read"] for item in state["mail"] if item["folder"] == "inbox"),
@@ -589,10 +588,15 @@ def snapshot(state):
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.
         "mission": {**{key: mission[key] for key in ("id", "task", "terms", "from")},
-                    "to": mission["workflow"]["recipients"][0], "reviewer": mission["workflow"]["reviewer"], "deadline": mission["deadline"]},
+                    "to": mission["workflow"]["recipients"][0], "reviewer": mission["workflow"]["reviewer"],
+                    "deadline": mission["deadline"], "needs_cc": bool(mission["workflow"].get("required_cc")),
+                    "needs_attachment": bool(mission["workflow"].get("required_attachment"))},
         "clock": office_time.public(state),
         "daily_tasks": [{"id": m["id"], "task": m["task"], "deadline": m["deadline"],
                          "selected": m["id"] == mission["id"], "completed": office_time.done(state, m),
+                         "approval_required": m["workflow"]["approval_required"],
+                         "cc_count": len(m["workflow"].get("required_cc", [])),
+                         "attachment_required": bool(m["workflow"].get("required_attachment")),
                          "timing": copy.deepcopy(office_time.timing(state, m))}
                         for m in day["missions"]] if state["day"] in state["seen_days"] else [],
         "workflow": office_workflow.public(state, mission, PEOPLE),
@@ -602,7 +606,8 @@ def snapshot(state):
                              if state.get("workflows", {}).get(m["id"], {}).get("versions")],
         "workflow_ai": {"mode": office_workflow.backend().mode, "label": office_workflow.backend().label},
         "messenger": messages,
-        "work_files": mission.get("files", []),
+        "work_files": [file for file in mission.get("files", [])
+                       if state["day"] > 1 or file["id"] == mission["workflow"].get("required_attachment")],
         "messenger_history": [m for m in history if m["mission_id"] != mission["id"]],
         "mail": state["mail"], "questions": state["questions"], "contacts": list(CONTACTS),
         "shop": [{**item, "slots": [dict(slot) for slot in DECOR_SLOTS.get(item["id"], ())],
@@ -717,8 +722,6 @@ def perform_action(state, data, *, preview=False, action_times=None):
             if action == "send_mail" and sent_request(state, data):
                 return send_mail(state, mission, data, action_times=action_times, started_at=started_at)
             require_active(state)
-            if not any(m["kind"] == "task" and m["mission_id"] == mission["id"] and m["read"] for m in state["mail"]):
-                raise GameError("먼저 사내 메신저에서 현재 업무 지시를 확인해 주세요.", 409)
             evaluate_fn = None
             if preview:
                 def evaluate_fn(method, context):

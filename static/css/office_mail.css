@@ -1,8 +1,14 @@
 /* 기존 사무실·공용 Bootstrap 스타일은 유지하고 메일 화면에만 적용합니다. */
+.office-rpg .daily-brief { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; flex: none; padding: 9px 14px; background: #304b5c; color: #f6f9fb; }
+.office-rpg .daily-brief h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.office-rpg .daily-brief p { margin: 0; color: #d9e8ed; font-size: 13px; }
 .office-rpg .daily-task-strip { display: flex; flex: none; gap: 8px; padding: 8px 12px; overflow-x: auto; background: #e5eff2; border-bottom: 1px solid #b6ccd6; }
 .office-rpg .daily-task { flex: 1 0 190px; display: grid; gap: 4px; padding: 9px 12px; text-align: left; color: #294553; border: 2px solid #b6ccd6; border-radius: 8px; background: #fff; font-size: 14px; }
 .office-rpg .daily-task[aria-pressed="true"] { border-color: #245769; background: #d9ede6; }
 .office-rpg .daily-task small { font-size: 13px; }
+.office-rpg .daily-task-conditions { display: flex; flex-wrap: wrap; gap: 4px; }
+.office-rpg .daily-task-conditions span { padding: 2px 7px; border-radius: 4px; background: #edf3f7; color: #345364; font-size: 12px; }
+.office-rpg .daily-task-conditions .daily-task-route { background: #e2eeea; color: #245647; font-weight: 700; }
 .office-rpg .office-hotspot.manager { left: 20%; top: 41%; }
 .office-rpg .office-hotspot.director { left: 40%; top: 34%; }
 .office-rpg .office-hotspot.assistant { left: 58%; top: 43%; }

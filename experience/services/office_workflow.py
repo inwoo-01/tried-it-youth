@@ -50,6 +50,8 @@ def received(w, rules):
 
 
 def complete(w, rules):
+    if not rules.get("report_required", True):
+        return received(w, rules)
     d = delivery(w)
     r = w["report"]
     return bool(received(w, rules) and r and r["delivery_id"] == d["id"] and r["version"] == d["version"])
@@ -79,14 +81,17 @@ def public(state, mission, people):
         else:
             allowed = ["save_work"]
             if v:
-                allowed += ["request_review", "send"]
+                allowed += ["send"]
+                if rules["approval_required"]:
+                    allowed += ["request_review"]
             if d and d["status"] == "error":
                 allowed += ["retry_delivery"]
             if received(w, rules):
                 allowed += ["report_sent"]
     return {"mission_id": mission["id"], "phase": phase, "current": v, "review": r,
             "approved_version": v["version"] if v and approved(w, rules) else None,
-            "approval_required": rules["approval_required"], "reviewer": people[rules["reviewer"]],
+            "approval_required": rules["approval_required"], "report_required": rules.get("report_required", True),
+            "reviewer": people[rules["reviewer"]],
             "delivery": d, "report": w["report"], "allowed_actions": allowed,
             "versions": w["versions"], "reviews": w["reviews"], "deliveries": w["deliveries"]}
 
@@ -138,12 +143,13 @@ def context(mission, people, v, identity, recipient, w):
     if deadline:
         milestone = "팀장 검토 요청" if deadline["milestone"] == "request_review" else "부서 최종 전달"
         instruction += f"\n마감: {deadline['time']}까지 {milestone}. 퇴근은 18:00."
+    attachment = work_file(mission, v.get("attachment_id"))
     return {"mission_id": mission["id"], "instruction": instruction,
             "delivery_purpose": rules.get("delivery_purpose", "share"),
             "recipient": {k: people[recipient][k] for k in ("id", "name")},
             "expected_recipients": [{k: people[p][k] for k in ("id", "name")} for p in rules["recipients"]],
             "submission": {"id": identity, "version": str(v["version"]), "subject": v["subject"],
-                           "body": v["body"], "artifact_text": ""},
+                           "body": v["body"], "artifact_text": attachment["body"] if attachment else ""},
             "approval": {"required": rules["approval_required"],
                          "status": "approved" if approved(w, rules) else "pending",
                          "approved_version": str(v["version"]) if approved(w, rules) else ""},
@@ -157,7 +163,7 @@ def message(state, mission, sender, text, reply, kind, *, at, **fields):
     state.setdefault("messenger", []).append(entry)
 
 
-def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=None):
+def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=None, cover_message=None):
     evaluate_work = evaluate_fn or evaluate
     error_at = error_at or at
     name = payload["action"]
@@ -189,7 +195,10 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
         c["delivery_recipients"] = c["expected_recipients"]
         c["expected_recipients"] = [c["recipient"]]
         c["approval"] = {"required": False, "status": "not_required", "approved_version": ""}
-        result = evaluate_work("review", c)
+        if rules.get("check_attachment_at_review") and v.get("attachment_id") != rules.get("required_attachment"):
+            result = {"status": "needs_revision", "reply": rules["attachment_hint"]}
+        else:
+            result = evaluate_work("review", c)
         record.update(status=result["status"], reply=result["reply"],
                       at=error_at if result["status"] == "error" else at)
         w["reviews"].append(record)
@@ -234,8 +243,9 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
                   "recipient": recipient, "cc": cc, "at": at, "status": "pending",
                   "dispatch_status": "recorded", "feedback_status": "pending"}
         w["deliveries"].append(record)
+        mail_content = cover_message or {"subject": v["subject"], "body": v["body"]}
         state["mail"].append({"id": record["id"], "kind": "sent", "purpose": "delivery", "folder": "sent",
-                              "from": "me", "to": recipient, "cc": cc, "subject": v["subject"], "body": v["body"],
+                              "from": "me", "to": recipient, "cc": cc, **mail_content,
                               "attachment": work_file(mission, v.get("attachment_id")),
                               "mission_id": mission["id"], "day": state["day"], "work_version": v["version"],
                               "at": at, "read": True, "success": False,
@@ -262,6 +272,8 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
         elif not approved(w, rules):
             status = "approval_required"
             result["reply"] = "현재 결과물 버전의 팀장 승인을 확인할 수 없어요. 검토를 요청한 뒤 다시 보내 주세요."
+    if status == "accepted" and not rules.get("report_required", True):
+        result["reply"] = "메일 잘 받았어요. 다음 업무를 진행해 주세요."
     record.update(status=status, reply=result["reply"], next_action=STATUS_NEXT.get(status, "retry_delivery"),
                   feedback_status="error" if status == "error" else "received")
     if name == "send" and status == "error":

@@ -12,7 +12,11 @@
     </div>
     <button type="button" class="office-btn muted small mail-exit" data-mail="exit"><span aria-hidden="true">▥</span>사무실로 돌아가기</button>
   </header>
-  <div id="daily-tasks" class="daily-task-strip" aria-label="오늘 배정된 업무 3개"></div>
+  <section class="daily-brief" aria-labelledby="daily-difficulty">
+    <h3 id="daily-difficulty"></h3>
+    <p id="daily-focus"></p>
+  </section>
+  <div id="daily-tasks" class="daily-task-strip" role="group" aria-label="오늘 배정된 업무 3개" tabindex="-1"></div>
   <div class="mail-layout">
     <nav class="mail-nav" aria-label="사내 업무 도구">
       <button type="button" data-mail="messenger"><span class="mail-nav-icon" aria-hidden="true">💬</span>사내 메신저 <span id="messenger-unread" class="mail-counter">0</span></button>

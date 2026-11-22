@@ -7,7 +7,7 @@ import pytest
 
 from experience.services import office_mail, office_time
 from experience.services.workflow_ai import DemoWorkflowAI
-from experience.tests.test_office_mail import post, start, state, success_mail
+from experience.tests.test_office_mail import approval_mission, post, review_exercise, start, state, success_mail
 from experience.tests.test_office_workflow import save
 from experience.tests.test_office_space import walk
 
@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture(autouse=True)
-def demo(settings):
+def demo(settings, approval_mission):
     settings.OFFICE_WORKFLOW_AI_BACKEND = "experience.services.workflow_ai.DemoWorkflowAI"
 
 
@@ -123,8 +123,9 @@ def test_checkout_counts_incomplete_tasks_and_allows_next_day(client, completed)
     start(client)
     for i in [1, 2, 0][:completed]:
         post(client, "select_task", target_mission_id=f"d1-m{i+1}")
-        success_mail(client)
-        post(client, "report_sent")
+        delivered = success_mail(client)
+        if "report_sent" in delivered["workflow"]["allowed_actions"]:
+            post(client, "report_sent")
     current = state(client)
     if not current["state"]["day_finished"]:
         current = post(client, "end_day")

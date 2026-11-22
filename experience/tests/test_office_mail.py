@@ -13,6 +13,22 @@ from experience.services.office_game import SESSION_KEY as OLD_SESSION_KEY
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture
+def review_exercise(monkeypatch):
+    """Explicit review rule for workflow tests, independent of the onboarding curriculum."""
+    def enable(day=0):
+        mission = office_mail.scenario()["days"][day]["missions"][0]
+        monkeypatch.setitem(mission["workflow"], "approval_required", True)
+        monkeypatch.setitem(mission["workflow"], "required_cc", ["assistant"])
+        monkeypatch.setitem(mission["deadline"], "milestone", "request_review")
+    return enable
+
+
+@pytest.fixture
+def approval_mission(review_exercise):
+    review_exercise()
+
+
 def state(client):
     response = client.get(reverse("experience:mail_state"))
     assert response.status_code == 200
@@ -49,7 +65,8 @@ def success_mail(client):
                  attachment_id=private["workflow"].get("required_attachment"),
                  work_version=(current["workflow"]["current"] or {}).get("version", 0))
     v = saved["workflow"]["current"]["version"]
-    post(client, "request_review", work_version=v)
+    if private["workflow"]["approval_required"]:
+        post(client, "request_review", work_version=v)
     return post(client, "send", recipient=current["mission"]["to"], work_version=v, request_id=uuid4().hex,
                 cc=private["workflow"].get("required_cc", []))
 
@@ -125,11 +142,15 @@ def test_character_intro_task_and_unread_survive_reload(client, gender, name):
     assert data["state"]["unread_count"] == 0
     assert data["state"]["messenger_unread_count"] == 3
     assert name in data["mail"][0]["body"]
-    assert "오늘 17:00까지 제게 검토용 메일을" in data["mail"][0]["body"]
-    assert "승인받으면 마케팅팀에 결과물을" in data["mail"][0]["body"]
+    assert "금일 17:00까지" in data["mail"][0]["body"]
+    assert "신규 안내 기획안_수정본.txt" in data["mail"][0]["body"]
     assert [item["from"] for item in data["mail"]] == ["manager", "assistant", "director"]
-    assert "오늘 11:00까지 김 팀장님께 검토용 메일을" in data["mail"][1]["body"]
-    assert "오늘 15:00까지 제게 결과물을" in data["mail"][2]["body"]
+    assert data["scenes"][1]["speaker"] == "최 대리"
+    simple_mail = next(task for task in data["daily_tasks"] if task["id"] == "d1-m2")
+    assert not (simple_mail["approval_required"] or simple_mail["attachment_required"])
+    assert simple_mail["cc_count"] == 1 and "김 팀장님은 CC" in data["mail"][1]["body"]
+    assert "익일 다시 확인" in data["mail"][2]["body"]
+    assert all(not task["approval_required"] for task in data["daily_tasks"])
     assert state(client)["mail"] == data["mail"]
     data = post(client, "read", mail_id=data["mail"][0]["id"])
     assert data["state"]["messenger_unread_count"] == 2
@@ -216,12 +237,61 @@ def test_all_21_missions_daily_reward_and_graduation(client):
         mission = missions[mail["mission_id"]]
         assert len(mission["files"]) == 3
         assert mail["cc"] == mission["workflow"]["required_cc"]
-        assert mail["attachment"]["id"] == mission["workflow"]["required_attachment"]
+        assert (mail.get("attachment") or {}).get("id") == mission["workflow"].get("required_attachment")
+    assert [day["difficulty"] for day in graduated["state"]["days"]] == [
+        "기본 메일", "참조와 후속 확인", "자료 비교", "수정과 재검토", "결재 경로", "마감 우선순위", "복합 업무",
+    ]
+    history = {row["mission_id"]: row for row in graduated["workflow_history"]}
+    assert all(bool(history[mid]["reviews"]) == m["workflow"]["approval_required"] for mid, m in missions.items())
+    assert len(missions["d7-m1"]["workflow"]["required_cc"]) == 2
     post(client, "ask", status=409, question="이제 어떻게 하나요?")
     post(client, "send", status=409, recipient="director", subject="확인", body="졸업 후에는 메일을 보낼 수 없습니다.")
     repeated = post(client, "graduate")
     assert repeated["state"]["coins"] == 700
     assert state(client)["mail"] == graduated["mail"]
+
+
+def test_day_one_attachment_mail_requires_the_start_date_in_the_body(client):
+    start(client)
+    payload = {"recipient": "marketing", "subject": "안내 기획안 공유", "attachment_id": "d1-m1-revised"}
+    incomplete = post(client, "send_mail", **payload, work_version=0, request_id=uuid4().hex,
+                      body="신규 안내 기획안을 첨부해서 공유드립니다.")
+    assert incomplete["workflow"]["phase"] == "revision_required"
+    delivered = post(client, "send_mail", **payload, work_version=1, request_id=uuid4().hex,
+                     body="신규 안내 기획안을 오늘 공유드립니다. 시행일은 다음 주 월요일입니다.")
+    assert delivered["workflow"]["phase"] == "accepted"
+    assert delivered["workflow"]["reviews"] == []
+
+
+def test_day_one_distinguishes_todays_send_from_tomorrows_follow_up(client):
+    start(client)
+    post(client, "select_task", target_mission_id="d1-m3")
+    post(client, "read", mail_id="task-d1-m3")
+    payload = {"recipient": "director", "subject": "고객사 일정 안내", "attachment_id": "d1-m3-revised"}
+    wrong = post(client, "send_mail", **payload, work_version=0, request_id=uuid4().hex,
+                 body="고객사 일정은 미정이고 오늘 다시 확인하겠습니다.")
+    assert wrong["workflow"]["phase"] == "revision_required"
+    correct = post(client, "send_mail", **payload, work_version=1, request_id=uuid4().hex,
+                   body="고객사 일정은 아직 확정되지 않았고 내일 다시 확인하겠습니다.")
+    assert correct["workflow"]["phase"] == "accepted"
+
+
+def test_day_four_review_gives_attachment_feedback_before_delivery(client):
+    start(client)
+    for _ in range(3):
+        post(client, "end_day")
+        post(client, "next_day")
+        post(client, "finish_intro")
+    post(client, "read", mail_id="task-d4-m1")
+    task = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
+    draft = {"recipient": "manager", "subject": "기획 검토 요청", "body": " / ".join(g.split("|")[0] for g in task["must"]) + " 검토 부탁드립니다."}
+    wrong = post(client, "send_mail", **draft, work_version=0, request_id=uuid4().hex,
+                 attachment_id="d4-m1-draft")
+    assert wrong["workflow"]["review"]["status"] == "needs_revision"
+    assert "실행 단계" in wrong["messenger"][-1]["reply"]
+    correct = post(client, "send_mail", **draft, work_version=1, request_id=uuid4().hex,
+                   attachment_id="d4-m1-revised")
+    assert correct["workflow"]["approved_version"] == 2
 
 
 def test_cannot_skip_day_or_graduate_early(client):
@@ -269,6 +339,22 @@ def test_questions_go_to_ai_senior(client):
     assert result["questions"][-1]["question"] == "EOD가 무슨 뜻이에요?"
 
 
+@pytest.mark.parametrize("backend", ["DemoMailAI", "ModelMailAI"])
+def test_senior_explains_fyi_typo_in_selected_task(client, settings, backend):
+    settings.OFFICE_MAIL_AI_BACKEND = f"experience.services.mail_ai.{backend}"
+    start(client)
+    post(client, "end_day")
+    post(client, "next_day")
+    post(client, "finish_intro")
+    post(client, "select_task", target_mission_id="d2-m2")
+    result = post(client, "ask", question="FIY가 무슨 뜻이에요?")
+    reply = result["questions"][-1]["reply"]
+    assert all(word in reply for word in ("FIY", "FYI", "참고용", "인사·총무팀", "최 대리", "안 읽은 사람"))
+    assert "FYI" in result["state"]["learned_terms"]
+    deadline = post(client, "ask", question="FYI 메일은 몇 시까지 보내요?")
+    assert "11:00" in deadline["questions"][-1]["reply"]
+
+
 def test_messenger_routes_replies_and_keeps_them_out_of_mail(client, monkeypatch):
     initial = start(client)
     calls = []
@@ -309,7 +395,7 @@ def test_old_task_messages_move_to_messenger_without_losing_read_status(client):
     assert state(client)["mail"] == current["mail"]
 
 
-def test_legacy_wall_clock_is_hidden_across_mail_and_workflow_records(client):
+def test_legacy_wall_clock_is_hidden_across_mail_and_workflow_records(client, approval_mission):
     start(client)
     success_mail(client)
     post(client, "report_sent")
@@ -350,20 +436,15 @@ def test_existing_task_moves_to_updated_sender_without_becoming_unread(client):
     assert current["state"]["messenger_unread_count"] == 1
 
 
-def test_mail_requires_configured_cc_and_keeps_approval_when_cc_is_corrected(client):
+def test_direct_mail_requires_configured_cc(client):
     start(client)
     post(client, "end_day")
     post(client, "next_day")
     post(client, "finish_intro")
     post(client, "read", mail_id="task-d2-m1")
-    payload = {"subject": "고객사 메일 초안", "body": "고객사 메일 초안 검토 부탁드립니다.",
+    payload = {"subject": "고객사 메일 초안", "body": "고객사 메일의 회신 기한이 명확한지 검토 부탁드립니다.",
                "attachment_id": "customer-mail-revised"}
-    review = post(client, "send_mail", **payload, recipient="manager", cc=["hr"],
-                  work_version=0, request_id=uuid4().hex)
-    assert review["workflow"]["phase"] == "approved"
-    assert review["mail"][-1]["cc"] == ["hr"]
-
-    delivery = {**payload, "recipient": "marketing", "work_version": 1, "request_id": uuid4().hex}
+    delivery = {**payload, "recipient": "marketing", "work_version": 0, "request_id": uuid4().hex}
     post(client, "send_mail", status=400, **delivery, cc=["marketing"])
     post(client, "send_mail", status=400, **delivery, cc=["unknown"])
     missing = post(client, "send_mail", **delivery, cc=["hr"])
@@ -374,16 +455,18 @@ def test_mail_requires_configured_cc_and_keeps_approval_when_cc_is_corrected(cli
     post(client, "send_mail", status=409, **delivery, cc=["assistant"])
 
     delivery["request_id"] = uuid4().hex
+    delivery["work_version"] = 1
     corrected = post(client, "send_mail", **delivery, cc=["hr", "assistant"])
     assert corrected["workflow"]["phase"] == "accepted"
-    assert corrected["workflow"]["approved_version"] == 1
+    assert corrected["workflow"]["reviews"] == []
     assert corrected["mail"][-1]["cc"] == ["assistant", "hr"]
     assert state(client)["mail"] == corrected["mail"]
     repeated = post(client, "send_mail", **delivery, cc=["assistant", "hr"])
     assert repeated["mail"] == corrected["mail"]
 
 
-def test_work_file_preview_delivery_and_attachment_version_requirements(client):
+def test_work_file_preview_delivery_and_attachment_version_requirements(client, review_exercise):
+    review_exercise(day=1)
     start(client)
     post(client, "end_day")
     post(client, "next_day")
@@ -394,8 +477,8 @@ def test_work_file_preview_delivery_and_attachment_version_requirements(client):
     assert "required_attachment" not in data["workflow"]
     post(client, "read", mail_id="task-d2-m1")
     question = post(client, "chat", peer="manager", text="어떤 파일인지 확인해도 될까요?")
-    assert "회신 요청 문구" in question["messenger"][-1]["reply"]
-    message = {"subject": "고객사 안내 메일", "body": "고객사 안내 메일 초안 검토 부탁드립니다."}
+    assert "고객사 안내 메일_수정본.txt" in question["messenger"][-1]["reply"]
+    message = {"subject": "고객사 안내 메일", "body": "고객사 메일의 회신 기한이 명확한지 검토 부탁드립니다."}
 
     def send(recipient, version, filename, status=200, request_id=None):
         return post(client, "send_mail", status=status, **message, recipient=recipient,
@@ -424,7 +507,23 @@ def test_work_file_preview_delivery_and_attachment_version_requirements(client):
     assert state(client)["mail"] == accepted["mail"]
 
 
-def test_composed_mail_runs_review_delivery_and_report(client):
+def test_can_send_to_any_contact_without_marking_the_instruction_read(client):
+    post(client, "choose_character", gender="female")
+    post(client, "finish_intro")
+    payload = {"subject": "신규 안내 기획안 공유", "body": "기획안을 오늘 공유드립니다. 다음 주 월요일에 시행합니다.",
+               "attachment_id": "d1-m1-revised"}
+    wrong = post(client, "send_mail", **payload, recipient="hr", work_version=0, request_id=uuid4().hex)
+    assert wrong["workflow"]["phase"] == "wrong_recipient"
+    assert wrong["last_attempt"]["to"] == "hr"
+    delivered = post(client, "send_mail", **payload, recipient="marketing", work_version=1, request_id=uuid4().hex)
+    assert delivered["workflow"]["phase"] == "accepted"
+    task = next(mail for mail in delivered["mail"] if mail["id"] == "task-d1-m1")
+    assert not task["read"]
+    confirmed = post(client, "read", mail_id=task["id"])
+    assert next(mail for mail in confirmed["mail"] if mail["id"] == task["id"])["read"]
+
+
+def test_composed_mail_runs_review_delivery_and_report(client, approval_mission):
     post(client, "choose_character", gender="female")
     current = post(client, "finish_intro")
     mission = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
@@ -432,7 +531,6 @@ def test_composed_mail_runs_review_delivery_and_report(client):
     payload = {"recipient": current["mission"]["reviewer"], "subject": "기획안 검토 요청",
                "body": body, "attachment_id": mission["workflow"]["required_attachment"],
                "work_version": 0, "request_id": uuid4().hex}
-    post(client, "send_mail", status=409, **payload)
     post(client, "read", mail_id="task-" + mission["id"])
 
     review = post(client, "send_mail", **payload)
@@ -453,11 +551,17 @@ def test_composed_mail_runs_review_delivery_and_report(client):
     assert repeated_review["clock"] == review["clock"]
 
     payload.update(recipient=current["mission"]["to"], work_version=1, request_id=uuid4().hex)
+    payload.update(subject="승인받은 기획안 공유드립니다", body="팀장님 검토를 받은 기획안을 공유드립니다.")
     payload["cc"] = mission["workflow"]["required_cc"]
     delivered = post(client, "send_mail", **payload)
     assert delivered["workflow"]["phase"] == "accepted"
     assert delivered["last_attempt"]["id"] == delivered["sent_id"]
-    assert delivered["last_attempt"]["body"] == body
+    assert delivered["last_attempt"]["subject"] == payload["subject"]
+    assert delivered["last_attempt"]["body"] == payload["body"]
+    assert delivered["workflow"]["versions"] == review["workflow"]["versions"]
+    assert delivered["workflow"]["approved_version"] == delivered["last_attempt"]["work_version"] == 1
+    repeated_delivery = post(client, "send_mail", **payload)
+    assert repeated_delivery["mail"] == delivered["mail"]
     assert delivered["clock"]["now"] == "10:37"
     assert delivered["last_attempt"]["at"] == delivered["workflow"]["delivery"]["at"] == delivered["messenger"][-1]["at"] == "10:37"
     assert delivered["messenger"][-1]["sender"]["id"] == current["mission"]["to"]
@@ -509,7 +613,7 @@ def test_ai_failure_does_not_partially_save_mail(client, monkeypatch):
 
 
 @pytest.mark.parametrize("reply", [{"reply": "", "status": "approved"}, {"reply": "확인", "status": True}, {"reply": "확인", "status": "accepted"}])
-def test_invalid_ai_output_cannot_pass_mission(client, monkeypatch, reply):
+def test_invalid_ai_output_cannot_pass_mission(client, monkeypatch, reply, approval_mission):
     start(client)
     saved = post(client, "save_work", work_version=0, subject="결과물", body="오늘 확인 후 공유하겠습니다.")
 

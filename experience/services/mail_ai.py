@@ -17,6 +17,18 @@ def normalize(text):
     return re.sub(r"\s+", "", text.lower())
 
 
+def explain_fyi(context):
+    match = re.search(r"(?<![A-Za-z])(FYI|FIY)(?![A-Za-z])", context["question"], re.IGNORECASE)
+    if not match or "FYI" not in context["terms"]:
+        return None
+    intro = "‘FIY’는 문맥상 ‘FYI’를 말씀하신 것 같아요. " if match[0].upper() == "FIY" else ""
+    reply = f"{intro}FYI는 ‘For Your Information’의 줄임말로, ‘참고해 주세요’라는 뜻이에요."
+    note = context["mission"].get("coach_notes", {}).get("FYI")
+    if note:
+        reply += f" {note}"
+    return {"reply": reply, "learned_terms": ["FYI"]}
+
+
 class DemoMailAI:
     mode = "demo"
     label = "규칙 기반 시연 · 실제 AI 미연결"
@@ -34,14 +46,21 @@ class DemoMailAI:
         normalized = normalize(question)
         mission = context["mission"]
         terms = context["terms"]
+        fyi = explain_fyi(context)
+        deadline_question = re.search(r"몇시|언제까지|마감|기한", normalized)
+        if fyi and not deadline_question:
+            return fyi
         for term in sorted(terms, key=len, reverse=True):
+            if term == "FYI" and deadline_question:
+                continue
             if normalize(term) in normalized:
+                note = mission.get("coach_notes", {}).get(term)
                 return {
-                    "reply": f"「{term}」은(는) {terms[term]}\n\n지금 메일에서 누구에게, 언제, 어떤 순서로 쓰였는지도 살펴보세요.",
+                    "reply": f"「{term}」은(는) {terms[term]}" + (f" {note}" if note else ""),
                     "learned_terms": [term],
                 }
         if re.search(r"우선|급한|먼저|순서", normalized):
-            reply = "오늘 업무 3개의 마감 시각과 검토·승인·전달 순서를 함께 비교해 보세요. 어떤 일을 먼저 할지는 직접 판단해 보는 연습이에요."
+            reply = "오늘 업무의 마감 시각과 필요한 절차를 비교해 보세요. 검토가 필요한 업무는 검토 시간까지 고려하면 돼요."
         elif re.search(r"몇시|마감|기한|언제|시간", normalized):
             deadline = mission.get("deadline")
             if deadline:
@@ -107,17 +126,24 @@ class ModelMailAI(DemoMailAI):
             return {"reply": f"이번 업무는 {deadline['time']}까지 {milestone}하면 돼요. "
                              "그 시각까지 모든 후속 절차를 끝내야 한다는 뜻은 아니에요.",
                     "learned_terms": []}
+        fyi = explain_fyi(context)
+        if fyi:
+            return fyi
         recent = [q for q in context["questions"] if q.get("mission_id") == mission["id"]][-4:]
         payload = {
             "instruction": mission["prompt"], "recipient": context["recipient"]["name"],
             "deadline": mission.get("deadline"),
+            "workflow": context.get("coach_workflow", {}),
+            "term_notes": mission.get("coach_notes", {}),
             "glossary": context["terms"], "question": context["question"],
             "history": [{"question": q["question"], "reply": q["reply"][:1200]} for q in recent],
         }
         instructions = (
             "신입에게 회사어를 설명하는 AI 선배다. 현재 질문과 같은 업무의 최근 상담을 읽고, "
             "생략된 단어나 지시 대상을 이어서 설명한다. 여러 해석이 가능하면 짧게 되묻는다. "
-            "검수된 용어 뜻을 우선하고 현재 업무에서 어떻게 쓰였는지 예를 든다. "
+            "검수된 용어 뜻과 term_notes를 우선하고 현재 업무에서 어떻게 쓰였는지 예를 든다. "
+            "workflow의 approval_required가 false면 팀장 검토를 안내하지 않는다. "
+            "참고용 공유, 참조 수신, 후속 확인 지시는 서로 다른 조건으로 설명한다. "
             "서버 deadline이 있으면 그것이 현재 업무의 정확한 마감이다. time과 milestone을 함께 안내한다. "
             "request_review는 검토 요청, send는 부서 전달이다. EOD의 일반적인 뜻과 이 업무의 마감을 구분한다. "
             "deadline이 없고 지시문에도 시각이 없으면 일반적인 예시로도 추측하지 않는다. 확인할 질문을 제안한다. "

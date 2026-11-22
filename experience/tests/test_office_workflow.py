@@ -7,13 +7,13 @@ import pytest
 
 from experience.services import office_mail, office_workflow
 from experience.services.workflow_ai import DemoWorkflowAI
-from experience.tests.test_office_mail import post, start, state, success_mail
+from experience.tests.test_office_mail import approval_mission, post, review_exercise, start, state, success_mail
 
 pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture(autouse=True)
-def demo(settings):
+def demo(settings, approval_mission):
     settings.OFFICE_WORKFLOW_AI_BACKEND = "experience.services.workflow_ai.DemoWorkflowAI"
 
 
@@ -22,7 +22,7 @@ def save(client, body=None):
     task = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
     body = body or "안녕하세요. " + " / ".join(g.split("|")[0] for g in task["must"])
     return post(client, "save_work", work_version=(current["workflow"]["current"] or {}).get("version", 0),
-                subject="업무 결과물", body=body, attachment_id=task["workflow"]["required_attachment"])
+                subject="업무 결과물", body=body, attachment_id=task["workflow"].get("required_attachment"))
 
 
 def submit(client, recipient=None, **extra):
