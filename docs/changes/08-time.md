@@ -114,6 +114,6 @@ node --test experience/tests/office_world.test.cjs
 node --check static/js/office_mail.js
 ```
 
-소요 시간은 `scenarios/time_system_rules.json`에서 조절합니다. 설정 캐시가 적용된 실행 중 서버는 재시작한 뒤 확인합니다. 더 자세한 API·저장 구조는 [시간 시스템 개발 문서](docs/time-system.md)를 참고합니다.
+소요 시간은 `scenarios/time_system_rules.json`에서 조절합니다. 설정 캐시가 적용된 실행 중 서버는 재시작한 뒤 확인합니다. 더 자세한 API·저장 구조는 [시간 시스템 개발 문서](../time-system.md)를 참고합니다.
 
 AI 활용: Codex가 첨부 기획안을 참고해 서버·화면·테스트·문서를 구현했습니다. 첨부 원본 ZIP과 JSON은 수정하지 않았습니다.
