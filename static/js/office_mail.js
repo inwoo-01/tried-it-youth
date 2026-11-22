@@ -175,6 +175,8 @@
       if (modalBody.querySelector('[data-task="confirm-frame"]').disabled) return;
       if (confirmation.onCancel) return confirmation.onCancel();
     }
+    // 퇴근 정산 중(하루를 마쳤고 아직 다음 날 전)에 사용자가 창을 닫으면 정산 창으로 돌아간다
+    if (!force && data?.state.day_finished && !data.state.complete) return showDayEnd();
     stopTyping();
     overlay.classList.add("is-hidden");
     lockedModal = false;
@@ -209,15 +211,14 @@
     unread.hidden = !s.unread_count;
     $("office-mail-btn").setAttribute("aria-label", `문해메일 열기 · 안 읽은 메일 ${s.unread_count}통`);
     $("office-mission-name").textContent = s.complete ? "🎓 7일 회사어 적응 수료" : `DAY ${s.day} · ${s.day_title}`;
-    // 트래커: 지금 단계 한 줄("2/5 · 팀장 검토"), 전체 단계 목록은 드로어.
-    // 드로어 맨 위 설명도 같은 단계 이름("1단계 결과물 작성 · 업무")으로 써서 아래 단계 목록과 어긋나지 않게 한다.
+    // 업무 단계는 드로어에만 보여 준다. 맨 위 설명도 같은 단계 이름("1단계 결과물 작성 · 업무")으로 써서
+    // 아래 단계 목록과 어긋나지 않게 한다.
     const step = currentStep();
     $("office-mission-goal").textContent = say(s.complete
       ? "AI 선배의 마지막 인사와 성장 기록을 확인해 보세요."
       : s.day_finished ? "오늘 퇴근 정산을 마쳤어요. 기록을 확인하고 다음 출근을 준비해요."
         : step.index === null ? `업무 지시 확인 · 받은편지함에서 "${data.mission.task}" 메일을 읽어 보세요.`
           : `${step.index}단계 ${step.name} · ${data.mission.task}`);
-    $("office-next-action").textContent = step.line;
     $("office-steps").innerHTML = WORK_STEPS.map((name, i) => {
       const state = step.index === null ? "" : i + 1 < step.index || step.done ? "done" : i + 1 === step.index ? "now" : "";
       return `<li class="${state}"${state === "now" ? ' aria-current="step"' : ""}><b>${i + 1}</b>${html(name)}</li>`;
@@ -234,10 +235,6 @@
     const passed = new Set(deliveryMail().filter((item) => item.success && item.reported).map((item) => item.mission_id));
     $("office-progress").innerHTML = Array.from({ length: s.missions_in_day }, (_, i) =>
       `<i class="${passed.has(`d${s.day}-m${i + 1}`) ? "done" : i === s.mission_index ? "now" : ""}" title="오늘의 미션 ${i + 1}"></i>`).join("");
-    const next = $("office-next-day-btn");
-    const dayDone = s.day_finished && !s.complete;
-    next.classList.toggle("is-hidden", !dayDone);
-    next.textContent = s.day === 7 ? "🎓 AI 선배와 졸업식 ▶" : "☀️ 다음 날 출근하기 ▶";
     $("office-logs").innerHTML = s.log.slice(-7).reverse().map((line) => `<div>${html(line)}</div>`).join("");
     // 드로어가 닫혀 있는 동안 새 기록(메일 도착 포함)이 쌓이면 드로어 버튼에 개수 배지
     if (seenLog === null || drawerOpen()) seenLog = s.log.length;
@@ -272,9 +269,10 @@
   }
 
   // 주인공 스프라이트: 고른 캐릭터, 바라보는 방향(WASD), 걷기 프레임에 맞춰 그린다.
-  // 걷기: 서기 → 왼발 → 서기 → 오른발을 초당 9장(이동 속도 200px/s에 맞춘 보폭), 왼발·오른발 장면에서 몸 전체 1칸 위로.
+  // 걷기: 서기 → 왼발 → 서기 → 오른발, 왼발·오른발 장면에서 몸 전체 1칸 위로.
+  // 보폭은 200px/s에서 초당 9장이던 것과 같게 두고 이동 속도에 비례해 장수를 늘린다(빨라져도 발이 미끄러져 보이지 않게).
   // 멈추면 서기 프레임으로 돌아온다. 좌/우는 같은 옆모습을 좌우 반전해 쓴다(office_sprites.js).
-  const WALK_FPS = 9;
+  const WALK_FPS = 9 * movement.speed / 200;
   let walkStep = 0, walkSince = null;
   function drawPlayer(force = false) {
     const canvas = $("office-player-sprite");
@@ -432,7 +430,7 @@
             <button type="button" class="select-confirm" disabled>캐릭터를 선택하세요</button>
             ${data.state.character ? '<button type="button" class="office-btn muted small" data-task="continue-game">이어하기</button>' : ""}
           </div>
-          <span class="select-hint">카드를 눌러 함께할 신입사원을 고르세요<span class="keys"> · ← → 로 고르고 Enter로 결정</span></span>
+          <span class="select-hint">카드를 눌러 함께할 신입사원을 고르세요<span class="keys"> · ← → 로 고르고 Space로 결정</span></span>
         </div>
       </div>`, true);
     overlay.querySelector(".office-modal").classList.add("is-story");
@@ -608,13 +606,27 @@
     if (intro) return openMail("inbox");
   }
 
+  // 출근 스토리를 마친 뒤: 1일차만 주인공 속마음 대화창을 띄운다(대화가 끝나면 받은편지함).
+  // 2일차부터는 대화창 없이 곧바로 받은편지함을 열고, 닫으면 바로 지도에서 움직일 수 있다.
+  function afterStory() {
+    if (data.state.day === 1) return showTalk();
+    enterOffice();
+    return openMail("inbox");
+  }
+
   function showTalk() {
     const s = data.state;
-    const text = s.day === 1
-      ? "좋아, 오늘부터 여기가 내 자리야! 모르는 말은 물어보면서 하나씩 해보자. 먼저 받은편지함부터 확인해야지."
-      : `DAY ${s.day}, 오늘도 잘해보자! 먼저 받은편지함부터 확인해야지.`;
     openTalk({ name: `${s.character?.name || "신입사원"} (속마음)`, portrait: s.character?.gender === "male" ? "player-male" : "player-female",
-      lines: [text], last: "업무 시작", intro: true });
+      lines: ["좋아, 오늘부터 여기가 내 자리야! 모르는 말은 물어보면서 하나씩 해보자. 먼저 받은편지함부터 확인해야지."],
+      last: "업무 시작", intro: true });
+  }
+
+  // 스토리(와 1일차 대화창)가 끝나 지도에 들어온 순간: 지도에 키보드 초점, 조작법 잠깐 보여 주기.
+  // 스토리 동안 쌓인 기록(입사·출근 이야기)은 본 것으로 치고 배지를 띄우지 않는다.
+  function enterOffice() {
+    stage.focus({ preventScroll: true });
+    showKeyGuide();
+    if (data) { seenLog = data.state.log.length; renderOffice(); }
   }
 
   function closeTalk() {
@@ -624,10 +636,7 @@
     stage.focus({ preventScroll: true });
     const intro = talkScript?.intro;
     talkScript = null;
-    if (!intro) return;
-    showKeyGuide(); // 첫 출근 인트로가 끝나 지도에 처음 들어온 순간 조작법을 잠깐 보여 준다
-    // 인트로 동안 쌓인 기록(입사·출근 이야기)은 본 것으로 치고 배지를 띄우지 않는다
-    if (data) { seenLog = data.state.log.length; renderOffice(); }
+    if (intro) enterOffice();
   }
 
   // NPC 대화: 지금 업무 단계에 맞는 대사를 고르고, 업무 확인이 필요할 때만 마지막에 선택지를 붙인다.
@@ -1011,17 +1020,20 @@
       ${summary.tasks.map(t => `<p><b>${html(t.task)}</b><br>마감 ${html(t.deadline.time)} · ${t.completed ? "완료" : "미완료"} · ${t.deadline_status === "on_time" ? "정시 접수" : t.late ? "지연 제출" : "미제출"}${t.system_delayed ? " · AI 응답 오류" : ""}</p>`).join("")}</div>`;
   }
 
+  // 퇴근 정산 창. 잠긴 창이라 '다음 날 출근하기'로만 넘어간다(닫고 지도에 남아 다음 날로 못 넘어가는 일이 없게).
+  // 이 창에서 연 상점·성장 기록을 닫으면 다시 이 창으로 돌아온다(closeModal).
   function showDayEnd() {
     if (data.state.complete) return showGraduation();
     checkoutShownDay = data.state.day;
     closeMail();
-    openModal(`🌇 DAY ${data.state.day} 퇴근!`, `<div class="office-day-result"><strong>오늘도 수고했어요!</strong><p>${html(data.state.day_description)}</p></div>${renderTimeSummary(data.clock.summary)}<div class="office-shop-balance">오늘의 가상 일급 <b>100G</b> · 현재 ${data.state.coins}G</div><div class="office-action-row"><button type="button" class="office-btn" data-task="next-day">${data.state.day === 7 ? "AI 선배와 졸업식" : "다음 날 출근하기"}</button><button type="button" class="office-btn muted" data-task="shop">꾸미기 상점</button><button type="button" class="office-btn muted" data-task="report">성장 기록</button></div>`);
+    openModal(`🌇 DAY ${data.state.day} 퇴근!`, `<div class="office-day-result"><strong>오늘도 수고했어요!</strong><p>${html(data.state.day_description)}</p></div>${renderTimeSummary(data.clock.summary)}<div class="office-shop-balance">오늘의 가상 일급 <b>100G</b> · 현재 ${data.state.coins}G</div><div class="office-action-row"><button type="button" class="office-btn" data-task="next-day">${data.state.day === 7 ? "AI 선배와 졸업식" : "다음 날 출근하기"}</button><button type="button" class="office-btn muted" data-task="shop">꾸미기 상점</button><button type="button" class="office-btn muted" data-task="report">성장 기록</button></div>`, true);
   }
 
   function showGraduation() {
     openModal("🎓 AI 선배와의 졸업식", `<div class="office-certificate"><div class="office-scene-emoji">🤖 🎓 ${html(data.state.character.emoji)}</div><h3>7일간의 성장 수료장</h3><p><b>${html(data.state.character.name)}</b> 님은 문해전자에서 낯선 회사어를 이해하고 직원에게 전달하는 과정을 완주했습니다.</p><small>게임 내 기념 수료장 · 공인 자격이나 직무 능력 인증이 아닙니다.</small></div><div class="office-speech"><b>🤖 AI 선배</b><p>처음에는 많이 어려워했는데, 이제 모르는 표현도 스스로 확인할 수 있게 되었네요.</p><p>저는 여기서 떠날게요. 앞으로는 저 없이도 잘해낼 수 있을 거예요. 혼자서도 잘할 수 있죠? 응원할게요!</p></div><div class="office-paper">처음엔 한국어인데도 모르겠다고 했지. 이제는 모르겠으면 물어볼 수 있어. 내 진짜 회사 생활은 이제부터 시작이야!</div><div class="office-action-row"><button type="button" class="office-btn" data-task="report">7일 성장 기록 보기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>`);
   }
 
+  // 퇴근 정산 창의 '다음 날 출근하기'(DAY 7은 '졸업식'). DAY 1~6은 다음 날로 넘기고 그날 스토리를 바로 연다.
   async function nextDay() {
     if (data.state.day === 7) {
       await action("graduate");
@@ -1047,7 +1059,6 @@
     if (place === "shop") return showShop();
     if (place === "report") return showReport();
     if (place === "guide") return showGuide();
-    if (place === "nextday") return nextDay();
     if (place === "reset") {
       // 가장 파괴적인 동작이라 메뉴 맨 아래에 두고, 게임 안 확인창을 반드시 거칩니다.
       confirmInFrame("처음부터 다시 하기",
@@ -1114,7 +1125,7 @@
       // 대사가 아직 나오는 중이면 첫 클릭은 대사를 끝까지 보여주기만 합니다.
       if (typing) return typing.finish();
       if (sceneIndex + 1 < data.scenes.length) { sceneIndex++; showScene(); }
-      else { await action("finish_intro"); closeModal(true); showTalk(); }
+      else { await action("finish_intro"); closeModal(true); await afterStory(); }
     } else if (name === "close-talk") {
       return talkNext();
     } else if (name === "next-day") await nextDay();
@@ -1165,18 +1176,18 @@
       menuButton.focus();
     }
     if (button.id === "office-modal-close") return closeModal();
-    // 지도 위 장소는 상호작용 범위 안에 있을 때만 클릭으로 연다. 멀면 걸어가서 Enter를 누르라고 알려 준다
+    // 지도 위 장소는 상호작용 범위 안에 있을 때만 클릭으로 연다. 멀면 걸어가서 Space를 누르라고 알려 준다
     // (주인공 자신을 누르면 바로 성장 기록).
     const place = button.dataset.place;
     if (place && place !== "report" && button.closest(".office-world") && data?.state.character && !data.state.intro_pending) {
       if (movement.isNear(place)) { run(() => openPlace(place), button); return; }
       const name = data.office_map.places[place]?.name || button.querySelector("b")?.textContent || button.getAttribute("aria-label");
-      toast(`${name} 가까이 가서 Enter를 눌러 주세요.`);
+      toast(`${name} 가까이 가서 스페이스 바를 눌러 주세요.`);
       stage.focus({ preventScroll: true });
       return;
     }
     if (button.dataset.pick) {
-      // 이미 고른 캐릭터를 한 번 더 누르면(또는 Enter) 바로 결정합니다.
+      // 이미 고른 캐릭터를 한 번 더 누르면(또는 Space) 바로 결정합니다.
       if (pickedCharacter === button.dataset.pick) return modalBody.querySelector(".select-confirm")?.click();
       return pickCharacter(button.dataset.pick);
     }

@@ -6,7 +6,7 @@
  * - 그 바깥에는 채도를 낮춘 원경 건물 실루엣을 반복 타일로 깔아, 메인 건물보다 뒤로 물러나 보이게 합니다.
  * - 하늘·구름·새·가로수·인도·도로·출근자·주인공은 화면 전체 폭을 씁니다.
  * 작은 해상도로 그린 뒤 정수 배율로 키워 픽셀이 또렷하게 보이게 합니다.
- * Enter 키를 누르면 '게임 시작' 링크로 이동합니다.
+ * 스페이스 바를 누르면 '게임 시작' 링크로 이동합니다.
  */
 (function () {
   const root = document.querySelector(".office-home");
@@ -346,12 +346,15 @@
   new ResizeObserver(relayout).observe(root);
   new ResizeObserver(relayout).observe(document.body);
 
-  // Enter 키로 시작(입력창이 없는 화면이라 안전합니다).
-  // 다른 버튼·링크(전체화면 버튼 등)에 포커스가 있으면 그 버튼의 Enter 동작만 일어나게 둡니다.
+  // 스페이스 바로 시작(입력창이 없는 화면이라 안전합니다). 게임 안 상호작용 키와 같은 키입니다.
+  // 다른 버튼(전체화면 버튼 등)에 포커스가 있으면 그 버튼의 Space 동작만 일어나게 둡니다.
+  // 링크는 Space로 눌리지 않으므로 '게임 시작' 링크에 초점이 있어도 여기서 시작합니다.
+  // preventDefault로 Space의 기본 동작(페이지 스크롤)을 막습니다.
   const start = root.querySelector(".office-home-start");
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || !start) return;
-    if (e.target instanceof Element && e.target.closest("button, a")) return;
+    if (e.code !== "Space" || e.repeat || !start) return;
+    if (e.target instanceof Element && e.target.closest("button, input, textarea, select, a:not(.office-home-start)")) return;
+    e.preventDefault();
     start.click();
   });
 })();
