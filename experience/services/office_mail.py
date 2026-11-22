@@ -90,7 +90,7 @@ def load_state(request):
         if state["character"] and state["day"] in state["seen_days"]:
             add_daily_tasks(state)
         if map_changed:
-            # 이전 복도 좌표에 갇히지 않도록 위치만 옮기고 학습·스트레스 기록은 보존합니다.
+            # 이전 복도 좌표에 갇히지 않도록 위치만 옮겨 학습 기록을 보존합니다.
             state["position"] = dict(office_space.office_map()["spawn"])
             state["map_version"] = office_space.office_map()["version"]
         state["revision"] += 1
@@ -369,11 +369,20 @@ def snapshot(state):
                         or (state["day_summaries"].get(str(i + 1), {}).get("legacy_completed", False)) for m in d["missions"])
                     for i, d in enumerate(content["days"])]
     backend = ai_backend()
+    log = []
+    for entry in state["log"]:
+        # 이전 휴식 기록에서는 장소 이용 내용만 보여줍니다.
+        prefix, separator, rest = entry.partition(" · 휴식 · 스트레스 ")
+        if separator:
+            _, _, details = rest.partition(" · ")
+            entry = f"{prefix} · 휴식 · {details.removesuffix(' (스트레스 0 유지)')}"
+        log.append(entry)
     return {
         "scenario": {"name": content["company"], "version": content["version"], "days_total": len(content["days"])},
         "state": {
             **{key: state[key] for key in ("revision", "character", "day", "mission_index", "day_finished", "complete",
-                                          "ending_seen", "coins", "purchased", "rewarded_days", "learned_terms", "log")},
+                                          "ending_seen", "coins", "purchased", "rewarded_days", "learned_terms")},
+            "log": log,
             "day_title": day["title"], "day_description": day["tone"],
             "intro_pending": bool(state["character"] and state["day"] not in state["seen_days"]),
             "missions_in_day": len(day["missions"]), "day_progress": day_progress,
@@ -381,7 +390,7 @@ def snapshot(state):
             "tier": 3 if state["day"] >= 7 else 2 if state["day"] >= 4 else 1,
             "questions_count": len(state["questions"]),
             "unread_count": sum(not item["read"] for item in state["mail"] if item["folder"] == "inbox"),
-            **office_space.public_state(state, mission["id"]),
+            **office_space.public_state(state),
         },
         # HTML과 동일하게 수신인 안내를 제공합니다. must/model/실패 문구는 공개하지 않습니다.
         "mission": {**{key: mission[key] for key in ("id", "task", "terms", "from")},
@@ -397,7 +406,11 @@ def snapshot(state):
                              for i, d in enumerate(content["days"]) for m in d["missions"]
                              if state.get("workflows", {}).get(m["id"], {}).get("versions")],
         "workflow_ai": {"mode": office_workflow.backend().mode, "label": office_workflow.backend().label},
-        "messenger": [m for m in state.get("messenger", []) if m["mission_id"] == mission["id"]],
+        "messenger": [
+            {**m, "reply": m["reply"].removesuffix(" 이 업무의 지연 스트레스 +1을 한 번 반영했습니다.")}
+            if m.get("kind") == "deadline" else m
+            for m in state.get("messenger", []) if m["mission_id"] == mission["id"]
+        ],
         "mail": state["mail"], "questions": state["questions"], "contacts": list(CONTACTS),
         "shop": list(SHOP_ITEMS), "scenes": scenes(state), "last_attempt": latest_attempt(state),
         "ai": {"mode": backend.mode, "label": backend.label},
@@ -469,17 +482,11 @@ def perform_action(state, data, preview=False):
         if not state["character"]:
             raise GameError("먼저 주인공을 선택해 주세요.", 409)
         mission = current_mission(state)
-        if action in ("send_mail", "save_work", "request_review", "send", "retry_delivery", "next", "undo", "report_sent", "visit", "rest", "select_task", "end_day") and data.get("mission_id") != mission["id"]:
+        if action in ("send_mail", "save_work", "request_review", "send", "retry_delivery", "next", "undo", "report_sent", "select_task", "end_day") and data.get("mission_id") != mission["id"]:
             raise GameError("현재 업무가 바뀌었어요. 새 업무 메일을 확인해 주세요.", 409)
-        if action in ("move", "visit", "rest"):
+        if action == "move":
             require_active(state)
-            if action == "move":
-                office_space.move(state, data.get("path"))
-            elif action == "visit":
-                office_space.visit(state, data.get("place"), mission["id"])
-            else:
-                extra["rest_result"] = office_space.rest(state, data.get("place"), mission["id"])
-                add_log(state, f"휴식 · 스트레스 {extra['rest_result']['delta']:+d} · {extra['rest_result']['message']}")
+            office_space.move(state, data.get("path"))
         elif action == "finish_intro":
             if state["day"] not in state["seen_days"]:
                 state["seen_days"].append(state["day"])

@@ -41,20 +41,21 @@ function controller(width=1000,height=600) {
     enable(value) {enabled=value;}, position:()=>({x:parseFloat(player.style.left)*map.width/100,y:parseFloat(player.style.top)*map.height/100}) };
 }
 
-test("WASD reaches the bottom-left toilet and bottom-right pantry through the corridors", () => {
+test("WASD reaches the toilet and pantry, and Enter ignores their map markers", () => {
   const h=controller();
   // 세로 복도 → 가로 복도에서 왼쪽 → 아래 줄 복도로 내려가 화장실, 그대로 오른쪽 탕비실(프레임당 3.2px)
   h.walk("KeyS",49);
   h.walk("KeyA",76);
   h.walk("KeyS",67);
   h.walk("KeyA",70);
-  assert.ok(h.movement.isNear("toilet"));
-  h.key("Enter",{key:"Enter"});
-  assert.deepEqual(h.interactions,["toilet"]);
-  h.walk("KeyD",133);
-  assert.ok(h.movement.isNear("pantry"));
-  h.key("Enter",{key:"Enter"});
-  assert.deepEqual(h.interactions,["toilet","pantry"]);
+  for (const place of ["toilet", "pantry"]) {
+    const {x, y} = map.places[place], position = h.position();
+    assert.ok(Math.hypot(position.x - x, position.y - y) <= map.places[place].radius);
+    assert.equal(h.movement.isNear(place), false);
+    assert.equal(h.key("Enter",{key:"Enter"}).defaultPrevented, undefined);
+    assert.deepEqual(h.interactions, []);
+    if (place === "toilet") h.walk("KeyD",133);
+  }
   let previous=map.spawn;
   for(const point of h.movement.trail) {
     assert.deepEqual(Object.keys(point).sort(),["x","y"]);
@@ -62,6 +63,10 @@ test("WASD reaches the bottom-left toilet and bottom-right pantry through the co
     assert.ok(Math.hypot(point.x-previous.x,point.y-previous.y)<=30);
     previous=point;
   }
+  const {x, y} = map.places.desk;
+  h.movement.reset({x, y});
+  h.key("Enter",{key:"Enter"});
+  assert.deepEqual(h.interactions, ["desk"]);
 });
 
 test("clicks and pointer events never move the player", () => {

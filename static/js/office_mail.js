@@ -109,7 +109,7 @@
     toastTimer = setTimeout(() => $("office-toast").classList.remove("visible"), 4000);
   }
 
-  // 장소 상호작용 결과: 토스트 한 줄 + 주인공 머리 위로 떠오르는 효과 글자(스트레스 -2, -100G 등).
+  // 장소 상호작용 결과: 토스트 한 줄 + 주인공 머리 위로 떠오르는 효과 글자(-100G 등).
   // effects: [{ text, tone: "good"|"cost"|"none" }]. 효과가 없으면 "변화 없음"을 회색으로 띄운다.
   function feedback(message, effects = []) {
     toast(message);
@@ -127,12 +127,7 @@
       float.addEventListener("animationend", () => float.remove());
       setTimeout(() => float.remove(), 2500); // 움직임 줄이기(애니메이션 없음)일 때도 지운다
     });
-    if (effects.some((effect) => effect.stress)) {
-      const hud = root.querySelector(".office-hud-stress");
-      hud?.classList.remove("is-changed"); void hud?.offsetWidth; hud?.classList.add("is-changed");
-    }
   }
-  const stressEffect = (delta) => delta ? { text: `스트레스 ${delta > 0 ? "+" : ""}${delta}`, tone: delta < 0 ? "good" : "cost", stress: true } : null;
 
   async function refresh() {
     const response = await fetch(root.dataset.mailStateUrl, { credentials: "same-origin", cache: "no-store" });
@@ -250,15 +245,6 @@
     badge.textContent = fresh; badge.hidden = !fresh;
     $("office-drawer-btn").setAttribute("aria-label", `진행·성장 기록 ${drawerOpen() ? "닫기" : "열기"} (Tab·J)${fresh ? ` · 새 기록 ${fresh}개` : ""}`);
     $("office-ai-spot").classList.toggle("senior-gone", s.complete);
-    const stressFace = s.stress >= 10 ? "😵" : s.stress >= 7 ? "😣" : s.stress >= 3 ? "😐" : "😌";
-    const stressLabel = `${stressFace} 스트레스 ${s.stress} / 10`;
-    $("office-stress").textContent = stressLabel;
-    $("mail-stress").textContent = stressLabel;
-    $("mail-stress-gauge").value = s.stress;
-    $("office-modal-stress").textContent = stressLabel;
-    $("office-stress-gauge").value = s.stress;
-    $("office-stress-help").textContent = s.stress === 0 ? "지금은 마음이 편안한 상태예요."
-      : s.stress === 10 ? "많이 긴장했네요. 잠깐 휴식을 취해보세요." : "업무 사이 화장실·탕비실에서 잠깐 쉬어가도 좋아요.";
     // 처음 배치는 fitMap이 그리고, 이후에는 상태(구매 소품·DAY 등)가 바뀔 때 지도만 다시 그린다
     if (mapFit === null) { renderPlates(); fitMap(); }
     else drawOfficeScene($("office-canvas"), s, data.office_map);
@@ -359,7 +345,7 @@
       <p>받은편지함에서 업무를 확인하고, 메일쓰기로 검토 요청·부서 전달·완료 보고를 보내세요.</p>
       <div class="office-note">모르는 회사어는 AI 선배에게 물어보세요. 뜻과 업무 문맥을 알려 줘요.</div>
       <h3>게임 시간과 퇴근 정산</h3>
-      <p>${html(data.clock.start)}부터 ${html(data.clock.end)}까지 업무 행동에 따라 시간이 흐릅니다. 새 메일 확인은 ${data.clock.action_minutes.read}분, 결과물 저장은 ${data.clock.action_minutes.save_work}분, 휴식은 ${data.clock.action_minutes.rest}분이에요. 메일 화면에서 세 업무의 마감을 확인하고 순서를 고를 수 있어요.</p>
+      <p>${html(data.clock.start)}부터 ${html(data.clock.end)}까지 업무 행동에 따라 시간이 흐릅니다. 새 메일 확인은 ${data.clock.action_minutes.read}분, 결과물 저장은 ${data.clock.action_minutes.save_work}분이에요. 메일 화면에서 세 업무의 마감을 확인하고 순서를 고를 수 있어요.</p>
       <p>퇴근 정산을 마치면 다음 날로 넘어갈 수 있어요.</p>
       ${$("office-notes").innerHTML}
       ${DEV_TOOLS ? `<p>DAY 바로 이동(개발용) · 이전 기록·구매·일급은 남아 있어요.</p>
@@ -373,7 +359,7 @@
     if (!data) return;
     const W = stage.clientWidth, H = stage.clientHeight, MW = data.office_map.width, MH = data.office_map.height;
     if (!W || !H) return;
-    // 여백이 좌우로 생기면(무대가 지도보다 납작) HUD를 좌우에, 위아래로 생기면 위아래에 둔다.
+    // 화면 비율에 따라 업무 안내를 지도 오른쪽 또는 아래쪽 여백에 둔다.
     // 여백이 HUD 자리보다 좁으면 그만큼만 지도를 줄여 HUD가 지도를 가리지 않게 한다.
     const sides = W / H >= MW / MH;
     const HUD_SIDE = 186, HUD_TOP = 48, HUD_BOTTOM = 72;
@@ -1022,7 +1008,7 @@
     return `<div class="office-paper"><b>${html(summary.checkout_time)} ${summary.early ? "조기 퇴근" : "퇴근 정산"} · 완료 ${summary.completed}/3 · 미완료 ${summary.incomplete} · 지연 ${summary.late}</b>
       <p>미완료 업무는 기록에 남고 다음 날로 자동 이월되지 않습니다.</p>
       ${data.clock.events.filter(e => e.day === summary.day && e.status === "incomplete").map(e => `<p>시간 부족으로 시작한 행동을 완료하지 못했어요. ${html(e.start)}~${html(e.end)}</p>${e.attempted_work ? `<details><summary>끝내지 못한 작성 내용</summary><p class="office-history-text">${html(e.attempted_work.body)}</p></details>` : ""}`).join("")}
-      ${summary.tasks.map(t => `<p><b>${html(t.task)}</b><br>마감 ${html(t.deadline.time)} · ${t.completed ? "완료" : "미완료"} · ${t.deadline_status === "on_time" ? "정시 접수" : t.late ? "지연 제출 +1" : "미제출"}${t.system_delayed ? " · AI 응답 오류로 미완료 불이익 제외" : ""}</p>`).join("")}</div>`;
+      ${summary.tasks.map(t => `<p><b>${html(t.task)}</b><br>마감 ${html(t.deadline.time)} · ${t.completed ? "완료" : "미완료"} · ${t.deadline_status === "on_time" ? "정시 접수" : t.late ? "지연 제출" : "미제출"}${t.system_delayed ? " · AI 응답 오류" : ""}</p>`).join("")}</div>`;
   }
 
   function showDayEnd() {
@@ -1056,18 +1042,6 @@
     if (place === "messenger") return openMail("messenger");
     // 사람(직원·AI 선배)은 지도 위 대화창부터 연다. 메신저는 대화 끝 선택지로만
     if (place === "ai" || data.contacts.some(p => p.id === place)) return npcTalk(place);
-    if (["toilet", "pantry"].includes(place)) {
-      if (!movement.isNear(place)) { toast("해당 장소까지 걸어가 주세요."); return; }
-      await action("visit", { place });
-      const target = data.office_map.places[place];
-      const prompt = place === "toilet" ? "잠깐 화장실에서 쉬어가시겠어요?" : "따뜻한 차 한 잔 마시며 잠깐 쉬어갈까요?";
-      const available = data.state.rest_available[place];
-      const relief = data.state.rest_relief[place];
-      openModal(`${target.icon} ${target.name}`, `<div class="office-rest-scene"><span class="office-rest-icon">${target.icon}</span><p>${prompt}</p></div>
-        <p class="office-rest-note">${available ? `이번 미션에서 스트레스 -${relief} · 최저 0` : "이번 미션의 휴식 효과는 이미 사용했어요. 방문은 언제든 가능해요."}</p>
-        <div class="office-action-row"><button type="button" class="office-btn" data-rest="${place}" ${available ? "" : "disabled"}>잠깐 쉬기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>`);
-      return;
-    }
     if (place === "desk") return openMail();
     if (place === "meeting") return openModal("🪑 회의실", '<p>회의 자료와 자리가 준비되어 있어요. 회의 요청을 받으면 일정·참석 대상·준비할 자료를 확인해 보세요.</p><div class="office-action-row"><button type="button" class="office-btn" data-task="meeting-look">회의 자료 훑어보기</button><button type="button" class="office-btn muted" data-task="close">사무실로 돌아가기</button></div>');
     if (place === "shop") return showShop();
@@ -1097,7 +1071,7 @@
     if (["messenger", "inbox", "sent", "compose", "ai", "contacts", "logs"].includes(name)) return openMail(name);
     if (name === "end-day") {
       if (data.state.day_finished) return showDayEnd();
-      return confirmInFrame("18:00에 퇴근할까요?", "남은 시간을 보내고 미완료 업무를 정산합니다. 업무별 스트레스가 증가할 수 있으며 다음 날로 자동 이월되지 않아요.", async () => {
+      return confirmInFrame("18:00에 퇴근할까요?", "남은 시간을 보내고 미완료 업무를 정산합니다. 미완료 업무는 다음 날로 자동 이월되지 않아요.", async () => {
         await action("end_day");
         showDayEnd();
       });
@@ -1217,18 +1191,7 @@
         return openMail("inbox", selection === taskMail()?.id ? selection : null);
       }
       if (button.dataset.thread) return openMail("messenger", null, button.dataset.thread === "all" ? null : button.dataset.thread);
-      if (button.dataset.rest) {
-        const place = button.dataset.rest, target = data.office_map.places[place], before = data.state.stress;
-        const result = await action("rest", { place });
-        if (result.action_incomplete) return toast(result.operation_error);
-        const { delta, applied } = result.rest_result;
-        // 결과는 지도 위에서 바로 보이게: 창을 닫고 토스트 + 머리 위 효과
-        closeModal(true);
-        feedback(delta < 0 ? `${target.icon} ${result.rest_result.message} · 스트레스 ${before} → ${data.state.stress}`
-          : applied ? `${target.icon} ${target.name}에서 쉬었어요 · 이미 마음이 편안해요(스트레스 0)`
-            : `${target.icon} 이번 업무에서는 ${target.name} 휴식을 이미 했어요 · 스트레스 변화 없음`,
-          [stressEffect(delta)].filter(Boolean));
-      } else if (button.dataset.choose) await startWithCharacter(button.dataset.choose);
+      if (button.dataset.choose) await startWithCharacter(button.dataset.choose);
       else if (button.dataset.place) await openPlace(button.dataset.place);
       else if (button.dataset.mailTo) await openMail("compose", null, button.dataset.mailTo);
       else if (button.dataset.mailItem) await openMail(section, button.dataset.mailItem);

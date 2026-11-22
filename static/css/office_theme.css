@@ -34,7 +34,6 @@
 }
 .office-rpg .office-modal:not(.is-story) .office-modal-head { background: var(--office-paper-head); border-bottom: 0; box-shadow: inset 0 -2px var(--office-paper-line); }
 .office-rpg .office-modal:not(.is-story) .office-modal-head h2 { font-family: var(--office-font); font-size: 17px; font-weight: 400; color: var(--office-ink); }
-.office-rpg .office-modal-stress { font-family: var(--office-font); font-size: 13px; }
 .office-rpg .office-close {
   width: 32px; height: 32px; border: 0; border-radius: 0; font-family: var(--office-font); font-size: 18px; font-weight: 400; line-height: 1;
   color: var(--office-ink); background: var(--office-sheet);
@@ -135,10 +134,9 @@
 .office-rpg .office-modal-body, .office-rpg .mail-reader, .office-rpg .mail-list { word-break: keep-all; overflow-wrap: anywhere; }
 .office-rpg .mail-result { font-family: var(--office-font); font-weight: 400; }
 
-/* 좁은 화면: 모달 머리줄의 스트레스(지도 HUD에도 있음)를 숨겨 제목과 닫기 버튼을 한 줄에 */
+/* 좁은 화면에서도 모달 제목과 닫기 버튼을 한 줄에 둔다. */
 @media (max-width: 650px) {
   .office-frame .office-modal-head { flex-wrap: nowrap; }
-  .office-frame .office-modal-stress { display: none; }
   .office-rpg .office-close { flex: none; margin-left: auto; }
 }
 @media (max-width: 760px) {

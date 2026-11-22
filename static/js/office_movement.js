@@ -11,6 +11,12 @@ window.createOfficeMovement = function (options) {
   const trail = [];
   let map, position, frame = null, previous = null, near = null;
 
+  function isNear(place) {
+    const target = map?.places[place];
+    return Boolean(target && target.interactive !== false
+      && Math.hypot(position.x - target.x, position.y - target.y) <= (target.radius || 85));
+  }
+
   function show() {
     if (!map) return;
     // 지도는 전체 영역을 채우고, 고정된 논리 좌표를 백분율로 표시합니다.
@@ -18,8 +24,7 @@ window.createOfficeMovement = function (options) {
     player.style.left = `${position.x / map.width * 100}%`;
     player.style.top = `${position.y / map.height * 100}%`;
     world.style.transform = "none";
-    const target = Object.entries(map.places).filter(([id, p]) =>
-      Math.hypot(position.x - p.x, position.y - p.y) <= (p.radius || 85))
+    const target = Object.entries(map.places).filter(([id]) => isNear(id))
       .sort((a,b) => Math.hypot(position.x-a[1].x, position.y-a[1].y) - Math.hypot(position.x-b[1].x, position.y-b[1].y))[0];
     near = canMove() ? target?.[0] : null;
     world.querySelectorAll("[data-place]").forEach((button) => button.classList.toggle("keyboard-near", button.dataset.place === near));
@@ -118,13 +123,13 @@ window.createOfficeMovement = function (options) {
       map = layout;
       if (!position || !trail.length) position = { ...saved };
       world.style.width = "100%"; world.style.height = "100%";
-      world.querySelectorAll("[data-place]").forEach((button) => {
-        const p = map.places[button.dataset.place];
-        if (p) { button.style.left = `${p.x / map.width * 100}%`; button.style.top = `${p.y / map.height * 100}%`; }
+      world.querySelectorAll("[data-place], [data-map-marker]").forEach((element) => {
+        const p = map.places[element.dataset.place || element.dataset.mapMarker];
+        if (p) { element.style.left = `${p.x / map.width * 100}%`; element.style.top = `${p.y / map.height * 100}%`; }
       });
       show();
     },
     reset(saved) { pause(); trail.length = 0; position = { ...saved }; show(); },
-    isNear(place) { const p = map?.places[place]; return p && Math.hypot(position.x-p.x,position.y-p.y) <= (p.radius || 85); },
+    isNear,
   };
 };

@@ -9,7 +9,7 @@ from experience.services import office_mail, office_time
 from experience.services.workflow_ai import DemoWorkflowAI
 from experience.tests.test_office_mail import post, start, state, success_mail
 from experience.tests.test_office_workflow import save
-from experience.tests.test_office_space import walk, go
+from experience.tests.test_office_space import walk
 
 pytestmark = pytest.mark.django_db
 
@@ -70,16 +70,12 @@ def test_read_save_ask_and_undo_clock_costs_and_duplicate_reads(client):
         assert state(client)["clock"]["now"] == "09:52"
 
 
-def test_walk_distance_is_accumulated_across_batches_and_rest_uses_configured_cost(client):
+def test_walk_distance_is_accumulated_across_batches(client):
     start(client)
     before = state(client)["clock"]["minutes"]
     walk(client, [(800, 155), (800, 555)])  # 40px × 20칸
     assert state(client)["clock"]["minutes"] == before + 7.5
     assert client.session[office_mail.SESSION_KEY]["walk_remainder"] == pytest.approx(0)
-    go(client, "toilet")
-    at_room = state(client)["clock"]["minutes"]
-    assert post(client, "rest", place="toilet")["clock"]["minutes"] == at_room + 22.5
-    assert post(client, "rest", place="toilet")["clock"]["minutes"] == at_room + 22.5
 
 
 @pytest.mark.parametrize("start_time,late", [("16:30", False), ("16:31", True)])
@@ -89,26 +85,24 @@ def test_deadline_uses_action_finish_and_exact_deadline_is_on_time(client, start
     set_clock(client, start_time)
     reviewed = post(client, "request_review", work_version=1)
     assert reviewed["daily_tasks"][0]["timing"]["late"] is late
-    assert reviewed["state"]["stress"] == int(late)
     previous_clock = reviewed["clock"]["now"]
     duplicate = post(client, "request_review", work_version=1)
     assert duplicate["clock"]["now"] == previous_clock
-    assert duplicate["state"]["stress"] == int(late)
 
 
-def test_late_submission_is_charged_once_and_not_again_at_checkout(client):
+def test_late_submission_notice_is_recorded_once_and_survives_checkout(client):
     start(client)
-    saved = save(client)
+    save(client)
     set_clock(client, "16:31")
     reviewed = post(client, "request_review", work_version=1)
-    assert reviewed["state"]["stress"] == 1
-    assert post(client, "request_review", work_version=1)["state"]["stress"] == 1
+    notices = [item for item in reviewed["messenger"] if item["kind"] == "deadline"]
+    assert len(notices) == 1
+    assert notices[0]["reply"] == "17:00 마감보다 늦은 17:01에 접수됐어요."
+    assert post(client, "request_review", work_version=1)["messenger"] == reviewed["messenger"]
     checked = post(client, "end_day")
     assert checked["clock"]["summary"]["incomplete"] == 3
-    assert checked["state"]["stress"] == 3  # 지연 1 + 나머지 두 업무 미완료 2
-    kinds = [e["kind"] for e in checked["state"]["stress_events"]]
-    assert kinds.count("late_submission") == 1 and kinds.count("incomplete_task") == 2
-    assert state(client)["state"]["stress"] == 3
+    assert checked["clock"]["summary"]["late"] == 1
+    assert state(client)["messenger"] == reviewed["messenger"]
     post(client, "end_day", status=409)
 
 
@@ -117,8 +111,9 @@ def test_negative_feedback_and_lateness_are_distinct_events(client):
     save(client, "의미를 확인하지 않고 임의로 처리했습니다.")
     set_clock(client, "17:00")
     result = post(client, "request_review", work_version=1)
-    assert result["state"]["stress"] == 2
-    assert {e["kind"] for e in result["state"]["stress_events"]} == {"npc_correction", "late_submission"}
+    assert result["workflow"]["review"]["status"] == "needs_revision"
+    assert result["daily_tasks"][0]["timing"]["late"]
+    assert [item["kind"] for item in result["messenger"]] == ["review", "deadline"]
 
 
 @pytest.mark.parametrize("completed", [0, 1, 2, 3])
@@ -133,7 +128,6 @@ def test_checkout_counts_incomplete_tasks_and_allows_next_day(client, completed)
         current = post(client, "end_day")
     summary = current["clock"]["summary"]
     assert summary["completed"] == completed and summary["incomplete"] == 3 - completed
-    assert current["state"]["stress"] == 3 - completed
     assert summary["early"] is (completed == 3)
     assert current["state"]["coins"] == 100
     next_day = post(client, "next_day")
@@ -142,12 +136,10 @@ def test_checkout_counts_incomplete_tasks_and_allows_next_day(client, completed)
     assert post(client, "finish_intro")["daily_tasks"][0]["id"] == "d2-m1"
 
 
-@pytest.mark.parametrize("action", ["save_work", "request_review", "send", "send_mail", "ask", "rest"])
+@pytest.mark.parametrize("action", ["save_work", "request_review", "send", "send_mail", "ask"])
 def test_insufficient_time_does_not_finish_action_or_call_ai(client, monkeypatch, action):
     start(client)
     saved = save(client)
-    if action == "rest":
-        go(client, "pantry")
     set_clock(client, "17:55")
     before = state(client)
     monkeypatch.setattr(office_mail, "call_ai", lambda *args: pytest.fail("No time for AI"))
@@ -155,13 +147,12 @@ def test_insufficient_time_does_not_finish_action_or_call_ai(client, monkeypatch
     monkeypatch.setattr(DemoWorkflowAI, "recipient", lambda *args: pytest.fail("No time for AI"))
     result = post(client, action, work_version=1, subject="새 제목", body=saved["workflow"]["current"]["body"] + " 수정",
                   recipient="manager" if action == "send_mail" else "marketing",
-                  request_id=uuid4().hex, question="EOD?", place="pantry")
+                  request_id=uuid4().hex, question="EOD?")
     assert result["action_incomplete"]["action"] == action
     assert result["clock"]["now"] == "18:00" and result["state"]["day_finished"]
     assert result["workflow"] ["versions"] == before["workflow"]["versions"]
     assert result["workflow"]["reviews"] == before["workflow"]["reviews"]
     assert result["mail"] == before["mail"] and result["questions"] == before["questions"]
-    assert result["state"]["rest_used"] == before["state"]["rest_used"]
 
 
 def test_action_that_finishes_exactly_at_eighteen_is_completed_before_checkout(client):
@@ -193,7 +184,7 @@ def test_invalid_request_does_not_consume_time_even_near_checkout(client):
     assert state(client) == before
 
 
-def test_ai_error_does_not_consume_game_time_or_create_checkout_penalty(client, monkeypatch):
+def test_ai_error_does_not_consume_game_time_and_is_reported_at_checkout(client, monkeypatch):
     start(client)
     save(client)
     before = state(client)["clock"]["minutes"]
@@ -202,7 +193,6 @@ def test_ai_error_does_not_consume_game_time_or_create_checkout_penalty(client, 
     assert failed["clock"]["minutes"] == before
     checked = post(client, "end_day")
     assert checked["clock"]["summary"]["tasks"][0]["system_delayed"]
-    assert checked["state"]["stress"] == 2
 
 
 def test_retry_feedback_cost_is_charged_only_when_reply_succeeds(client, monkeypatch):
@@ -239,7 +229,6 @@ def test_no_rollover_and_all_twenty_one_tasks_recorded_with_zero_completions(cli
     assert len(graduated["mail"]) == 21
     assert sum(len(s["tasks"]) for s in graduated["clock"]["day_summaries"].values()) == 21
     assert graduated["workflow_history"][0]["versions"][0]["version"] == 1
-    assert graduated["state"]["stress"] == 10
 
 
 def test_clock_cannot_be_set_by_browser_and_stale_clock_request_is_rejected(client):
@@ -265,7 +254,6 @@ def test_successful_retry_records_delivery_deadline_and_lateness(client, monkeyp
     retried = post(client, "retry_delivery", work_version=1, delivery_id=failed["workflow"]["delivery"]["id"])
     assert retried["clock"]["now"] == "15:20"
     assert retried["daily_tasks"][2]["timing"]["late"]
-    assert retried["state"]["stress"] == 1
 
 
 @pytest.mark.parametrize("start_time,completed", [("17:52:30", True), ("17:52:31", False)])

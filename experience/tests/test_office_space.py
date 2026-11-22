@@ -1,4 +1,4 @@
-"""휴식·스트레스의 서버 규칙과 실제 출입 가능한 맵 경로를 검증합니다."""
+"""사무실 이동과 지도 장식을 검증합니다."""
 
 import copy
 import json
@@ -12,7 +12,7 @@ import pytest
 from django.urls import reverse
 from django.conf import settings
 
-from experience.services import office_mail, office_space, office_workflow
+from experience.services import office_mail, office_space
 
 pytestmark = pytest.mark.django_db
 
@@ -35,26 +35,6 @@ def start(client):
     post(client, "choose_character", gender="female")
     current = post(client, "finish_intro")
     return post(client, "read", mail_id="task-" + current["mission"]["id"])
-
-
-def send(client, success=False, **extra):
-    current = state(client)
-    post(client, "read", mail_id="task-" + current["mission"]["id"])
-    mission = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
-    body = "업무 내용을 이해하지 않고 임의로 처리했습니다."
-    if success:
-        body = "안녕하세요. " + " / ".join(group.split("|")[0] for group in mission["must"])
-    # 보완 실패는 새 버전의 검토 결과로 기록합니다.
-    body += " " + str(len(current["workflow"]["versions"]))
-    saved = post(client, "save_work", subject="업무 확인", body=body,
-                 work_version=(current["workflow"]["current"] or {}).get("version", 0))
-    v = saved["workflow"]["current"]["version"]
-    result = post(client, "request_review", work_version=v)
-    if success:
-        post(client, "send", recipient=current["mission"]["to"], work_version=v, request_id=uuid4().hex)
-        result = post(client, "report_sent", work_version=v)
-    return result
-
 
 
 def walk(client, waypoints):
@@ -81,37 +61,34 @@ def go(client, place):
     target = layout["places"][place]
     room = next(room for room in layout["rooms"] if room["id"] == target["room"])
     walk(client, [tuple(p) for p in room["route"]] + [(target["x"],room["door_y"]),(target["x"],target["y"])])
-    return post(client, "visit", place=place)
+    return state(client)
 
 
-def test_initial_stress_and_existing_session_upgrade(client):
+def test_existing_session_keeps_progress_and_hides_stress(client):
     current = start(client)
-    assert current["state"]["stress"] == 0
-    assert current["state"]["rest_available"] == {"toilet": True, "pantry": True}
+    retired_fields = {"stress", "stress_events", "rest_used", "rest_relief", "rest_available", "last_place", "visits"}
+    assert retired_fields.isdisjoint(current["state"])
+    assert retired_fields.isdisjoint(client.session[office_mail.SESSION_KEY])
     session = client.session
     saved = copy.deepcopy(session[office_mail.SESSION_KEY])
     for key in office_space.defaults():
         saved.pop(key)
+    saved.update(stress=3, stress_events=[], rest_used={"d1-m1": ["toilet"]},
+                 last_place="toilet", visits=[{"place": "toilet", "mission_id": "d1-m1"}])
+    saved["log"].append("DAY 1 · 휴식 · 스트레스 +0 · 잠깐 쉬었어요. (스트레스 0 유지)")
+    saved.setdefault("messenger", []).append({
+        "mission_id": "d1-m1", "kind": "deadline",
+        "reply": "17:00 마감보다 늦게 접수됐어요. 이 업무의 지연 스트레스 +1을 한 번 반영했습니다.",
+    })
     session[office_mail.SESSION_KEY] = saved
     session.save()
     upgraded = state(client)
     assert upgraded["mail"] == current["mail"]
-    assert upgraded["state"]["stress"] == 0
+    assert retired_fields.isdisjoint(upgraded["state"])
+    assert upgraded["state"]["position"] == current["state"]["position"]
+    assert upgraded["state"]["log"][-1] == "DAY 1 · 휴식 · 잠깐 쉬었어요."
+    assert upgraded["messenger"][-1]["reply"] == "17:00 마감보다 늦게 접수됐어요."
     assert state(client) == upgraded
-
-
-def test_correction_increases_once_per_reply_and_undo_keeps_history(client):
-    start(client)
-    failed = send(client)
-    assert failed["state"]["stress"] == 1
-    assert failed["workflow"]["review"]["status"] == "needs_revision"
-    for _ in range(2):
-        post(client, "request_review", work_version=failed["workflow"]["current"]["version"])
-    assert state(client)["state"]["stress"] == 1
-    undone = post(client, "undo")
-    assert undone["state"]["stress_events"] == failed["state"]["stress_events"]
-    assert send(client)["state"]["stress"] == 2
-    assert send(client, True)["state"]["stress"] == 2
 
 
 def test_wrong_recipient_is_not_a_language_correction(client):
@@ -119,90 +96,19 @@ def test_wrong_recipient_is_not_a_language_correction(client):
     other = next(p["id"] for p in current["contacts"] if p["id"] != current["mission"]["to"])
     post(client, "save_work", work_version=0, subject="수신인 확인", body="잘못 선택한 직원에게 보낸 메일입니다.")
     result = post(client, "send", recipient=other, work_version=1, request_id=uuid4().hex)
-    assert result["state"]["stress"] == 0
     assert result["workflow"]["delivery"]["status"] == "wrong_recipient"
 
 
-def test_ai_reply_words_do_not_decide_stress(client,monkeypatch):
+def test_decorative_rooms_remain_reachable_without_visit_or_rest_actions(client):
     start(client)
-    from experience.services.workflow_ai import DemoWorkflowAI
-    monkeypatch.setattr(DemoWorkflowAI, "review", lambda *args: {
-        "reply":"혼났다라는 단어가 있어도 이번 업무 전달은 성공했습니다.", "status":"approved"})
-    result = send(client)
-    assert result["workflow"]["review"]["status"] == "approved"
-    assert result["state"]["stress"] == 0
-
-
-def test_both_rooms_reduce_stress_once_and_visits_survive_reload(client):
-    start(client)
-    for _ in range(5):
-        send(client)
-    for place, expected, delta in [("toilet",4,-1), ("pantry",1,-3)]:
-        go(client, place)
-        rested = post(client, "rest", place=place, stress=-999)
-        assert rested["state"]["stress"] == expected
-        assert rested["rest_result"]["delta"] == delta
-        assert not rested["state"]["rest_available"][place]
-        again = post(client, "rest", place=place)
-        assert again["state"]["stress"] == expected and not again["rest_result"]["applied"]
-        assert state(client)["state"]["visits"] == rested["state"]["visits"]
-        assert state(client)["state"]["position"] == rested["state"]["position"]
-    assert state(client)["state"]["last_place"] == "pantry"
-
-
-def test_zero_and_maximum_stress_and_no_game_over(client, monkeypatch):
-    from experience.services import office_time
-    # 상한의 반복 실패는 시간 한도와 분리합니다. 실제 시간 경계는 test_office_time에서 검증합니다.
-    monkeypatch.setattr(office_time, "cost", lambda *args: 0)
-    start(client)
-    go(client,"toilet")
-    rested = post(client,"rest",place="toilet")
-    assert rested["state"]["stress"] == 0 and rested["rest_result"]["delta"] == 0
-    for _ in range(12):
-        send(client)
-    assert state(client)["state"]["stress"] == 10
-    assert len(state(client)["state"]["stress_events"]) == 13
-    send(client,True)
-    assert post(client,"next")["state"]["mission_index"] == 1
-
-
-def test_next_mission_and_next_day_keep_stress_but_allow_new_rest(client, monkeypatch):
-    from experience.services import office_time
-    # 여러 날의 휴식·스트레스 보존을 시간 한도와 분리해 확인합니다.
-    monkeypatch.setattr(office_time, "cost", lambda *args: 0)
-    start(client)
-    for _ in range(4):
-        send(client)
-    go(client,"pantry")
-    post(client,"rest",place="pantry")
-    send(client,True)
-    advanced = post(client,"next")
-    assert advanced["state"]["stress"] == 1
-    assert advanced["state"]["rest_available"]["pantry"]
-    assert post(client,"rest",place="pantry")["state"]["stress"] == 0
-    for _ in range(2):
-        send(client,True)
-        if not state(client)["state"]["day_finished"]:
-            post(client,"next")
-    # 다음 날에도 스트레스·휴식·방문 기록 자체는 초기화하지 않습니다.
-    before = state(client)["state"]
-    after = post(client,"next_day")["state"]
-    assert after["stress_events"] == before["stress_events"]
-    assert after["position"] == before["position"]
-    assert after["rest_available"] == {"toilet":True,"pantry":True}
-    reset = post(client,"reset")["state"]
-    assert reset["stress"] == 0 and reset["visits"] == [] and reset["stress_events"] == []
-
-
-@pytest.mark.parametrize("place", ["toilet", "pantry"])
-def test_cannot_rest_remotely_or_with_stale_mission(client, place):
-    start(client)
-    before = state(client)
-    post(client,"rest",status=409,place=place)
-    assert state(client) == before
-    go(client,place)
-    post(client,"rest",status=409,place=place,mission_id="d7-m3")
-    post(client,"rest",status=400,place=[])
+    for place in ("toilet", "pantry"):
+        current = go(client, place)
+        target = current["office_map"]["places"][place]
+        assert current["state"]["position"] == {"x": target["x"], "y": target["y"]}
+        assert target["interactive"] is False
+        for action in ("visit", "rest"):
+            post(client, action, status=400, place=place)
+        assert state(client) == current
 
 
 @pytest.mark.parametrize("path", [None, [], [{"x":True,"y":410}], [{"x":float("nan"),"y":410}],
@@ -214,7 +120,7 @@ def test_invalid_move_has_no_partial_save(client,path):
     assert state(client) == before
 
 
-def test_wall_crossing_and_ai_failure_do_not_change_stress(client,monkeypatch):
+def test_wall_crossing_and_ai_failure_do_not_change_state(client,monkeypatch):
     start(client)
     walk(client,[(800,400),(780,400)])
     before = state(client)
@@ -226,13 +132,6 @@ def test_wall_crossing_and_ai_failure_do_not_change_stress(client,monkeypatch):
     monkeypatch.setattr(office_mail,"call_ai",fail)
     post(client,"ask",status=503,question="기록하면 안 되는 실패한 질문입니다.")
     assert state(client) == before
-
-
-def test_duplicate_event_id_cannot_increase_stress():
-    saved = {**office_space.defaults()}
-    office_space.event(saved,"same-reply","npc_correction",1,"d1-m1")
-    office_space.event(saved,"same-reply","npc_correction",1,"d1-m1")
-    assert saved["stress"] == 1 and len(saved["stress_events"]) == 1
 
 
 def test_javascript_routes_are_accepted_by_python_collision_rules():
@@ -274,19 +173,9 @@ process.stdout.write(JSON.stringify(paths));
     assert saved["position"] == {"x":target["x"],"y":target["y"]}
 
 
-def test_pantry_relief_is_clamped_to_remaining_stress(client):
+def test_map_change_resets_only_position_and_keeps_learning(client):
     start(client)
-    send(client); send(client)
-    go(client,"pantry")
-    result = post(client,"rest",place="pantry")
-    assert result["state"]["stress"] == 0
-    assert result["rest_result"]["delta"] == -2
-    assert result["state"]["rest_relief"] == {"toilet":1,"pantry":3}
-
-
-def test_map_change_resets_only_position_and_keeps_learning_and_stress(client):
-    start(client)
-    original = send(client)
+    original = post(client, "ask", question="EOD가 무슨 뜻인가요?")
     session = client.session
     saved = session[office_mail.SESSION_KEY]
     saved.update(position={"x":1160,"y":800},map_version=1)
@@ -295,20 +184,24 @@ def test_map_change_resets_only_position_and_keeps_learning_and_stress(client):
     updated = state(client)
     assert updated["state"]["position"] == office_space.office_map()["spawn"]
     assert updated["state"]["map_version"] == office_space.office_map()["version"]
-    assert updated["state"]["stress_events"] == original["state"]["stress_events"]
-    assert updated["state"]["stress"] == original["state"]["stress"]
+    assert updated["questions"] == original["questions"]
+    assert updated["state"]["learned_terms"] == original["state"]["learned_terms"]
     assert updated["mail"] == original["mail"]
     assert state(client) == updated
 
 
-def test_room_controls_have_no_walk_buttons_or_visible_titles(client):
+def test_room_markers_are_visible_without_controls_or_titles(client):
     body = client.get(reverse("experience:office_page")).content.decode()
+    assert "스트레스" not in body
     assert "data-walk" not in body
     assert "화장실까지 걷기" not in body
     assert "탕비실까지 걷기" not in body
     assert "내 자리 근처로 걷기" not in body
     assert "<b>화장실</b>" not in body and "<b>탕비실</b>" not in body
-    assert 'aria-label="화장실 이용"' in body and 'aria-label="탕비실 이용"' in body
+    for place in ("toilet", "pantry"):
+        assert f'data-sprite="{place}"' in body
+        assert f'data-map-marker="{place}"' in body
+        assert f'data-place="{place}"' not in body
 
 
 def test_all_six_rooms_and_interaction_points_are_reachable():

@@ -96,10 +96,8 @@ def test_review_requests_do_not_apply_final_delivery_approval_gate(client):
     assert failed["workflow"]["review"]["status"] == "needs_revision"
     assert not failed["workflow"]["deliveries"]
     assert all(item["folder"] == "inbox" for item in failed["mail"])
-    assert failed["state"]["stress"] == 1
     duplicate = post(client, "request_review", work_version=1)
     assert duplicate["workflow"]["reviews"] == failed["workflow"]["reviews"]
-    assert duplicate["state"]["stress"] == 1
     save(client)
     assert post(client, "request_review", work_version=2)["workflow"]["approved_version"] == 2
 
@@ -139,7 +137,6 @@ def test_failed_delivery_retries_same_id_and_deduplicates_feedback(client, monke
     assert len(retried["mail"]) == len(failed["mail"])
     duplicate = post(client, "retry_delivery", work_version=1, delivery_id=d["id"])
     assert duplicate["messenger"] == retried["messenger"]
-    assert duplicate["state"]["stress_events"] == retried["state"]["stress_events"]
 
 
 def test_duplicate_send_request_does_not_send_twice(client):

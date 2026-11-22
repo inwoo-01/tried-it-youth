@@ -5,7 +5,7 @@
   해봤음청년 / 7일 회사어 적응 게임 화면.
   - base.html은 팀이 이미 작성한 Bootstrap 레이아웃이므로 그대로 재사용합니다.
   - Canvas는 오직 사무실 배경과 구매 소품을 그리는 용도입니다.
-  - WASD로만 이동하고 같은 맵의 화장실·탕비실에서 휴식합니다.
+  - WASD로 이동하는 지도에 화장실과 탕비실을 표시합니다.
   - Django 세션에 기록한 DAY와 포인트는 JS가 API에서 받아 동기화합니다.
   - 이 HTML은 정답을 담지 않습니다. 제출 결과는 Django 서버에서 받습니다.
 {% endcomment %}
@@ -15,11 +15,11 @@
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261121-p3">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-time-mail2">
-<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261121-f9b">
-<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261121-p3">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-office">
+<link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261122-map">
+<link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261122-office">
 {# 메일 앱·공용 모달·상점을 지도 게임 프레임과 같은 디자인으로(마지막에 불러와 위 스타일을 덮음) #}
-<link rel="stylesheet" href="{% static 'css/office_theme.css' %}?v=20261121-d13c">
+<link rel="stylesheet" href="{% static 'css/office_theme.css' %}?v=20261122-office">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -82,7 +82,7 @@
   </header>
 
   <div class="office-layout">
-    <section class="office-game-panel" aria-label="사무실 이동·휴식 게임">
+    <section class="office-game-panel" aria-label="사무실 지도">
       <div class="office-stage" id="office-stage" tabindex="0" role="group"
            aria-label="사무실 지도. WASD로 이동하고 가까운 장소에서 Enter를 누르세요."
            aria-keyshortcuts="w a s d Enter" aria-describedby="office-movement-hint">
@@ -116,21 +116,16 @@
         <button type="button" class="office-hotspot shop is-object" data-place="shop"
                 aria-label="인테리어 상점 열기"><b>꾸미기 상점</b><span class="spot-sprite"><canvas data-sprite="shop"></canvas></span><small>일급으로 꾸미기</small></button>
         <button type="button" class="office-hotspot is-object" data-place="meeting" aria-label="회의실 살펴보기"><span class="spot-sprite"><canvas data-sprite="meeting"></canvas></span></button>
-        <button type="button" class="office-hotspot is-object" data-place="toilet" aria-label="화장실 이용"><span class="spot-sprite"><canvas data-sprite="toilet"></canvas></span></button>
-        <button type="button" class="office-hotspot is-object" data-place="pantry" aria-label="탕비실 이용"><span class="spot-sprite"><canvas data-sprite="pantry"></canvas></span></button>
+        <span class="office-hotspot is-object" data-map-marker="toilet" aria-hidden="true"><span class="spot-sprite"><canvas data-sprite="toilet"></canvas></span></span>
+        <span class="office-hotspot is-object" data-map-marker="pantry" aria-hidden="true"><span class="spot-sprite"><canvas data-sprite="pantry"></canvas></span></span>
         </div>
         </div>
       </div>
       {% comment %}
         지도 위 오버레이 HUD. 지도 크기를 바꾸지 않고 위에 얹는다.
-        - 스트레스 게이지·지금 업무 단계(한 줄): 지도 바깥 여백(좌우 또는 위아래)에 둔다(fitMap)
+        - 지금 업무 단계는 지도 바깥 여백에 둔다(fitMap)
         - 키 가이드: 지도 아래쪽에 들어올 때 잠깐 보였다 사라짐
       {% endcomment %}
-      <div class="office-hud office-hud-stress" aria-live="polite">
-        <label for="office-stress-gauge" id="office-stress">😌 스트레스 0 / 10</label>
-        <meter id="office-stress-gauge" min="0" max="10" low="3" high="7" optimum="0" value="0">0 / 10</meter>
-        <span class="visually-hidden" id="office-stress-help">지금은 마음이 편안한 상태예요.</span>
-      </div>
       <div class="office-hud office-hud-quest" role="status" aria-live="polite">
         <small>업무 단계 · <strong id="office-clock">09:00 / 18:00</strong></small>
         <b id="office-next-action">받은편지함에서 업무를 확인하세요.</b>
@@ -191,7 +186,6 @@
           <p class="office-disclaimer">※ <b>문해전자</b>는 학습을 위해 만든 가상 회사입니다. 출근 DAY는 실제 날짜가 아닌 학습 단계이고,
             일급 G는 실제 돈이 아닌 게임 포인트입니다.
             진행 기록은 이 브라우저에만 남아서, 쿠키를 지우거나 오래 접속하지 않으면 사라질 수 있어요.</p>
-          <p class="office-disclaimer">스트레스는 게임 속 가상 포인트이며 실제 정신건강 측정 결과가 아닙니다. 10이 되어도 게임을 계속할 수 있어요.</p>
         </section>
       </aside>
     </section>
@@ -202,7 +196,6 @@
     <div class="office-modal" role="dialog" aria-modal="true" aria-labelledby="office-modal-title">
       <div class="office-modal-head">
         <h2 id="office-modal-title">안내</h2>
-        <span class="office-modal-stress" id="office-modal-stress">😌 스트레스 0 / 10</span>
         <button type="button" class="office-close" id="office-modal-close" aria-label="닫기">×</button>
       </div>
       <div id="office-modal-body" class="office-modal-body"></div>
@@ -219,7 +212,7 @@
 <script src="{% static 'js/office_scene.js' %}?v=20261121-p3" defer></script>
 <script src="{% static 'js/office_sprites.js' %}?v=20261122-p3-merge" defer></script>
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
-<script src="{% static 'js/office_movement.js' %}?v=20261121-f7" defer></script>
+<script src="{% static 'js/office_movement.js' %}?v=20261122-map" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261122-time-mail2" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261122-map" defer></script>
 {% endblock %}
