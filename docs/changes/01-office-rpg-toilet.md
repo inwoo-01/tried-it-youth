@@ -213,7 +213,7 @@ node --test experience/tests/js/office_movement.test.cjs
 | `experience/tests/test_office_space.py`    | 스트레스·휴식·위치·기존 세션 보존·JS/Python 경로 통합 테스트  |
 | `experience/tests/office_world.test.cjs`   | 고정 지도·아이콘 이동·클릭 차단·충돌·공간명 제거 테스트 |
 
-더 자세한 API·세션 구조와 학습할 개념은 [개발 문서](docs/office-space.md)를 참고합니다.
+더 자세한 API·세션 구조와 학습할 개념은 [개발 문서](../office-space.md)를 참고합니다.
 
 ## 테스트와 로컬 확인
 

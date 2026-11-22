@@ -40,7 +40,7 @@
 
 이 구현은 **시스템 프롬프트의 공통 지침**입니다. 금지 단어로 사용자 입력을 일괄 차단하거나 별도의 콘텐츠 판별 API를 호출하지 않습니다. 유해 응답의 완전한 차단을 보장하는 장치는 아니므로 실제 모델 사례를 계속 검증해야 합니다. 응답 형식·근거·상태 변경 검증은 기존 코드가 계속 담당합니다.
 
-테스트 예시와 기대 대응: [experience/ai/examples/behavior_checks.json](experience/ai/examples/behavior_checks.json). 공통 적용·재요청 유지·피해 인용 입력 허용을 확인하는 자동 테스트는 `experience/ai/test_behavior.py`에 추가했습니다.
+테스트 예시와 기대 대응: [experience/ai/examples/behavior_checks.json](../../experience/ai/examples/behavior_checks.json). 공통 적용·재요청 유지·피해 인용 입력 허용을 확인하는 자동 테스트는 `experience/ai/test_behavior.py`에 추가했습니다.
 
 ### 이번 추가: 결과물을 받은 부서의 메신저 피드백
 
@@ -87,7 +87,7 @@
 | 금일이 내일이니 내일 시작하겠습니다 | 금일은 오늘이라는 부분만 정정하거나 확인 |
 | 검토해주세요, 단 결과물은 없음 | 검토할 수정안만 요청 |
 
-대응 검증 예시: [experience/ai/examples/manager_checks.json](experience/ai/examples/manager_checks.json). 이는 프롬프트 기준이며 모든 표현에서 길이·질문 수를 완전히 보장하는 필터는 아닙니다.
+대응 검증 예시: [experience/ai/examples/manager_checks.json](../../experience/ai/examples/manager_checks.json). 이는 프롬프트 기준이며 모든 표현에서 길이·질문 수를 완전히 보장하는 필터는 아닙니다.
 
 ### 웹 AI 선배의 후속 질문과 업무별 부서 회신
 
@@ -168,7 +168,7 @@ result = agent.reply(context)
 
 ### 입력 `context`
 
-완전한 예시: [experience/ai/examples/recipient_feedback.json](experience/ai/examples/recipient_feedback.json)
+완전한 예시: [experience/ai/examples/recipient_feedback.json](../../experience/ai/examples/recipient_feedback.json)
 
 | 필드 | 내용 |
 | --- | --- |

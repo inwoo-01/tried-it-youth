@@ -65,53 +65,66 @@ MVP 콘텐츠는 가상 회사 메시지와 직접 검수한 회사어 약 30개
 
 ```text
 tried-it-youth/
-├── README.md
+├── README.md                    프로젝트 소개·실행 방법·브랜치/PR 규칙
+├── .env.example                 환경변수 예시 (실제 값은 .env에, 커밋하지 않음)
 ├── .gitignore
-├── requirements.txt            실행·개발 패키지
-├── pytest.ini
+├── requirements.txt             실행·개발 패키지
+├── pytest.ini                   pytest 설정
 ├── manage.py
 ├── .github/
-│   └── pull_request_template.md
-├── config/                     Django 설정과 전체 URL
-├── experience/
-│   ├── apps.py
-│   ├── admin.py
-│   ├── urls.py                 화면·학습 API 경로
-│   ├── migrations/             모델 변경 이력
-│   ├── models/                 세션·시도·해석·질문·선택·회고 저장
-│   ├── views/                  요청 검증과 HTML·JSON 응답
-│   │   ├── office_rpg.py       게임 화면 + 기존 게임 API
-│   │   └── office_mail.py      메일 상태 조회·행동 API
-│   ├── services/               미션 진행·분기·UNDO·학습 기록 집계
-│   │   ├── office_game.py      기존 게임 규칙과 공용 상점·입력 검증
-│   │   ├── office_mail.py      메일·회신·진도·UNDO·일급·졸업, 세션 저장
-│   │   └── mail_ai.py          규칙 기반 선배 상담·직원 회신, AI 교체 지점
-│   ├── ai/                     NPC 대화·자료 검색·해석 피드백·응답 검증
-│   │   └── prompts/            NPC 역할과 코칭·피드백 지시문
-│   └── tests/
-│       └── test_office_mail.py 메일 학습 흐름·세션·요청 검증·AI 오류 처리 테스트
-├── scenarios/                  검수된 학습 콘텐츠, SCENARIOS_DIR 기준
-│   ├── office_language_v1.json 기존 게임 시나리오 (DAY 1~7 × 미션 3개)
-│   ├── office_mail_v1.json     현재 메일 게임 시나리오·회사어 사전 (7일·21개 미션)
-│   └── first-day/              첫 출근 시나리오 자료를 작성할 폴더
+│   └── pull_request_template.md PR 작성 양식
+├── config/                      Django 설정(settings.py)과 전체 URL
+├── docs/
+│   ├── mail-game.md             메일 게임 API·업무 흐름(검토·승인·전달·보고)·AI 연결 규격
+│   ├── office-space.md          사무실 지도·이동·충돌 규칙
+│   ├── time-system.md           게임 시계·업무 마감·퇴근 정산 규칙
+│   └── changes/                 브랜치별 작업 기록 (목차: docs/changes/README.md)
+├── experience/                  Django 앱 (게임 전체)
+│   ├── urls.py                  화면·API 경로
+│   ├── views/                   요청 검증과 HTML·JSON 응답
+│   │   ├── home.py              시작 화면
+│   │   ├── office_rpg.py        게임 화면 + 기존 게임 API
+│   │   └── office_mail.py       현재 게임 API (상태 조회·행동 처리)
+│   ├── services/                게임 규칙 (서버가 판정·저장, Django 세션 사용)
+│   │   ├── office_mail.py       메일·진도·상담·보상·졸업, 세션 저장
+│   │   ├── office_workflow.py   결과물 버전·팀장 검토·승인·부서 전달·완료 보고
+│   │   ├── office_time.py       행동 기반 게임 시계·마감·퇴근 정산
+│   │   ├── office_space.py      사무실 지도·충돌 판정·이동 검증
+│   │   ├── office_game.py       기존 게임 규칙 + 공용 함수(GameError, clean_text, SHOP_ITEMS)
+│   │   ├── mail_ai.py           선배 상담·직원 대화 (Demo 규칙 기반 / Model 실제 AI)
+│   │   └── workflow_ai.py       업무 검토·부서 회신 (Demo 키워드 / Model 실제 AI)
+│   ├── ai/                      AI 클라이언트·에이전트·부서 피드백·공통 행동 규칙
+│   │   ├── prompts/             AI 지시문
+│   │   └── examples/            AI 단독 실행·테스트용 예시 입력
+│   └── tests/                   게임 기능 테스트 (Python + Node)
+├── scenarios/                   검수된 학습 콘텐츠, SCENARIOS_DIR 기준
+│   ├── office_mail_v1.json      현재 게임: DAY 1~7, 업무 21개, 회사어 사전, 업무 흐름 규칙
+│   ├── office_map_v1.json       사무실 지도: 방·벽·가구·상호작용 지점
+│   ├── time_system_rules.json   게임 시계 규칙: 출퇴근 시각·행동별 소요 시간
+│   ├── office_language_v1.json  기존 게임 시나리오 (AI 터미널 실행 기본값)
+│   └── first-day/               첫 출근 시나리오 자료를 작성할 폴더 (현재 비어 있음)
 ├── templates/
-│   ├── base.html               공통 화면 레이아웃
+│   ├── base.html                공통 화면 레이아웃
 │   └── experience/
-│       ├── office_rpg.html     사무실 게임 화면, 메일 화면 포함
-│       └── mail_workspace.html 메일함·작성·선배 상담 화면
-├── static/
-│   ├── css/
-│   │   ├── base.css
-│   │   ├── office_rpg.css      사무실 게임 화면 스타일
-│   │   └── office_mail.css     메일 화면·모바일 배치 스타일
-│   └── js/
-│       ├── api.js              공용 fetch 함수
-│       ├── office_rpg.js       기존 게임 화면 동작 (현재 화면에서는 미사용)
-│       ├── office_scene.js     사무실 Canvas·구매 소품 렌더링
-│       └── office_mail.js      현재 게임 진행·메일·상담·학습 기록 화면 동작
-└── docs/
-    └── mail-game.md            메일 게임 API·데이터 흐름·AI 연결 계약·확인 방법
+│       ├── home.html            시작 화면
+│       ├── office_rpg.html      게임 화면 (지도·HUD·모달), 메일 화면 포함
+│       └── mail_workspace.html  메일 앱 화면
+└── static/
+    ├── css/                     base·home·office_* 스타일 (office_theme.css가 마지막에 덮어씀)
+    └── js/
+        ├── api.js               공용 fetch 함수 (CSRF 포함)
+        ├── office_mail.js       게임 화면 전체 동작 (메일·상담·상점·기록·대화창)
+        ├── office_scene.js      사무실 지도 그리기
+        ├── office_sprites.js    캐릭터·아이콘 도트 스프라이트
+        ├── office_movement.js   WASD 이동·Space 상호작용
+        ├── office_world.js      이동 충돌 규칙 (Node 테스트와 공유)
+        ├── home_scene.js        시작 화면 그림
+        ├── story_scene.js       출근 스토리·캐릭터 선택 그림
+        ├── josa.js              한국어 조사 자동 선택
+        └── office_rpg.js        기존 게임 화면 동작 (현재 화면에서는 미사용)
 ```
+
+브랜치별 작업 기록과 AI 활용 내역은 [docs/changes/](docs/changes/README.md)에 `develop` 반영 순서대로 모여 있습니다.
 
 ### 시나리오 자료와 구현 위치
 
@@ -161,7 +174,7 @@ Django 프로젝트 설정과 공통 HTML·CSS·JavaScript가 준비되어 있�
 
 1600×1080의 같은 사무실 맵을 **업무 공간·회의실 / 마케팅팀·인사·총무팀 / 화장실·탕비실**의 2열·3행으로 배치해 지도 영역을 채웠습니다. 회의 테이블·좌석·책상·서류장·소파·세면대·커피 머신 등 구역별 가구를 표시합니다. **WASD로만 이동**하고 가까운 장소에서 Enter 또는 아이콘 클릭으로 상호작용합니다. 지도 위 공간명·방향 문구와 하단 복도·자동 이동 버튼은 표시하지 않습니다. 화장실과 탕비실은 지도 배경으로 표시합니다. 캐릭터 위치는 Django 세션에 저장합니다.
 
-조작법·수정 파일·검증·AI 활용 내역은 [화장실·탕비실 변경 기록](readme.toilet.md), API·세션 구조와 학습 설명은 [공간 시스템 개발 안내](docs/office-space.md)를 참고합니다.
+조작법·수정 파일·검증·AI 활용 내역은 [화장실·탕비실 변경 기록](docs/changes/01-office-rpg-toilet.md), API·세션 구조와 학습 설명은 [공간 시스템 개발 안내](docs/office-space.md)를 참고합니다.
 
 지도 전체는 하나의 큰 게임 프레임 안에 고정하고 주인공 아이콘만 WASD로 움직입니다. 메일은 브라우저 전체 화면으로 열고, 일반 대화·상점은 게임 프레임 안에서 엽니다. 모바일에서는 상태 카드를 지도 아래에서 가로로 넘겨 확인합니다.
 
