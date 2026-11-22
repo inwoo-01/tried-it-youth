@@ -15,11 +15,11 @@
 {% block main_class %}office-page-main{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/office_rpg.css' %}?v=20261122-fx2">
-<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-office">
+<link rel="stylesheet" href="{% static 'css/office_mail.css' %}?v=20261122-integrated">
 <link rel="stylesheet" href="{% static 'css/office_space.css' %}?v=20261122-map">
 <link rel="stylesheet" href="{% static 'css/office_frame.css' %}?v=20261122-fx2">
 {# 메일 앱·공용 모달·상점을 지도 게임 프레임과 같은 디자인으로(마지막에 불러와 위 스타일을 덮음) #}
-<link rel="stylesheet" href="{% static 'css/office_theme.css' %}?v=20261122-office">
+<link rel="stylesheet" href="{% static 'css/office_theme.css' %}?v=20261122-integrated">
 {# 출근 스토리 대화창의 한글 픽셀 폰트 #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 {% endblock %}
@@ -48,8 +48,9 @@
         <canvas data-sprite="icon-mail" aria-hidden="true"></canvas>
         <span class="office-badge" id="office-unread" aria-live="polite" hidden>0</span>
       </button>
-      <button type="button" class="office-icon-btn" data-place="messenger" aria-label="사내 메신저 열기">
+      <button type="button" class="office-icon-btn" data-place="messenger" id="office-messenger-btn" aria-label="사내 메신저 열기">
         <span aria-hidden="true">💬</span>
+        <span class="office-badge" id="office-messenger-unread" aria-live="polite" hidden>0</span>
       </button>
       <button type="button" class="office-icon-btn wallet" data-place="shop" aria-label="꾸미기 상점 열기">
         <canvas data-sprite="icon-coin" aria-hidden="true"></canvas>
@@ -212,5 +213,5 @@
 <script src="{% static 'js/office_world.js' %}?v=20261120-rooms3" defer></script>
 <script src="{% static 'js/office_movement.js' %}?v=20261122-fx3" defer></script>
 <script src="{% static 'js/story_scene.js' %}?v=20261120-office1" defer></script>
-<script src="{% static 'js/office_mail.js' %}?v=20261122-fx3-gametime" defer></script>
+<script src="{% static 'js/office_mail.js' %}?v=20261122-integrated" defer></script>
 {% endblock %}
