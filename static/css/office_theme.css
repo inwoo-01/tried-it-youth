@@ -122,10 +122,10 @@
 .office-rpg .mail-bubble { border: 0; border-radius: 0; box-shadow: 0 0 0 2px #d2dbe0; }
 .office-rpg .mail-bubble.mine { background: #dbefe7; box-shadow: 0 0 0 2px #a1ccbd; }
 .office-rpg .mail-bubble b { font-family: var(--office-font); font-weight: 400; }
-.office-rpg .mail-reader input, .office-rpg .mail-reader select, .office-rpg .mail-reader textarea {
+.office-rpg .mail-reader input:not([type="checkbox"]), .office-rpg .mail-reader select, .office-rpg .mail-reader textarea {
   border: 0; border-radius: 0; background-color: #fff; box-shadow: 0 0 0 2px var(--office-sheet-line); margin: 2px; width: calc(100% - 4px);
 }
-.office-rpg .mail-reader input:focus, .office-rpg .mail-reader select:focus, .office-rpg .mail-reader textarea:focus {
+.office-rpg .mail-reader input:not([type="checkbox"]):focus, .office-rpg .mail-reader select:focus, .office-rpg .mail-reader textarea:focus {
   outline: none; box-shadow: 0 0 0 2px var(--office-mint), 0 0 0 4px var(--office-dialog-line);
 }
 .office-rpg .mail-actions { gap: 12px; padding: 2px; }

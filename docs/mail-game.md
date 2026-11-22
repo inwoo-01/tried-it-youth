@@ -6,20 +6,22 @@
 
 ## 사용자 흐름
 
-1. 출근 이야기가 끝나면 받은편지함에서 오늘 업무 세 건을 확인합니다. 현재 업무부터 순서대로 진행합니다.
-2. 궁금한 표현은 AI 선배 상담에서 질문합니다.
+1. 출근 이야기가 끝나면 사내 메신저에 오늘 업무 세 건이 도착합니다. 상단에서 업무를 고르고 대화에서 ‘업무 지시 확인’을 누릅니다.
+2. 사내 메신저에서 담당자에게 업무 관련 질문을 보내거나 AI 선배에게 회사어를 물어봅니다.
 3. 왼쪽 메일쓰기에서 검토 담당을 수신인으로 골라 제목과 본문을 작성한 뒤 보냅니다.
 4. 보완 요청을 받으면 메일쓰기에서 내용을 수정해 다시 검토를 요청합니다.
-5. 승인된 제목과 본문으로 업무 메일에 지정된 수신인에게 보냅니다.
-6. 보낸편지함이나 사내 메신저에서 회신을 확인합니다.
-7. 정상 수신 후 메일쓰기로 검토 담당에게 완료 보고를 보냅니다.
+5. 승인된 제목과 본문으로 업무 지시에 지정된 수신인에게 보냅니다. 필요한 사람은 주소록에서 참조(CC)로 선택합니다. 참조는 보낸편지함에 표시됩니다.
+6. 발송 후 수신자의 메신저 대화에서 메일 수신 확인과 회신을 확인합니다. 보낸 메일은 보낸편지함에 남습니다.
+7. 정상 수신 후 메신저의 ‘팀장에게 완료 보고’를 누릅니다.
 8. 서버에서 완료를 확인하면 다음 업무로 이동합니다.
 
-MVP 결과물은 본문 텍스트입니다. 파일 첨부·텍스트 추출은 구현하지 않았습니다. 외부로 메일을 보내지 않는 학습 시뮬레이션입니다.
+DAY 1~7의 각 업무에는 필수 참조자와 자료함 파일이 지정되어 있습니다. 초안·수정본·최종본의 메모와 내용을 열어 보고, 업무 지시에 맞는 파일을 선택해 메일에 첨부합니다. 보낸편지함에서는 발송 당시 첨부파일을 열거나 다운로드할 수 있습니다. 플레이어 파일 업로드와 외부 발송은 사용하지 않습니다.
 
 | 부서 피드백 | 다음 행동 |
 |---|---|
 | wrong_recipient | 지시의 전달 대상을 확인하고 수신처를 다시 선택해 재발송 |
+| missing_cc | 메신저 회신을 보고 필수 참조자를 추가해 같은 결과물 버전으로 재발송 |
+| attachment_required | 업무 지시에 맞는 파일을 자료함에서 고르고 다시 승인받아 재발송 |
 | revision_required | 보완 의견에 따라 수정한 내용으로 다시 검토 요청 후 재발송 |
 | approval_required | 현재 버전을 팀장에게 검토받은 뒤 재발송 |
 | needs_information | 필요한 정보를 확인하고 보완 |
@@ -77,15 +79,17 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 |---|---|---|
 | select_task | mission_id, target_mission_id | 오늘 배정된 업무 중 선택. 시간 소비 없음 |
 | end_day | mission_id | 남은 시간을 보내 18:00 퇴근 정산. 미완료로도 다음 날 진행 가능 |
-| send_mail | mission_id, work_version, recipient, subject, body, request_id | 메일쓰기에서 검토·부서 전달·완료 보고를 처리하고 sent_id 반환. 새 결과물을 보내면 저장 시간과 검토 또는 전달 시간을 합산 |
+| send_mail | mission_id, work_version, recipient, subject, body, request_id, cc(선택), attachment_id(선택) | 결과물 검토 또는 부서 전달을 처리하고 sent_id 반환. cc는 주소록 ID 목록, attachment_id는 해당 업무 자료함의 파일 ID |
 | save_work | mission_id, work_version, subject, body | 결과물 저장. 최초 work_version은 0, 제목 100자·본문 8~4000자 |
 | request_review | mission_id, work_version | 현재 버전 검토. 승인 전 요청 가능. 동일 버전의 완료된 검토는 재사용 |
-| send | mission_id, work_version, recipient, request_id | 저장된 버전을 선택한 주소록 수신자에게 전달하고 부서 메신저 회신 생성 |
+| send | mission_id, work_version, recipient, request_id, cc(선택) | 저장된 버전을 선택한 주소록 수신자에게 전달하고 부서 메신저 회신 생성 |
 | retry_delivery | mission_id, work_version, delivery_id | 회신 생성에 실패한 동일 발송 건 재시도. 과거 버전·다른 미션은 거절 |
 | report_sent | mission_id, work_version | 현재 승인 버전의 부서 정상 수신 확인 후 팀장에게 노티 완료 보고 |
 | next | mission_id | 현재 업무 완료 확인 후 남은 업무로 전환. 업무 3개 완료 또는 18:00에 퇴근 정산·100G 한 번 지급 |
 | choose_character / finish_intro | gender / 없음 | 캐릭터 선택·출근 스토리 |
 | read / ask / undo | mail_id / question / mission_id | 읽음·선배 상담·기존 기록을 보존한 재작성 |
+| read_receipts | mission_id, peer(선택) | 현재 업무의 해당 대화 회신을 읽음 처리. 시간 소비 없음 |
+| chat | mission_id, peer, text | 선택한 직원에게 220자 이내의 메시지를 보내고 답장을 대화에 저장 |
 | next_day / graduate | 없음 | 완료 수와 관계없이 퇴근 정산 후 다음 출근·DAY 7 졸업 |
 | buy / preview_day / reset | item_id / day / 없음 | 꾸미기·기록을 보존한 DAY 체험·메일 게임 초기화 |
 | move | path | WASD 이동. [공간 문서](office-space.md) 참고 |
@@ -96,7 +100,7 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 
 검토·부서 AI 실패는 HTTP 200의 저장된 `error` 상태와 `operation_error` 안내로 반환합니다. 실패한 전달은 `dispatch_status=recorded`, `feedback_status=error`로 구분하며 실제 부서 회신은 생성하지 않습니다. 성공 재시도는 같은 발송 건을 갱신하고 `feedback_status=received`로 만듭니다. 상담의 기존 AI 오류는 503을 유지합니다.
 
-실제 부서 회신은 `sender.id/name`, mission_id, submission_id/delivery_id, version, status, next_action, event_key를 포함하는 메신저 기록입니다. 부서 회신을 받은편지함 메일로 중복 저장하지 않습니다. 메일쓰기로 보낸 검토 요청·업무 메일·완료 보고와 회신을 보낸편지함에서 볼 수 있습니다.
+팀장 검토 결과와 부서 회신은 메신저에 기록합니다. 부서 회신은 `sender.id/name`, mission_id, submission_id/delivery_id, version, status, next_action, event_key를 포함합니다. 보낸편지함에는 메일쓰기로 보낸 검토 요청과 결과물이 남습니다. 기존 세션의 업무 지시는 읽음 상태를 유지한 채 메신저로 이동합니다.
 
 ## AI 연결
 

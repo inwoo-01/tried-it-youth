@@ -37,7 +37,7 @@
   "days": [
     {
       "title": "한국어인데 왜 못 알아듣겠지?",
-      "intro": "첫 출근에 성공했지만 김 팀장의 업무 메일은 마치 외계어 같습니다. 팀장은 회사어를 모르는 신입을 위해 AI 선배를 소개합니다.",
+      "intro": "첫 출근에 성공했지만 김 팀장의 메신저 업무 지시는 마치 외계어 같습니다. 팀장은 회사어를 모르는 신입을 위해 AI 선배를 소개합니다.",
       "tone": "처음에는 낯선 말을 하나씩 알아보는 날!",
       "emoji": "😳",
       "missions": [
@@ -62,7 +62,33 @@
             "노티"
           ],
           "id": "d1-m1",
+          "files": [
+            {
+              "id": "d1-m1-draft",
+              "name": "신규 안내 기획안_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "목적: 첫 이용자가 안내 내용을 쉽게 찾게 합니다."
+            },
+            {
+              "id": "d1-m1-revised",
+              "name": "신규 안내 기획안_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "목적: 첫 이용자가 안내 내용을 쉽게 찾게 합니다.\n시행: 다음 주 월요일.\n운영 담당: 최 대리."
+            },
+            {
+              "id": "d1-m1-final",
+              "name": "신규 안내 기획안_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "확정 범위: 안내 화면 개편. 일정은 별도 공지합니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d1-m1-revised",
+            "attachment_hint": "시행 일정과 담당자가 함께 적힌 기획안을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -81,10 +107,10 @@
           }
         },
         {
-          "from": "manager",
+          "from": "assistant",
           "to": "assistant",
           "task": "최 대리에게 문서 상태 질문하기",
-          "prompt": "안내문 초안을 작성해서 제 승인을 받아 주세요. 승인된 초안을 최 대리님께 보내 리뷰(검토 의견)를 요청하고, 답을 받으면 제게 알려 주세요.",
+          "prompt": "안내문 초안 작성 부탁드려요. 김 팀장님 승인받으면 제가 리뷰할게요. 리뷰가 끝나면 팀장님께도 알려 주세요.",
           "must": [
             "초안|문서|자료",
             "리뷰|검토|의견|확인"
@@ -96,7 +122,33 @@
             "리뷰"
           ],
           "id": "d1-m2",
+          "files": [
+            {
+              "id": "d1-m2-draft",
+              "name": "서비스 안내문_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "[검토용 초안] 대상: 신규 가입 고객. 첫 로그인 화면에서 도움말을 확인해 주세요."
+            },
+            {
+              "id": "d1-m2-revised",
+              "name": "서비스 안내문_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "문구 보완: 로그인 절차를 두 단계로 줄였습니다. 대상 문구는 검토 중입니다."
+            },
+            {
+              "id": "d1-m2-final",
+              "name": "서비스 안내문_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "[배포용] 도움말이 개편됐습니다. 자세한 내용은 공지에서 확인해 주세요."
+            }
+          ],
           "workflow": {
+            "required_cc": ["marketing"],
+            "required_attachment": "d1-m2-draft",
+            "attachment_hint": "검토 의견을 달 수 있도록 안내 대상과 초안 표시가 남은 파일을 보내 주세요.",
             "delivery_purpose": "review_request",
             "reviewer": "manager",
             "approval_required": true,
@@ -116,10 +168,10 @@
           }
         },
         {
-          "from": "manager",
+          "from": "director",
           "to": "director",
           "task": "유 부장에게 보류 상태 전달하기",
-          "prompt": "일정이 펜딩인 건 유 부장님께 노티하고, 결정되면 다시 팔로업 부탁드립니다.",
+          "prompt": "일정이 펜딩인 건 제게 노티해 주세요. 일정이 결정되면 다시 팔로업 부탁드립니다.",
           "must": [
             "보류|미정|펜딩|확정되지|결정되지",
             "확인|추후|다시|후속|팔로업|알리|보고"
@@ -132,7 +184,33 @@
             "팔로업"
           ],
           "id": "d1-m3",
+          "files": [
+            {
+              "id": "d1-m3-draft",
+              "name": "고객사 일정 현황_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "예상 일정: 다음 주 화요일. 상대 확인 전."
+            },
+            {
+              "id": "d1-m3-revised",
+              "name": "고객사 일정 현황_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "상태: 펜딩. 고객사 일정 미확정.\n후속 확인: 내일 10:00에 담당자에게 문의."
+            },
+            {
+              "id": "d1-m3-final",
+              "name": "고객사 일정 현황_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "확정된 내부 준비 일정: 다음 주 월요일 14:00. 고객사 일정은 별도 관리."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d1-m3-revised",
+            "attachment_hint": "일정을 미확정으로 표시하고 다음 확인 시각까지 적힌 현황을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -162,9 +240,8 @@
           "from": "manager",
           "to": "marketing",
           "task": "메일의 참조·검토 조건 설명하기",
-          "prompt": "마케팅팀에 고객사 메일 초안 리뷰 요청해 주세요. 담당자는 CC에 넣고요.",
+          "prompt": "고객사 안내 메일을 마케팅팀에 보내서 리뷰 부탁드려요.",
           "must": [
-            "참조|cc",
             "검토|리뷰|확인"
           ],
           "model": "메일을 보내기 전 검토를 요청하고 담당자를 참조 수신자에 포함해야 합니다.",
@@ -175,8 +252,34 @@
             "리뷰"
           ],
           "id": "d2-m1",
+          "files": [
+            {
+              "id": "customer-mail-draft",
+              "name": "고객사 안내 메일_초안.txt",
+              "updated": "어제 10:20",
+              "note": "안내 일정과 문의 창구를 정리했습니다.",
+              "body": "제목: 고객사 안내 일정 공유\n\n안녕하세요, 문해전자입니다. 다음 주 월요일부터 새 안내 절차를 적용할 예정입니다. 문의 사항은 기존 담당 창구로 연락해 주세요.\n\n감사합니다."
+            },
+            {
+              "id": "customer-mail-revised",
+              "name": "고객사 안내 메일_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "어제 피드백을 반영해 마지막 문단을 보완했습니다.",
+              "body": "제목: 고객사 안내 일정 공유\n\n안녕하세요, 문해전자입니다. 다음 주 월요일부터 새 안내 절차를 적용할 예정입니다. 문의 사항은 기존 담당 창구로 연락해 주세요.\n\n안내를 확인하셨다면 이번 주 금요일까지 이 메일에 회신해 주세요.\n\n감사합니다."
+            },
+            {
+              "id": "customer-mail-final",
+              "name": "고객사 안내 메일_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "어제 발송용으로 정리한 파일입니다.",
+              "body": "제목: 고객사 안내 일정 확정\n\n안녕하세요, 문해전자입니다. 새 안내 절차가 다음 주 월요일부터 적용됩니다. 변경 사항에 관한 문의는 기존 담당 창구로 연락해 주세요.\n\n감사합니다."
+            }
+          ],
           "workflow": {
             "delivery_purpose": "review_request",
+            "required_cc": ["assistant"],
+            "required_attachment": "customer-mail-revised",
+            "attachment_hint": "어제 피드백으로 회신 요청 문구가 추가된 파일을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -185,7 +288,7 @@
             "requirements": [
               {
                 "id": "work_conditions",
-                "description": "고객사 메일을 보내기 전 마케팅팀에 검토를 요청하고 담당자를 참조에 포함한다는 뜻을 이해한다."
+                "description": "고객사에 보내기 전 마케팅팀에 초안 검토를 요청한다."
               }
             ]
           },
@@ -210,7 +313,33 @@
             "리마인드"
           ],
           "id": "d2-m2",
+          "files": [
+            {
+              "id": "d2-m2-draft",
+              "name": "교육 안내 공지_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "교육 일정 초안: 다음 달 첫 주. 참석 대상 미정."
+            },
+            {
+              "id": "d2-m2-revised",
+              "name": "교육 안내 공지_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "대상: 전 직원. 확인 여부를 취합합니다."
+            },
+            {
+              "id": "d2-m2-final",
+              "name": "교육 안내 공지_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "공유 대상: 전 직원. 교육 공지는 참고용입니다.\n오늘까지 읽지 않은 사람에게만 내일 다시 안내합니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d2-m2-final",
+            "attachment_hint": "공지 대상과 내일 리마인드할 기준이 모두 담긴 공지를 함께 보내 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -244,7 +373,33 @@
             "팔로업"
           ],
           "id": "d2-m3",
+          "files": [
+            {
+              "id": "d2-m3-draft",
+              "name": "고객사 회신 현황_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "고객사 문의 발송. 답변 예상 시점 미정."
+            },
+            {
+              "id": "d2-m3-revised",
+              "name": "고객사 회신 현황_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "회신 상태: 펜딩. 답변이 도착하지 않았습니다.\n내일 09:30에 수신 여부 확인 후 필요하면 재문의합니다."
+            },
+            {
+              "id": "d2-m3-final",
+              "name": "고객사 회신 현황_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "사내 문의 처리 완료. 고객사 답변은 이 문서의 확인 범위에 포함되지 않습니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["director"],
+            "required_attachment": "d2-m3-revised",
+            "attachment_hint": "답변이 아직 없다는 표시와 내일 팔로업 계획이 들어간 현황을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -286,7 +441,33 @@
             "아젠다"
           ],
           "id": "d3-m1",
+          "files": [
+            {
+              "id": "d3-m1-draft",
+              "name": "킥오프 아젠다_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "킥오프 안건: 목표, 역할, 일정.\n의견 요청: 일정과 협업 방식에 대한 제안을 남겨 주세요."
+            },
+            {
+              "id": "d3-m1-revised",
+              "name": "킥오프 아젠다_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "아젠다 수정: 목표와 역할 순서를 바꿨습니다. 의견 수렴 항목은 보류합니다."
+            },
+            {
+              "id": "d3-m1-final",
+              "name": "킥오프 아젠다_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "킥오프 확정 순서: 목표 소개 → 역할 발표 → 마무리. 추가 논의 없음."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d3-m1-draft",
+            "attachment_hint": "아젠다에 논의 안건과 의견을 받을 항목이 열린 상태인 초안을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -319,7 +500,33 @@
             "R&R"
           ],
           "id": "d3-m2",
+          "files": [
+            {
+              "id": "d3-m2-draft",
+              "name": "부서별 역할표_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "업무별 담당: 마케팅팀, 인사팀. 책임 구분은 다음 회의에서 결정."
+            },
+            {
+              "id": "d3-m2-revised",
+              "name": "부서별 역할표_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "고객 안내 실행: 마케팅팀. 최종 책임: 유 부장.\n사내 공지 실행: 인사팀. 최종 책임: 김 팀장."
+            },
+            {
+              "id": "d3-m2-final",
+              "name": "부서별 역할표_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "회의 자료 배포: 최 대리. 업무 실행·책임 구분은 별첨 예정."
+            }
+          ],
           "workflow": {
+            "required_cc": ["hr"],
+            "required_attachment": "d3-m2-revised",
+            "attachment_hint": "실행 담당과 최종 책임자가 나뉘어 적힌 역할표를 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -352,7 +559,33 @@
             "액션 아이템"
           ],
           "id": "d3-m3",
+          "files": [
+            {
+              "id": "d3-m3-draft",
+              "name": "회의 액션 아이템_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "할 일: 배너 문구 정리, 고객 안내 수정. 담당·기한 논의 중."
+            },
+            {
+              "id": "d3-m3-revised",
+              "name": "회의 액션 아이템_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "배너 문구: 마케팅팀. 고객 안내: 최 대리. 기한 조율 중."
+            },
+            {
+              "id": "d3-m3-final",
+              "name": "회의 액션 아이템_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "배너 문구: 마케팅팀, 수요일 15:00.\n고객 안내: 최 대리, 목요일 11:00."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d3-m3-final",
+            "attachment_hint": "액션 아이템마다 담당자와 듀데이트가 확정된 목록을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -394,7 +627,33 @@
             "피드백"
           ],
           "id": "d4-m1",
+          "files": [
+            {
+              "id": "d4-m1-draft",
+              "name": "가입 안내 기획_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "가입 안내를 보기 쉽게 바꾼다는 방향 제안."
+            },
+            {
+              "id": "d4-m1-revised",
+              "name": "가입 안내 기획_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "실행: 안내 순서 정리 → 문구 검토 → 시범 적용.\n확인 기준: 신규 가입자가 도움말 없이 다음 단계로 이동할 수 있는지 확인."
+            },
+            {
+              "id": "d4-m1-final",
+              "name": "가입 안내 기획_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "가입 안내 화면 색상 확정. 실행 단계와 평가 기준은 범위에서 제외합니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["marketing"],
+            "required_attachment": "d4-m1-revised",
+            "attachment_hint": "실행 단계와 확인할 기준을 추가한 기획을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -428,7 +687,33 @@
             "피드백"
           ],
           "id": "d4-m2",
+          "files": [
+            {
+              "id": "d4-m2-draft",
+              "name": "캠페인 슬로건_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "후보 A: 시작이 쉬워지는 안내. 후보 B: 한 번에 이해하는 시작.\n검토 질문: 고객이 뜻을 바로 이해하는 문구는 무엇인가요?"
+            },
+            {
+              "id": "d4-m2-revised",
+              "name": "캠페인 슬로건_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "후보 A의 길이를 줄였습니다. 후보 B는 내부 보관 목록으로 이동했습니다."
+            },
+            {
+              "id": "d4-m2-final",
+              "name": "캠페인 슬로건_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "게시 확정 문구: 시작이 쉬워지는 안내."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d4-m2-draft",
+            "attachment_hint": "두 문구를 비교할 수 있고 검토 질문이 남은 리뷰용 초안을 첨부해 주세요.",
             "delivery_purpose": "review_request",
             "reviewer": "manager",
             "approval_required": true,
@@ -463,7 +748,33 @@
             "노티"
           ],
           "id": "d4-m3",
+          "files": [
+            {
+              "id": "d4-m3-draft",
+              "name": "공지 문구 변경안_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "문구 변경 검토: 고객 안내를 더 짧게 바꿉니다."
+            },
+            {
+              "id": "d4-m3-revised",
+              "name": "공지 문구 변경안_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "변경 전: 상세 안내 참고. 변경 후: 첫 화면에서 도움말 확인.\n적용 조건: 김 팀장 컨펌 후 공유."
+            },
+            {
+              "id": "d4-m3-final",
+              "name": "공지 문구 변경안_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "기존 공지 배포본. 문구 변경 사항은 반영되지 않았습니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["director"],
+            "required_attachment": "d4-m3-revised",
+            "attachment_hint": "바뀐 문장과 적용 조건을 함께 적은 변경안을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -506,7 +817,33 @@
             "품의"
           ],
           "id": "d5-m1",
+          "files": [
+            {
+              "id": "d5-m1-draft",
+              "name": "비품 구매 품의_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "목적: 회의실 화상 장비 교체. 예상 금액: 24만 원.\n확인할 점: 증빙 첨부와 상신 경로가 맞는지 문의합니다."
+            },
+            {
+              "id": "d5-m1-revised",
+              "name": "비품 구매 품의_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "예상 금액을 22만 원으로 수정했습니다. 기안 경로는 평가 회의에서 따로 논의합니다."
+            },
+            {
+              "id": "d5-m1-final",
+              "name": "비품 구매 품의_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "지난 분기 장비 구매 결재 완료본. 이번 구매와 별도 건입니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d5-m1-draft",
+            "attachment_hint": "기안 방법을 확인받을 수 있게 목적과 금액이 있고 질문이 남은 초안을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -540,7 +877,33 @@
             "결재"
           ],
           "id": "d5-m2",
+          "files": [
+            {
+              "id": "d5-m2-draft",
+              "name": "전결 처리 기준_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "소액 비품비는 위임 검토 대상입니다. 권한자 미정."
+            },
+            {
+              "id": "d5-m2-revised",
+              "name": "전결 처리 기준_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "한도 후보: 30만 원 이하. 담당 부서에 확인 요청."
+            },
+            {
+              "id": "d5-m2-final",
+              "name": "전결 처리 기준_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "확정 기준: 30만 원 이하 정기 비품비는 유 부장 전결. 한도 초과 건은 상위 결재로 올립니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["hr"],
+            "required_attachment": "d5-m2-final",
+            "attachment_hint": "위임 범위 안에서 누가 전결하는지 명시된 확정 기준을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -574,7 +937,33 @@
             "상신"
           ],
           "id": "d5-m3",
+          "files": [
+            {
+              "id": "d5-m3-draft",
+              "name": "반려 공지 보완안_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "시스템 점검 안내. 시행 일시: 금요일 19:00. 공지 대상 미기재."
+            },
+            {
+              "id": "d5-m3-revised",
+              "name": "반려 공지 보완안_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "반려 사유: 공지 대상 누락.\n보완: 고객지원팀과 서비스 운영팀에 사전 공지합니다.\n점검: 금요일 19:00."
+            },
+            {
+              "id": "d5-m3-final",
+              "name": "반려 공지 보완안_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "이전 점검 결과 공유. 시행 일시와 이미 종료된 처리 내역만 포함합니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d5-m3-revised",
+            "attachment_hint": "반려 사유였던 공지 대상을 보완한 파일을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -616,7 +1005,33 @@
             "이슈"
           ],
           "id": "d6-m1",
+          "files": [
+            {
+              "id": "d6-m1-draft",
+              "name": "마케팅 긴급 이슈_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "이슈: 배너 링크 이동 오류. 빠른 확인 요청."
+            },
+            {
+              "id": "d6-m1-revised",
+              "name": "마케팅 긴급 이슈_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "우선 대응: 링크 재현 후 대체 주소 확인.\n첫 공유: 오늘 11:30에 마케팅팀에 재현 결과 공유."
+            },
+            {
+              "id": "d6-m1-final",
+              "name": "마케팅 긴급 이슈_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "유사 이슈 종결 보고. 지난주 배너 주소 수정 완료."
+            }
+          ],
           "workflow": {
+            "required_cc": ["director"],
+            "required_attachment": "d6-m1-revised",
+            "attachment_hint": "ASAP 이슈의 우선 대응과 첫 공유 시각을 함께 정리한 파일을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -650,7 +1065,33 @@
             "컨펌"
           ],
           "id": "d6-m2",
+          "files": [
+            {
+              "id": "d6-m2-draft",
+              "name": "행사 홀딩 공지_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "행사 준비 일정 조율 중. 다음 주 진행 가능성을 검토합니다."
+            },
+            {
+              "id": "d6-m2-revised",
+              "name": "행사 홀딩 공지_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "장소 예약만 보류합니다. 재개 안내는 추후 작성 예정입니다."
+            },
+            {
+              "id": "d6-m2-final",
+              "name": "행사 홀딩 공지_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "현재 상태: 홀딩. 행사 재개 미정.\n재개 일정은 유 부장 컨펌을 받은 뒤에만 공지합니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d6-m2-final",
+            "attachment_hint": "재개가 확정되지 않았고 별도 컨펌이 필요하다고 적힌 공지를 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -684,7 +1125,33 @@
             "에스컬레이션"
           ],
           "id": "d6-m3",
+          "files": [
+            {
+              "id": "d6-m3-draft",
+              "name": "일정 차질 보고_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "차질: 소재 전달이 하루 늦어질 수 있습니다.\n영향: 배너 제작 착수 지연.\n결정 요청: 대체 소재를 먼저 사용할지 확인 부탁드립니다."
+            },
+            {
+              "id": "d6-m3-revised",
+              "name": "일정 차질 보고_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "배너 제작 순서 검토 메모. 영향과 필요한 결정은 회의 후 추가합니다."
+            },
+            {
+              "id": "d6-m3-final",
+              "name": "일정 차질 보고_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "지난 회차 제작 종료 보고. 모든 배너가 예정대로 반영됐습니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["director"],
+            "required_attachment": "d6-m3-draft",
+            "attachment_hint": "차질의 영향과 도움받을 결정을 함께 적은 초기 보고를 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -706,7 +1173,7 @@
     },
     {
       "title": "이제, 스스로 회사어를 이해한다",
-      "intro": "7일째. 김 팀장의 업무 메일이 처음만큼 낯설지 않습니다. 마지막으로 여러 부서와 소통한 뒤 AI 선배와 작별할 시간입니다.",
+      "intro": "7일째. 김 팀장의 업무 메시지가 처음만큼 낯설지 않습니다. 마지막으로 여러 부서와 소통한 뒤 AI 선배와 작별할 시간입니다.",
       "tone": "배운 표현을 혼자서 적용해 보는 마지막 날",
       "emoji": "🎓",
       "missions": [
@@ -728,7 +1195,33 @@
             "펜딩"
           ],
           "id": "d7-m1",
+          "files": [
+            {
+              "id": "d7-m1-draft",
+              "name": "마케팅 협업 현황_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "진행 예정: 배너 초안 공유, 게시일 협의."
+            },
+            {
+              "id": "d7-m1-revised",
+              "name": "마케팅 협업 현황_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "배너 초안: 김 팀장 컨펌 후 마케팅팀에 노티.\n게시일: 펜딩. 확정 전입니다."
+            },
+            {
+              "id": "d7-m1-final",
+              "name": "마케팅 협업 현황_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "배너 디자인 승인 기록. 게시 일정은 이 파일의 범위에서 제외합니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["assistant"],
+            "required_attachment": "d7-m1-revised",
+            "attachment_hint": "미확정 일정이 펜딩으로 표시된 협업 현황을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -764,7 +1257,33 @@
             "상신"
           ],
           "id": "d7-m2",
+          "files": [
+            {
+              "id": "d7-m2-draft",
+              "name": "반려 기안 재상신_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "교육 신청 기안. 대상 12명, 필요성 설명 누락."
+            },
+            {
+              "id": "d7-m2-revised",
+              "name": "반려 기안 재상신_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "반려 사유: 교육 필요성 설명 누락.\n보완 근거: 신규 담당자 12명이 고객 응대 절차를 익혀야 해 재상신합니다."
+            },
+            {
+              "id": "d7-m2-final",
+              "name": "반려 기안 재상신_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "지난 분기 교육 승인본. 이번 신청 인원과 사유는 포함되지 않습니다."
+            }
+          ],
           "workflow": {
+            "required_cc": ["director"],
+            "required_attachment": "d7-m2-revised",
+            "attachment_hint": "반려 사유와 보완한 근거를 함께 확인할 수 있는 기안을 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [
@@ -801,7 +1320,33 @@
             "에스컬레이션"
           ],
           "id": "d7-m3",
+          "files": [
+            {
+              "id": "d7-m3-draft",
+              "name": "긴급 종합 보고_초안.txt",
+              "updated": "어제 10:20",
+              "note": "검토 전 정리본입니다.",
+              "body": "이슈: 행사 자료 검토 지연. 담당자와 영향 범위 확인 중."
+            },
+            {
+              "id": "d7-m3-revised",
+              "name": "긴급 종합 보고_수정본.txt",
+              "updated": "오늘 08:50",
+              "note": "피드백을 반영한 자료입니다.",
+              "body": "담당: 마케팅팀. 영향: 배포 지연 가능성. 대응 결정은 미확정."
+            },
+            {
+              "id": "d7-m3-final",
+              "name": "긴급 종합 보고_최종본.txt",
+              "updated": "어제 16:40",
+              "note": "이전 공유 절차에서 확정한 자료입니다.",
+              "body": "실행 담당: 마케팅팀. 최종 책임: 유 부장.\n영향: 고객 공지 하루 지연 가능.\n결정 요청: 대체 문구 사용 여부를 오늘 우선 판단해 주세요."
+            }
+          ],
           "workflow": {
+            "required_cc": ["hr"],
+            "required_attachment": "d7-m3-final",
+            "attachment_hint": "담당과 책임, 영향, 필요한 의사결정이 모두 들어간 종합 보고를 첨부해 주세요.",
             "reviewer": "manager",
             "approval_required": true,
             "recipients": [

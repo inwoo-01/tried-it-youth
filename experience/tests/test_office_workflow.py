@@ -22,13 +22,16 @@ def save(client, body=None):
     task = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
     body = body or "안녕하세요. " + " / ".join(g.split("|")[0] for g in task["must"])
     return post(client, "save_work", work_version=(current["workflow"]["current"] or {}).get("version", 0),
-                subject="업무 결과물", body=body)
+                subject="업무 결과물", body=body, attachment_id=task["workflow"]["required_attachment"])
 
 
 def submit(client, recipient=None, **extra):
     current = state(client)
+    recipient = recipient or current["mission"]["to"]
+    task = office_mail.current_mission(client.session[office_mail.SESSION_KEY])
+    extra.setdefault("cc", [peer for peer in task["workflow"]["required_cc"] if peer != recipient])
     return post(client, "send", work_version=current["workflow"]["current"]["version"],
-                recipient=recipient or current["mission"]["to"], request_id=uuid4().hex, **extra)
+                recipient=recipient, request_id=uuid4().hex, **extra)
 
 
 def test_complete_requires_approval_receipt_and_report_for_current_version(client):
@@ -95,7 +98,7 @@ def test_review_requests_do_not_apply_final_delivery_approval_gate(client):
     failed = post(client, "request_review", work_version=1)
     assert failed["workflow"]["review"]["status"] == "needs_revision"
     assert not failed["workflow"]["deliveries"]
-    assert all(item["folder"] == "inbox" for item in failed["mail"])
+    assert all(item["folder"] == "messenger" for item in failed["mail"])
     duplicate = post(client, "request_review", work_version=1)
     assert duplicate["workflow"]["reviews"] == failed["workflow"]["reviews"]
     save(client)

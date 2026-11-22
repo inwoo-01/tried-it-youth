@@ -215,7 +215,7 @@ def test_retry_feedback_cost_is_charged_only_when_reply_succeeds(client, monkeyp
     original = DemoWorkflowAI.recipient
     monkeypatch.setattr(DemoWorkflowAI, "recipient", lambda *args: {"status": "invalid", "reply": "오류"})
     before = state(client)["clock"]["minutes"]
-    failed = post(client, "send", work_version=1, recipient="marketing", request_id=uuid4().hex)
+    failed = post(client, "send", work_version=1, recipient="marketing", cc=["assistant"], request_id=uuid4().hex)
     assert failed["clock"]["minutes"] == before
     monkeypatch.setattr(DemoWorkflowAI, "recipient", original)
     retried = post(client, "retry_delivery", work_version=1, delivery_id=failed["workflow"]["delivery"]["id"])
@@ -261,7 +261,8 @@ def test_successful_retry_records_delivery_deadline_and_lateness(client, monkeyp
     set_clock(client, "14:50")
     original = DemoWorkflowAI.recipient
     monkeypatch.setattr(DemoWorkflowAI, "recipient", lambda *args: {"status": "invalid", "reply": "오류"})
-    failed = post(client, "send", work_version=1, recipient=state(client)["mission"]["to"], request_id=uuid4().hex)
+    failed = post(client, "send", work_version=1, recipient=state(client)["mission"]["to"],
+                  cc=["assistant"], request_id=uuid4().hex)
     assert failed["clock"]["now"] == "14:50"
     assert failed["last_attempt"]["at"] == "14:50"
     monkeypatch.setattr(DemoWorkflowAI, "recipient", original)

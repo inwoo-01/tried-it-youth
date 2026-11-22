@@ -12,6 +12,8 @@ from experience.services.office_game import GameError, clean_text
 
 logger = logging.getLogger(__name__)
 STATUS_NEXT = {"accepted": "report_to_manager", "wrong_recipient": "confirm_recipient",
+               "missing_cc": "add_cc_and_resend",
+               "attachment_required": "check_attachment_and_resend",
                "revision_required": "revise_and_resubmit", "approval_required": "request_manager_review",
                "needs_information": "provide_missing_information"}
 
@@ -97,6 +99,20 @@ def check_version(w, payload):
     return v
 
 
+def validate_cc(payload, recipient, people):
+    cc = payload.get("cc", [])
+    if (not isinstance(cc, list) or len(cc) > len(people)
+            or any(not isinstance(peer, str) or peer not in people for peer in cc)):
+        raise GameError("주소록에서 참조할 사람을 선택해 주세요.")
+    if recipient in cc:
+        raise GameError("받는 사람은 참조에 중복으로 넣을 수 없어요.")
+    return sorted(set(cc))
+
+
+def work_file(mission, file_id):
+    return next((file for file in mission.get("files", []) if file["id"] == file_id), None)
+
+
 def backend():
     return import_string(settings.OFFICE_WORKFLOW_AI_BACKEND)()
 
@@ -141,7 +157,7 @@ def message(state, mission, sender, text, reply, kind, *, at, **fields):
     state.setdefault("messenger", []).append(entry)
 
 
-def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=None, report_text=None):
+def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=None):
     evaluate_work = evaluate_fn or evaluate
     error_at = error_at or at
     name = payload["action"]
@@ -154,8 +170,12 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
         body = clean_text(payload.get("body"), 4000, "결과물 내용")
         if len(body) < 8:
             raise GameError("결과물을 8자 이상 작성해 주세요.")
-        if not v or (v["subject"], v["body"]) != (subject, body):
-            w["versions"].append({"version": len(w["versions"]) + 1, "subject": subject, "body": body, "at": at})
+        attachment_id = payload.get("attachment_id")
+        if attachment_id is not None and not work_file(mission, attachment_id):
+            raise GameError("자료함에서 이 업무의 파일을 선택해 주세요.")
+        if not v or (v["subject"], v["body"], v.get("attachment_id")) != (subject, body, attachment_id):
+            w["versions"].append({"version": len(w["versions"]) + 1, "subject": subject, "body": body,
+                                  "attachment_id": attachment_id, "at": at})
         return {}
     if not v:
         raise GameError("먼저 결과물을 저장해 주세요.", 409)
@@ -174,7 +194,8 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
                       at=error_at if result["status"] == "error" else at)
         w["reviews"].append(record)
         message(state, mission, people[rules["reviewer"]], "결과물 검토 요청", record["reply"], "review",
-                at=record["at"], version=v["version"], status=record["status"], review_id=record["id"])
+                at=record["at"], version=v["version"], status=record["status"], review_id=record["id"],
+                read=record["status"] == "error")
         return {"operation_error": record["reply"]} if record["status"] == "error" else {}
     if name == "report_sent":
         if not received(w, rules):
@@ -184,7 +205,7 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
         for item in state["mail"]:
             if item["id"] == d["id"]:
                 item["reported"] = True
-        message(state, mission, people[rules["reviewer"]], report_text or "유관부서 정상 수신·노티 완료 보고",
+        message(state, mission, people[rules["reviewer"]], "유관부서 정상 수신·노티 완료 보고",
                 "현재 승인 버전의 정상 수신과 완료 보고를 확인했어요.", "report",
                 at=at, version=v["version"], delivery_id=d["id"], status="completed")
         return {}
@@ -200,25 +221,38 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
         recipient = payload.get("recipient")
         if not isinstance(recipient, str) or recipient not in people:
             raise GameError("주소록에서 수신인을 선택해 주세요.")
+        cc = validate_cc(payload, recipient, people)
         request_id = payload.get("request_id")
         if not isinstance(request_id, str) or not 8 <= len(request_id) <= 100:
             raise GameError("발송 요청 ID가 필요합니다.")
         existing = next((d for d in w["deliveries"] if d["request_id"] == request_id), None)
         if existing:
-            if existing["recipient"] != recipient or existing["version"] != v["version"]:
+            if (existing["recipient"], existing["version"], existing.get("cc", [])) != (recipient, v["version"], cc):
                 raise GameError("이미 사용한 발송 요청 ID입니다.", 409)
             return {"sent_id": existing["id"]}
         record = {"id": "delivery-" + uuid4().hex, "request_id": request_id, "version": v["version"],
-                  "recipient": recipient, "at": at, "status": "pending",
+                  "recipient": recipient, "cc": cc, "at": at, "status": "pending",
                   "dispatch_status": "recorded", "feedback_status": "pending"}
         w["deliveries"].append(record)
         state["mail"].append({"id": record["id"], "kind": "sent", "purpose": "delivery", "folder": "sent",
-                              "from": "me", "to": recipient, "subject": v["subject"], "body": v["body"],
+                              "from": "me", "to": recipient, "cc": cc, "subject": v["subject"], "body": v["body"],
+                              "attachment": work_file(mission, v.get("attachment_id")),
                               "mission_id": mission["id"], "day": state["day"], "work_version": v["version"],
                               "at": at, "read": True, "success": False,
                               "assisted": any(q["mission_id"] == mission["id"] for q in state["questions"])})
     c = context(mission, people, v, record["id"], record["recipient"], w)
-    result = evaluate_work("recipient", c)
+    missing_cc = set(rules.get("required_cc", [])) - set(record.get("cc", []))
+    required_file = rules.get("required_attachment")
+    valid_delivery = record["recipient"] in rules["recipients"] and approved(w, rules)
+    if missing_cc and valid_delivery:
+        names = ", ".join(people[peer]["name"] for peer in sorted(missing_cc))
+        result = {"status": "missing_cc", "reply": f"참조에 {names}도 넣어서 다시 보내 주세요."}
+    elif valid_delivery and required_file and v.get("attachment_id") != required_file:
+        hint = rules.get("attachment_hint", "자료함에서 업무 지시에 맞는 파일을 찾아 주세요.")
+        issue = "첨부파일이 빠졌어요." if not v.get("attachment_id") else "첨부파일에 요청한 수정 사항이 보이지 않아요."
+        result = {"status": "attachment_required", "reply": f"{issue} {hint}"}
+    else:
+        result = evaluate_work("recipient", c)
     # 수신자·승인은 모델에 맡기지 않고 서버 기록으로 확인합니다.
     status = result["status"]
     if status != "error":
@@ -244,5 +278,6 @@ def handle(state, mission, payload, people, *, at, error_at=None, evaluate_fn=No
     if not any(m.get("event_key") == key for m in state.get("messenger", [])):
         message(state, mission, people[record["recipient"]], "결과물 전달",
                 record["reply"], "recipient_feedback", at=at, event_key=key, delivery_id=record["id"],
-                submission_id=record["id"], version=v["version"], status=status, next_action=record["next_action"])
+                submission_id=record["id"], version=v["version"], status=status, next_action=record["next_action"],
+                read=False)
     return {"sent_id": record["id"]}

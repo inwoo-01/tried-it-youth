@@ -52,7 +52,9 @@ def cost(state, mission, payload):
         return rules()["action_minutes"]["read"] if item and not item["read"] and not state["day_finished"] else 0
     if action == "save_work":
         v = office_workflow.version(w)
-        if v and (v["subject"], v["body"]) == (str(payload.get("subject", "")).strip(), str(payload.get("body", "")).strip()):
+        if v and (v["subject"], v["body"], v.get("attachment_id")) == (
+            str(payload.get("subject", "")).strip(), str(payload.get("body", "")).strip(), payload.get("attachment_id")
+        ):
             return 0
     if action == "request_review":
         review = office_workflow.latest_review(w)
