@@ -62,7 +62,7 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 
 완료는 같은 미션에서 **현재 버전의 승인 + 현재 버전 최신 전달의 정상 수신 + 그 발송 ID를 가리키는 최종 보고**가 있어야 합니다. 단순한 AI 대사·메일 success·과거 버전 승인·이전 정상 수신만으로 완료되지 않습니다. 보고 완료 후 결과물 수정은 막고 다음 업무로 진행시킵니다.
 
-이전 세션의 메일·학습·스트레스·DAY·구매·지급 기록은 보존합니다. 과거 성공 메일을 현재 결과물의 승인으로 자동 변환하지 않습니다. 진행 중 미션은 새 흐름으로 작성해야 하고, 이미 끝낸 DAY의 기록·보상은 유지합니다.
+이전 세션의 메일·학습·DAY·구매·지급 기록은 보존합니다. 과거 성공 메일을 현재 결과물의 승인으로 자동 변환하지 않습니다. 진행 중 미션은 새 흐름으로 작성해야 하고, 이미 끝낸 DAY의 기록·보상은 유지합니다.
 
 ## API
 
@@ -88,7 +88,7 @@ Django DB 세션의 `office_mail_game_v1`을 사용합니다. 별도 모델·마
 | read / ask / undo | mail_id / question / mission_id | 읽음·선배 상담·기존 기록을 보존한 재작성 |
 | next_day / graduate | 없음 | 완료 수와 관계없이 퇴근 정산 후 다음 출근·DAY 7 졸업 |
 | buy / preview_day / reset | item_id / day / 없음 | 꾸미기·기록을 보존한 DAY 체험·메일 게임 초기화 |
-| move / visit / rest | path / place / place | 기존 WASD 이동·방문·휴식. [공간 문서](office-space.md) 참고 |
+| move | path | WASD 이동. [공간 문서](office-space.md) 참고 |
 
 `send`의 subject/body/approved/expected_recipients 등은 판정에 사용하지 않습니다. 저장된 결과물과 시나리오·승인 기록으로 AI 입력을 조립합니다. `request_id`는 클라이언트가 생성한 8~100자 문자열이며, 같은 ID의 동일 버전·수신자 요청은 중복 발송하지 않습니다. 다른 내용으로 같은 ID를 재사용하면 409입니다.
 
@@ -121,7 +121,7 @@ OFFICE_WORKFLOW_AI_BACKEND=experience.services.workflow_ai.ModelWorkflowAI
 
 ## 중복·오래된 응답·검증
 
-같은 결과물 버전의 완료된 검토를 중복 생성하지 않고, 발송 request_id와 서버가 만든 event_key로 중복 발송·회신·스트레스 증가를 막습니다. AI가 반환한 event_key를 상태 식별자로 신뢰하지 않습니다.
+같은 결과물 버전의 완료된 검토를 중복 생성하지 않고, 발송 request_id와 서버가 만든 event_key로 중복 발송과 회신를 막습니다. AI가 반환한 event_key를 상태 식별자로 신뢰하지 않습니다.
 
 DB 세션의 revision과 기존 session_data를 비교해 조건부 갱신합니다. AI 대기 중 다른 탭이 내용을 저장하거나 미션을 바꾸면 늦은 응답은 409로 거절되어 최신 세션을 덮어쓰지 않습니다. Django 기본 DB 세션을 전제로 하며 세션 엔진을 바꿀 때는 같은 조건부 갱신을 다시 구현해야 합니다. 장기 운영 시 결과물·승인·발송을 별도 DB 모델로 옮기는 것이 적합합니다.
 

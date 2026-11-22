@@ -35,13 +35,6 @@
 .office-frame .office-panel-head { padding: 12px 18px; border-bottom: 1px solid #405b64; font-size: 14px; }
 .office-frame .office-panel-head > span { font-size: 13px; }
 .office-frame .office-stage { aspect-ratio: auto; width: 100%; height: 100%; min-height: 0; background: #142333; }
-.office-frame .office-stress-panel {
-  position: static; max-width: none; padding: 8px 16px; gap: 10px;
-  border: 0; border-bottom: 1px solid #405b64; border-radius: 0; background: #213a49;
-  box-shadow: none;
-}
-.office-frame .office-stress-panel meter { width: 92px; }
-.office-frame #office-stress-help { font-size: 13px; }
 .office-frame .office-hintbar { min-height: 40px; padding: 10px 16px; gap: 8px; font-size: 13px; border-top: 1px solid #405b64; }
 .office-frame .office-hintbar > span:last-child { display: none; }
 /* 이동 안내 줄은 화면에서 숨기고 화면 낭독기용으로만 둔다(Bootstrap CDN이 막혀도 숨김 유지) */
@@ -127,9 +120,6 @@
   .office-frame .office-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 160px; }
   .office-frame .office-panel-head { padding: 8px 10px; font-size: 12px; }
   .office-frame .office-panel-head > span { font-size: 11px; }
-  .office-frame .office-stress-panel { padding: 6px 10px; gap: 6px; font-size: 12px; }
-  .office-frame #office-stress-help { display: none; }
-  .office-frame .office-stress-panel meter { width: 68px; }
   .office-frame .office-hintbar { min-height: 32px; padding: 7px 10px; font-size: 12px; }
   .office-frame .office-sidebar {
     display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(310px, 85%);
@@ -147,7 +137,6 @@
   .office-frame .office-overlay { padding: 8px; }
   .office-frame .office-modal-head { padding: 10px; }
   .office-frame .office-modal-head h2 { font-size: 16px; }
-  .office-frame .office-modal-stress { font-size: 12px; }
   .office-frame .office-modal-body { padding: 12px; }
   .office-frame .mail-workspace { inset: 0; }
 }
@@ -218,9 +207,6 @@
   font-family: "Galmuri11", system-ui, sans-serif; font-size: 12px; line-height: 16px; color: #fff8e5;
   background: #121d28d0; box-shadow: 0 -2px #47616e, 0 2px #47616e, -2px 0 #47616e, 2px 0 #47616e;
 }
-.office-frame .office-hud-stress { top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; }
-.office-frame .office-hud-stress label { margin: 0; font-weight: 400; }
-.office-frame .office-hud-stress meter { width: 72px; height: 10px; }
 .office-frame .office-hud-quest { top: 10px; right: 10px; max-width: min(340px, 55%); display: grid; gap: 2px; }
 .office-frame .office-hud-quest small { font-size: 12px; color: #80dbd5; }
 .office-frame .office-hud-quest b { font-weight: 400; }
@@ -268,18 +254,10 @@
 .office-frame .office-menu-item canvas[data-sprite^="icon-"] { width: 24px; height: 24px; margin: 4px; }
 
 /* 3차: HUD는 지도 위가 아니라 장식 여백에 둔다(fitMap()이 --map-l/t/w/h/wall과 data-layout을 정함)
-   좌우 여백: 스트레스 왼쪽 · 트래커 오른쪽(지도 위쪽 높이에 맞춤) / 위아래 여백: 스트레스 지도 위 · 트래커 지도 아래 */
+   여백이 좌우면 트래커를 지도 오른쪽에, 위아래면 지도 아래에 둔다. */
 .office-frame .office-game-panel[data-layout] .office-hud { max-width: none; box-sizing: border-box; }
-.office-frame .office-game-panel[data-layout="sides"] .office-hud-stress {
-  left: 10px; top: var(--map-t); width: calc(var(--map-l) - var(--map-wall) - 20px);
-  flex-direction: column; align-items: stretch; gap: 4px;
-}
-.office-frame .office-game-panel[data-layout="sides"] .office-hud-stress meter { width: 100%; }
 .office-frame .office-game-panel[data-layout="sides"] .office-hud-quest {
   right: 10px; top: var(--map-t); width: calc(var(--map-l) - var(--map-wall) - 20px);
-}
-.office-frame .office-game-panel[data-layout="stack"] .office-hud-stress {
-  left: var(--map-l); top: auto; bottom: calc(100% - var(--map-t) + var(--map-wall) + 6px);
 }
 .office-frame .office-game-panel[data-layout="stack"] .office-hud-quest {
   left: var(--map-l); right: auto; width: var(--map-w); top: calc(var(--map-t) + var(--map-h) + var(--map-wall) + 6px);
@@ -297,7 +275,7 @@
 .office-frame .office-hud-quest .office-next-day:focus-visible { background: #ffd38a; outline: 3px solid #80dbd5; outline-offset: 4px; }
 @keyframes office-next-day { 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .office-frame .office-hud-quest .office-next-day { animation: none; } }
-/* 트래커·스트레스 문구는 어절 단위로만 줄바꿈("마쳤어/요!"처럼 끊기지 않게) */
+/* 트래커 문구는 어절 단위로만 줄바꿈("마쳤어/요!"처럼 끊기지 않게) */
 .office-frame .office-hud { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* 4차: 드로어의 업무 5단계 목록(완료·현재 표시). 트래커에는 지금 단계 한 줄만 둔다 */

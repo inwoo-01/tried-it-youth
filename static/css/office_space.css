@@ -18,17 +18,7 @@
 .office-rpg .office-world .office-hotspot.keyboard-near::after,
 .office-rpg .office-world .office-hotspot:focus-visible::after { box-shadow: 0 0 0 2px #a8ffdf; background: #80dbd56b; }
 .office-rpg .office-world .player { z-index: 3; pointer-events: auto; }
-.office-rpg .office-stress-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: #213a49; font-size: 14px; }
-.office-rpg .office-stress-panel label { font-weight: 800; margin: 0; }
-.office-rpg .office-stress-panel meter { width: 130px; height: 20px; }
-.office-rpg #office-stress-help { color: #cbe3e0; }
-.office-rpg .office-rest-scene { text-align: center; padding: 25px; border-radius: 16px; background: #e1f3ea; }
-.office-rpg .office-rest-icon { display: block; font-size: 64px; margin: 10px; animation: office-space-rest .8s ease-in-out 2; }
-.office-rpg .office-rest-note { font-size: 14px; color: #476170; }
-.office-rpg .office-modal-stress { font-size: 14px; color: #356562; white-space: nowrap; margin-left: auto; }
-@keyframes office-space-rest { 50% { transform: translateY(-6px); } }
 @media (max-width: 650px) { .office-rpg .office-stage { aspect-ratio: 640/480; } }
-@media (prefers-reduced-motion: reduce) { .office-rpg .office-rest-icon { animation: none; } }
 
 /* ── 지도 위 사람·소품: 도트 스프라이트 + 머리 위 이름표(배경판) ──
    이름표는 그림을 가리지 않게 머리 위에 두고, 소품(.is-object) 이름표는 가까이·마우스·지금 목표일 때만 보인다. */
@@ -36,6 +26,7 @@
   width: auto; height: auto; padding: 0; gap: 3px; border-radius: 0;
   font-family: "Galmuri11", system-ui, "Noto Sans KR", sans-serif;
 }
+.office-rpg .office-world [data-map-marker] { pointer-events: none; }
 .office-rpg .office-world .office-hotspot > .spot-sprite { display: block; line-height: 0; font-size: 0; filter: drop-shadow(0 2px 0 #13263866); }
 /* 크기는 office_mail.js paintSprite()가 지도 배율에 맞춰 기기 픽셀로 그린 뒤 그 크기 그대로(1:1) 지정한다 */
 .office-rpg .office-world .spot-sprite canvas { display: block; image-rendering: pixelated; }
@@ -89,10 +80,6 @@
   15%, 70% { opacity: 1; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 34px)); }
   100% { opacity: 0; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 46px)); }
 }
-/* 스트레스가 바뀌면 HUD 게이지를 한 번 반짝 */
-.office-frame .office-hud-stress.is-changed { animation: office-hud-flash .9s ease-out; }
-@keyframes office-hud-flash { 0%, 40% { box-shadow: 0 0 0 2px #a8ffdf; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) {
   .office-rpg .office-world .office-float { animation: none; transform: translate(-50%, calc(-100% - var(--sprite-px, 2.4px) * 26 - 34px)); }
-  .office-frame .office-hud-stress.is-changed { animation: none; }
 }

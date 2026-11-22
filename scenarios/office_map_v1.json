@@ -1139,7 +1139,8 @@
       "room": "toilet",
       "name": "화장실",
       "icon": "🚻",
-      "radius": 65
+      "radius": 65,
+      "interactive": false
     },
     "pantry": {
       "x": 760,
@@ -1147,7 +1148,8 @@
       "room": "pantry",
       "name": "탕비실",
       "icon": "☕",
-      "radius": 65
+      "radius": 65,
+      "interactive": false
     }
   },
   "walkways": [

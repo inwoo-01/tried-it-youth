@@ -10,7 +10,6 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from experience.services.office_game import GameError, clean_text
-from experience.services import office_space
 
 logger = logging.getLogger(__name__)
 STATUS_NEXT = {"accepted": "report_to_manager", "wrong_recipient": "confirm_recipient",
@@ -179,8 +178,6 @@ def handle(state, mission, payload, people, *, evaluate_fn=None, report_text=Non
         w["reviews"].append(record)
         message(state, mission, people[rules["reviewer"]], "결과물 검토 요청", record["reply"], "review",
                 version=v["version"], status=record["status"], review_id=record["id"])
-        if record["status"] == "needs_revision":
-            office_space.event(state, record["id"], "npc_correction", 1, mission["id"])
         return {"operation_error": record["reply"]} if record["status"] == "error" else {}
     if name == "report_sent":
         if not received(w, rules):
@@ -247,6 +244,4 @@ def handle(state, mission, payload, people, *, evaluate_fn=None, report_text=Non
         message(state, mission, people[record["recipient"]], "결과물 전달",
                 record["reply"], "recipient_feedback", event_key=key, delivery_id=record["id"],
                 submission_id=record["id"], version=v["version"], status=status, next_action=record["next_action"])
-        if status == "revision_required":
-            office_space.event(state, key, "npc_correction", 1, mission["id"])
     return {"sent_id": record["id"]}

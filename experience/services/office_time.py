@@ -7,7 +7,7 @@ from functools import lru_cache
 
 from django.conf import settings
 
-from experience.services import office_space, office_workflow
+from experience.services import office_workflow
 
 
 @lru_cache(maxsize=1)
@@ -63,8 +63,6 @@ def cost(state, mission, payload):
     if action == "retry_delivery":
         d = next((d for d in w["deliveries"] if d["id"] == payload.get("delivery_id")), None)
         return rules()["action_minutes"]["send"] if d and d["status"] == "error" else 0
-    if action == "rest" and payload.get("place") in state["rest_used"].get(mission["id"], []):
-        return 0
     if action == "move":
         path, previous, distance = payload.get("path"), state["position"], 0
         if not isinstance(path, list):
@@ -99,14 +97,12 @@ def advance(state, before, mission, payload, amount):
         if t["submitted_at"] is None:
             t["submitted_at"] = state["game_minutes"]
         t["last_submitted_at"] = state["game_minutes"]
-        if state["game_minutes"] > minutes(mission["deadline"]["time"]):
+        if not t["late"] and state["game_minutes"] > minutes(mission["deadline"]["time"]):
             t["late"] = True
-            event = office_space.event(state, f"late:{mission['id']}", "late_submission", rules()["late_stress"], mission["id"])
-            if event:
-                state.setdefault("messenger", []).append({"mission_id": mission["id"], "kind": "deadline",
-                    "sender": {"id": mission["workflow"]["reviewer"], "name": "업무 일정 안내"},
-                    "text": "마감 후 제출", "reply": f"{mission['deadline']['time']} 마감보다 늦은 {display(state['game_minutes'])}에 접수됐어요. 이 업무의 지연 스트레스 +1을 한 번 반영했습니다.",
-                    "version": (office_workflow.version(office_workflow.work(state, mission)) or {}).get("version"), "at": display(state["game_minutes"])})
+            state.setdefault("messenger", []).append({"mission_id": mission["id"], "kind": "deadline",
+                "sender": {"id": mission["workflow"]["reviewer"], "name": "업무 일정 안내"},
+                "text": "마감 후 제출", "reply": f"{mission['deadline']['time']} 마감보다 늦은 {display(state['game_minutes'])}에 접수됐어요.",
+                "version": (office_workflow.version(office_workflow.work(state, mission)) or {}).get("version"), "at": display(state["game_minutes"])})
     if done(state, mission) and t["completed_at"] is None:
         t["completed_at"] = state["game_minutes"]
 
@@ -125,9 +121,6 @@ def checkout(state, scenario, early=False):
         delayed = bool((office_workflow.latest_review(w) or {}).get("status") == "error"
                        or (office_workflow.delivery(w) or {}).get("status") == "error")
         t["system_delayed"] = delayed and not finished
-        if not finished and not delayed and (not t["late"] or rules()["double_charge_late_and_incomplete"]):
-            office_space.event(state, f"checkout:{state['day']}:{mission['id']}", "incomplete_task",
-                               rules()["incomplete_stress"], mission["id"])
         rows.append({"id": mission["id"], "task": mission["task"], "deadline": mission["deadline"],
                      "deadline_status": "late" if t["late"] else "on_time" if t["submitted_at"] is not None else "not_submitted",
                      "completed": finished, **copy.deepcopy(t)})
