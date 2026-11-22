@@ -34,7 +34,7 @@
 | 21 | 11-22 | `docs/changes-timeline` (#21) | 성현제 | 루트 작업 기록을 이 폴더로 옮기고 반영 순서 목차 추가 | 이 문서 |
 | 22 | 11-22 | `develop → main` (#22) | 성현제 | 배포 브랜치 `main`에 develop 전체 반영 | — |
 | 23 | 11-22 | `chore/deploy` (#23, #24) | 성현제 | Render 무료 배포 설정, AI 사용량 제한, 테스트 공통 설정. 배포 완료: https://tried-it-youth.onrender.com | [14](14-chore-deploy.md) |
-| 24 | 11-22 | `docs/readme-deploy` | 성현제 | README에 배포 섹션 추가: 아키텍처, 배포 흐름, 로컬·배포 차이, 유지 기간, 운영 체크 | [README 5장](../../README.md#5-배포) |
+| 24 | 11-22 | `docs/readme-deploy` | 성현제 | README 재구성: 위쪽은 사용자·심사위원용(소개·빠른 체험·화면·핵심 기능·기술적 특징·AI 활용·한계), 아래쪽은 팀원용(시작하기·배포 아키텍처·개발 구조·규칙) | [README](../../README.md) |
 
 ## 새 기록을 남기는 방법
 
