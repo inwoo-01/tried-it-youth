@@ -4,7 +4,11 @@ window.createOfficeMovement = function (options) {
   const { viewport, world, player, hint, canMove, onInteract, onIdle, onFacing = () => {} } = options;
   const keys = new Map([["KeyW", [0,-1]], ["KeyA", [-1,0]], ["KeyS", [0,1]], ["KeyD", [1,0]]]);
   const FACING = { KeyW: "up", KeyA: "left", KeyS: "down", KeyD: "right" };
-  // 짧게 톡 눌렀다 떼도 최소 이만큼은 움직인다(월드 px). 꾹 누르면 원래대로 초당 200px.
+  // 이동 속도(월드 px/초). 서버(office_space.move)는 경로의 한 점에서 다음 점까지 30px를 넘으면 거부한다.
+  // 한 프레임에 쌓이는 점 사이 거리는 최대 SPEED × MAX_DT이므로 250 × 0.04 = 10px로 이 제한 안쪽이다.
+  // 이 방식으로 올릴 수 있는 최대 속도는 30 ÷ 0.04 = 750px/s이다.
+  const SPEED = 250, MAX_DT = .04;
+  // 짧게 톡 눌렀다 떼도 최소 이만큼은 움직인다(월드 px). 꾹 누르면 초당 SPEED만큼.
   const TAP_STEP = 12;
   let facing = "down", press = null;
   const held = new Set();
@@ -29,7 +33,7 @@ window.createOfficeMovement = function (options) {
     near = canMove() ? target?.[0] : null;
     world.querySelectorAll("[data-place]").forEach((button) => button.classList.toggle("keyboard-near", button.dataset.place === near));
     const name = near && (map.places[near].name || world.querySelector(`[data-place="${near}"] b`)?.textContent);
-    hint.textContent = name ? `Enter · ${name} 이용하기` : "WASD로 이동 · 가까운 장소에서 Enter";
+    hint.textContent = name ? `Space · ${name} 이용하기` : "WASD로 이동 · 가까운 장소에서 Space";
   }
 
   // 벽에 막혀 못 움직여도 바라보는 방향은 입력대로 바꾼다
@@ -59,19 +63,19 @@ window.createOfficeMovement = function (options) {
   function tick(time) {
     frame = null;
     if (!canMove()) { pause(); return; }
-    const dt = previous === null ? 0 : Math.min((time - previous) / 1000, .04);
+    const dt = previous === null ? 0 : Math.min((time - previous) / 1000, MAX_DT);
     previous = time;
     let dx = 0, dy = 0;
     for (const key of held) { const d = keys.get(key); dx += d[0]; dy += d[1]; }
     const length = Math.hypot(dx,dy);
     if (length) {
-      const amount = 200*dt/length, before = { ...position };
+      const amount = SPEED*dt/length, before = { ...position };
       step(dx*amount, dy*amount);
       // 대각선 입력인데 한쪽이 벽에 막혀 미끄러지면 실제로 움직이는 쪽을 본다
       const mx = position.x - before.x, my = position.y - before.y;
       if (dx && dy && mx && !my) face(mx > 0 ? "right" : "left");
       else if (dx && dy && my && !mx) face(my > 0 ? "down" : "up");
-      if (press) press.travel += 200*dt;
+      if (press) press.travel += SPEED*dt;
     }
     player.classList.toggle("is-walking", Boolean(length));
     show();
@@ -92,7 +96,7 @@ window.createOfficeMovement = function (options) {
       viewport.focus({ preventScroll: true });
       if (!event.repeat && !held.has(event.code)) press = { code: event.code, travel: 0 };
       held.add(event.code); face(FACING[event.code]); start();
-    } else if (event.key === "Enter" && event.target === viewport && near && !event.repeat) {
+    } else if (event.code === "Space" && event.target === viewport && near && !event.repeat) {
       event.preventDefault(); const place = near; pause(); onInteract(place);
     }
   });
@@ -118,7 +122,7 @@ window.createOfficeMovement = function (options) {
   // 화면 크기가 바뀔 때만 전체 지도를 다시 맞추며 플레이어 추적은 하지 않습니다.
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(show).observe(viewport);
 
-  return { pause, trail, facing: () => facing,
+  return { pause, trail, speed: SPEED, facing: () => facing,
     sync(layout, saved) {
       map = layout;
       if (!position || !trail.length) position = { ...saved };

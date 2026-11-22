@@ -26,9 +26,9 @@ function controller(width=1000,height=600) {
   const movement = window.createOfficeMovement({ viewport, world:stage, player, hint:{textContent:""},
     canMove:()=>enabled,onInteract:place=>interactions.push(place),onIdle() {} });
   movement.sync(map,map.spawn);
-  function advance(count) {
+  function advance(count,ms=16) {
     for (let i=0;i<count;i++) {
-      time += 16;
+      time += ms;
       const pending = [...frames.values()]; frames.clear(); pending.forEach(fn=>fn(time));
     }
   }
@@ -37,24 +37,35 @@ function controller(width=1000,height=600) {
     docEvents.keydown(event); return event;
   }
   function walk(code,frames) { key(code); advance(frames); docEvents.keyup({code}); }
-  return { movement, advance, key, walk, interactions, stage, player, docEvents, winEvents, viewportEvents,
+  // 예전 200px/s에서 frames만큼 걸은 것(첫 프레임은 dt=0이라 제자리, 이후 프레임당 3.2px)과 같은 거리를
+  // 지금 속도로 걷는다. 남는 거리는 마지막 한 프레임을 짧게 해서 채워, 속도를 바꿔도 같은 지점을 지나가게 한다.
+  function walkSame(code,frames) {
+    const distance=(frames-1)*3.2, step=movement.speed*.016, full=Math.floor(distance/step);
+    const rest=distance-full*step;
+    key(code); advance(1); advance(full);
+    if (rest>1e-9) advance(1,rest/movement.speed*1000);
+    docEvents.keyup({code});
+  }
+  return { movement, advance, key, walk, walkSame, interactions, stage, player, docEvents, winEvents, viewportEvents,
     enable(value) {enabled=value;}, position:()=>({x:parseFloat(player.style.left)*map.width/100,y:parseFloat(player.style.top)*map.height/100}) };
 }
 
 test("WASD reaches the toilet and pantry, and Enter ignores their map markers", () => {
   const h=controller();
-  // 세로 복도 → 가로 복도에서 왼쪽 → 아래 줄 복도로 내려가 화장실, 그대로 오른쪽 탕비실(프레임당 3.2px)
-  h.walk("KeyS",49);
-  h.walk("KeyA",76);
-  h.walk("KeyS",67);
-  h.walk("KeyA",70);
+  // 세로 복도 → 가로 복도에서 왼쪽 → 아래 줄 복도로 내려가 화장실, 그대로 오른쪽 탕비실(200px/s 기준 프레임당 3.2px)
+  h.walkSame("KeyS",49);
+  h.walkSame("KeyA",76);
+  h.walkSame("KeyS",67);
+  h.walkSame("KeyA",70);
+  // 화장실·탕비실은 걸어갈 수만 있고 상호작용하지 않는다(interactive: false). Space·Enter 모두 반응하지 않는다.
   for (const place of ["toilet", "pantry"]) {
     const {x, y} = map.places[place], position = h.position();
     assert.ok(Math.hypot(position.x - x, position.y - y) <= map.places[place].radius);
     assert.equal(h.movement.isNear(place), false);
+    assert.equal(h.key("Space",{key:" "}).defaultPrevented, undefined);
     assert.equal(h.key("Enter",{key:"Enter"}).defaultPrevented, undefined);
     assert.deepEqual(h.interactions, []);
-    if (place === "toilet") h.walk("KeyD",133);
+    if (place === "toilet") h.walkSame("KeyD",133);
   }
   let previous=map.spawn;
   for(const point of h.movement.trail) {
@@ -65,8 +76,33 @@ test("WASD reaches the toilet and pantry, and Enter ignores their map markers", 
   }
   const {x, y} = map.places.desk;
   h.movement.reset({x, y});
-  h.key("Enter",{key:"Enter"});
+  h.key("Space",{key:" "});
   assert.deepEqual(h.interactions, ["desk"]);
+});
+
+test("every saved path point stays within the server's 30px step even at low frame rates", () => {
+  // 서버(office_space.move)는 한 점에서 다음 점까지 30px를 넘으면 경로를 거부한다.
+  // 프레임이 느려도(dt는 0.04초로 잘림) 한 프레임 이동이 이 제한을 넘지 않아야 한다.
+  const h=controller();
+  h.key("KeyS"); h.key("KeyA");
+  h.advance(40,160); // 프레임 사이 160ms(약 6fps). dt는 0.04초로 잘린다
+  h.docEvents.keyup({code:"KeyS"}); h.docEvents.keyup({code:"KeyA"});
+  assert.ok(h.movement.trail.length);
+  let previous=map.spawn;
+  for(const point of h.movement.trail) {
+    assert.ok(Math.hypot(point.x-previous.x,point.y-previous.y)<=30);
+    previous=point;
+  }
+});
+
+test("Space (not Enter) interacts with the nearby place", () => {
+  const h=controller();
+  const {x, y} = map.places.meeting;
+  h.movement.reset({x, y});
+  assert.equal(h.key("Enter",{key:"Enter"}).defaultPrevented, undefined);
+  assert.deepEqual(h.interactions,[]);
+  assert.equal(h.key("Space",{key:" "}).defaultPrevented, true);
+  assert.deepEqual(h.interactions,["meeting"]);
 });
 
 test("clicks and pointer events never move the player", () => {
@@ -103,7 +139,8 @@ test("arrow keys do not move and diagonal WASD keeps the same speed", () => {
   h.advance(20); assert.deepEqual(h.position(),map.spawn);
   h.key("KeyA"); h.key("KeyW"); h.advance(6);
   const p=h.position();
-  assert.ok(Math.abs(Math.hypot(p.x-map.spawn.x,p.y-map.spawn.y)-16)<.001);
+  // 첫 프레임(dt=0)을 빼고 5프레임 × 16ms 동안 속도만큼, 대각선이어도 같은 거리
+  assert.ok(Math.abs(Math.hypot(p.x-map.spawn.x,p.y-map.spawn.y)-5*.016*h.movement.speed)<.001);
 });
 
 test("a short tap still moves one step and facing follows input even against a wall", () => {
@@ -124,8 +161,11 @@ test("a short tap still moves one step and facing follows input even against a w
 test("sliding along a wall with diagonal keys faces the direction actually moved", () => {
   const h=controller();
   h.walk("KeyW",200); // 복도 위쪽 끝까지
+  // 이동은 한 걸음 단위라 벽 바로 앞(한 걸음 미만)에 멈출 수 있다. 대각선으로 몇 프레임 더 밀어 벽에 완전히 붙인다.
+  // 프레임 수는 짧게 둔다(빠른 속도에서도 복도 오른쪽 벽에 닿지 않게).
+  h.key("KeyD"); h.key("KeyW"); h.advance(3);
   const top=h.position();
-  h.key("KeyD"); h.key("KeyW"); h.advance(10); // 마지막에 W를 눌렀지만 위는 막혀 오른쪽으로만 간다
+  h.advance(3); // 마지막에 W를 눌렀지만 위는 막혀 오른쪽으로만 간다
   assert.ok(h.position().x>top.x);
   assert.equal(h.position().y,top.y);
   assert.equal(h.movement.facing(),"right");
@@ -149,8 +189,8 @@ test("the whole map stays fixed while the icon moves and reset clears pending mo
 
 test("room walls, furniture and the outer boundary block movement", () => {
   const h=controller();
-  h.walk("KeyD",80);
-  h.walk("KeyW",80);
+  h.walkSame("KeyD",80);
+  h.walkSame("KeyW",80);
   assert.ok(h.position().y >= 531 && h.position().y < map.spawn.y);
   assert.equal(world.canStand(map,200,470),false);
   assert.equal(world.canStand(map,800,1100),false);
