@@ -54,10 +54,10 @@ MVP 콘텐츠는 가상 회사 메시지와 직접 검수한 회사어 약 30개
 |---|---|
 | 서버 | Django 서버 1개, experience 앱 |
 | 화면 | Django 템플릿, HTML, Bootstrap 5.3.3, 바닐라 JavaScript |
-| DB | 개발 SQLite. 배포 PostgreSQL 연결은 배포 시 설정 |
+| DB | 개발 SQLite. 배포는 Render Postgres (`DATABASE_URL`) |
 | AI | 현재 GMS, 이후 OpenAI 직접 호출. 모델·키·주소는 서버 환경변수에서 읽도록 구현 |
 | AI 응답 검증 | 구조화된 응답 필드와 근거 ID 검증. 구체 라이브러리는 구현 시 의존성에 추가 |
-| 배포 | 플랫폼 미정. 기존 후보는 Render |
+| 배포 | Render 무료 웹 서비스 + Postgres, `main` 브랜치 자동 배포. 절차·환경변수·확인 방법은 [배포 안내](docs/deploy.md) |
 
 2D 사무실 RPG 시연안이 있습니다. 게임형 또는 일반 웹 학습형으로 제출할지는 팀에서 결정합니다. 화면은 동일한 Django 학습 API와 시나리오 자료를 사용하도록 구성합니다.
 
@@ -70,6 +70,8 @@ tried-it-youth/
 ├── .gitignore
 ├── requirements.txt             실행·개발 패키지
 ├── pytest.ini                   pytest 설정
+├── conftest.py                  pytest 공통 설정 (테스트 중에는 가짜 AI 사용, AI 사용량 제한 끔)
+├── render.yaml                  Render 배포 설정 (무료 웹 서비스 + Postgres)
 ├── manage.py
 ├── .github/
 │   └── pull_request_template.md PR 작성 양식
@@ -78,6 +80,7 @@ tried-it-youth/
 │   ├── mail-game.md             메일 게임 API·업무 흐름(검토·승인·전달·보고)·AI 연결 규격
 │   ├── office-space.md          사무실 지도·이동·충돌 규칙
 │   ├── time-system.md           게임 시계·업무 마감·퇴근 정산 규칙
+│   ├── deploy.md                Render 배포 절차·환경변수·확인 방법
 │   └── changes/                 브랜치별 작업 기록 (목차: docs/changes/README.md)
 ├── experience/                  Django 앱 (게임 전체)
 │   ├── urls.py                  화면·API 경로
@@ -92,7 +95,8 @@ tried-it-youth/
 │   │   ├── office_space.py      사무실 지도·충돌 판정·이동 검증
 │   │   ├── office_game.py       기존 게임 규칙 + 공용 함수(GameError, clean_text, SHOP_ITEMS)
 │   │   ├── mail_ai.py           선배 상담·직원 대화 (Demo 규칙 기반 / Model 실제 AI)
-│   │   └── workflow_ai.py       업무 검토·부서 회신 (Demo 키워드 / Model 실제 AI)
+│   │   ├── workflow_ai.py       업무 검토·부서 회신 (Demo 키워드 / Model 실제 AI)
+│   │   └── ai_limit.py          공개 배포의 AI 사용량 제한 (비용 보호)
 │   ├── ai/                      AI 클라이언트·에이전트·부서 피드백·공통 행동 규칙
 │   │   ├── prompts/             AI 지시문
 │   │   └── examples/            AI 단독 실행·테스트용 예시 입력

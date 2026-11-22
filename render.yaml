@@ -1,0 +1,45 @@
+# Render Blueprint: 무료 웹 서비스 + 무료 Postgres. 자세한 절차는 docs/deploy.md
+# main 브랜치에 머지될 때마다 자동으로 다시 배포됩니다.
+
+databases:
+  - name: tried-it-youth-db
+    plan: free
+    region: singapore
+    databaseName: tried_it_youth
+    user: tried_it_youth
+
+services:
+  - type: web
+    name: tried-it-youth
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # migrate는 시작할 때 실행합니다(영구 디스크 SQLite로 바꿔도 같은 명령이 동작하도록).
+    # AI 응답이 길어질 수 있어 timeout을 150초로, 응답을 기다리는 동안 다른 요청을 받도록 스레드 8개를 씁니다.
+    # AI 사용량 제한을 서버 메모리에 세므로 워커는 1개입니다.
+    startCommand: >-
+      python manage.py migrate --noinput &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+      --worker-class gthread --workers 1 --threads 8 --timeout 150 --access-logfile -
+    healthCheckPath: /home/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tried-it-youth-db
+          property: connectionString
+      # AI 설정은 Blueprint를 만들 때 Render 화면에서 입력합니다(저장소에 키를 넣지 않음).
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
