@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from experience.services import office_mail
+from experience.services import ai_limit, office_mail
 from experience.services.office_game import GameError
 
 
@@ -28,6 +28,8 @@ def mail_action(request):
         payload = json.loads(request.body)
     except (ValueError, UnicodeDecodeError):
         return JsonResponse({"error": "올바른 JSON이 아닙니다."}, status=400)
+    if not ai_limit.allow(request, payload.get("action") if isinstance(payload, dict) else None):
+        return JsonResponse({"error": "AI 요청이 많아 잠시 쉬어 가야 해요. 잠시 후 다시 시도해 주세요."}, status=429)
     try:
         result = office_mail.apply_action(request, payload)
     except GameError as exc:
